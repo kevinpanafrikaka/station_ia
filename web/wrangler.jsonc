@@ -1,0 +1,22 @@
+// Worker FRONTEND : sert l'interface React et transmet les appels /api/* à l'API.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "station-ia",
+  "compatibility_date": "2026-12-01",
+  // Petit Worker qui transmet les requêtes /api/* au Worker backend
+  "main": "./worker/index.js",
+  "assets": {
+    // Toute adresse inconnue renvoie index.html : c'est React qui gère la navigation
+    "not_found_handling": "single-page-application",
+    // Les requêtes /api/* passent par le Worker (qui les transmet à l'API)
+    "run_worker_first": ["/api/*"]
+  },
+  // Service binding : liaison privée vers le Worker backend.
+  // Dans le code, il est accessible via env.API
+  "services": [
+    {
+      "binding": "API",
+      "service": "station-ia-api"
+    }
+  ]
+}
