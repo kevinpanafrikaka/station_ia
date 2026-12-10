@@ -1,0 +1,17 @@
+{
+  "name": "station-ia-api",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "db:migrer:local": "wrangler d1 migrations apply station-ia-db --local --persist-to ../web/.wrangler/state",
+    "db:exemple:local": "wrangler d1 execute station-ia-db --local --persist-to ../web/.wrangler/state --file=seed/exemple.sql"
+  },
+  "dependencies": {
+    "hono": "^5.0.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}
