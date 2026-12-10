@@ -1,0 +1,57 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+
+// Page de connexion. Pas de lien "Créer un compte" : les comptes viennent des invitations.
+function Connexion() {
+  const [email, setEmail] = useState('')
+  const [motDePasse, setMotDePasse] = useState('')
+  const [erreur, setErreur] = useState(null)
+  const [envoi, setEnvoi] = useState(false)
+  const naviguer = useNavigate()
+
+  async function soumettre(evenement) {
+    evenement.preventDefault() // empêche le navigateur de recharger la page
+    setErreur(null)
+    setEnvoi(true)
+    try {
+      const reponse = await fetch('/api/auth/connexion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, motDePasse }),
+      })
+      const donnees = await reponse.json()
+      if (!reponse.ok) {
+        setErreur(donnees.erreur ?? 'Connexion impossible')
+        return
+      }
+      naviguer('/espace') // connecté : on va vers l'espace privé
+    } catch {
+      setErreur('Impossible de joindre le serveur')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <form className="formulaire" onSubmit={soumettre}>
+      <h1>Connexion</h1>
+      <label>
+        Email
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      </label>
+      <label>
+        Mot de passe
+        <input type="password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} required />
+      </label>
+      {erreur && <p className="erreur">{erreur}</p>}
+      <button type="submit" disabled={envoi}>
+        {envoi ? 'Connexion…' : 'Se connecter'}
+      </button>
+      <p className="detail">
+        Pas de compte ? Les comptes sont créés uniquement grâce au lien reçu après une candidature retenue.
+      </p>
+    </form>
+  )
+}
+
+export default Connexion

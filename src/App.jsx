@@ -1,73 +1,39 @@
-import { useEffect, useState } from 'react'
+import { Link, Route, Routes } from 'react-router'
+import Catalogue from './pages/Catalogue.jsx'
+import Connexion from './pages/Connexion.jsx'
+import PremierAdmin from './pages/PremierAdmin.jsx'
+import Espace from './pages/Espace.jsx'
 
-// Transforme "2027-01-12" en "12 janvier 2027".
-function formaterDate(dateIso) {
-  return new Date(dateIso + 'T00:00:00').toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
-// Affiche une formation du catalogue.
-// "formation" est une "prop" : une donnée que le composant parent lui transmet.
-function CarteFormation({ formation }) {
-  return (
-    <article className="carte">
-      <h3>{formation.titre}</h3>
-      <p>{formation.description}</p>
-      <p className="detail">
-        Durée : {formation.duree_heures} h
-        {formation.prochaine_session
-          ? ` · Prochaine session : ${formaterDate(formation.prochaine_session)}`
-          : ' · Aucune session prévue'}
-      </p>
-      {formation.candidatures_ouvertes === 1 ? (
-        <p className="badge ouvert">Candidatures ouvertes</p>
-      ) : (
-        <p className="badge">Bientôt</p>
-      )}
-    </article>
-  )
-}
-
-// Composant principal : pour l'instant, la page du catalogue.
+// Structure commune à toutes les pages : barre de navigation, contenu, pied de page.
+// <Routes> choisit la page à afficher selon l'adresse (c'est le "routeur" côté navigateur).
 function App() {
-  const [formations, setFormations] = useState([]) // la liste reçue de l'API
-  const [chargement, setChargement] = useState(true)
-  const [erreur, setErreur] = useState(null)
-
-  // Au premier affichage ([] = une seule fois), on demande le catalogue à l'API.
-  useEffect(() => {
-    fetch('/api/formations')
-      .then((reponse) => {
-        if (!reponse.ok) throw new Error('Réponse invalide')
-        return reponse.json()
-      })
-      .then((donnees) => setFormations(donnees))
-      .catch(() => setErreur('Impossible de charger les formations.'))
-      .finally(() => setChargement(false))
-  }, [])
-
   return (
-    <main>
-      <h1>Station IA</h1>
-      <p>Les formations de la Station IA de l'Institut Français de Guinée.</p>
+    <>
+      <header className="navbar">
+        <Link to="/" className="marque">Station IA</Link>
+        <nav>
+          <Link to="/">Formations</Link>
+          <Link to="/espace">Mon espace</Link>
+        </nav>
+      </header>
 
-      <h2>Nos formations</h2>
-      {chargement && <p>Chargement…</p>}
-      {erreur && <p className="erreur">{erreur}</p>}
-      {!chargement && !erreur && formations.length === 0 && (
-        <p>Aucune formation publiée pour le moment.</p>
-      )}
+      <main>
+        <Routes>
+          <Route path="/" element={<Catalogue />} />
+          <Route path="/connexion" element={<Connexion />} />
+          <Route path="/premier-admin" element={<PremierAdmin />} />
+          <Route path="/espace" element={<Espace />} />
+          <Route path="*" element={<p>Page introuvable.</p>} />
+        </Routes>
+      </main>
 
-      <div className="grille">
-        {/* map() crée une carte par formation. "key" aide React à suivre chaque élément. */}
-        {formations.map((formation) => (
-          <CarteFormation key={formation.id} formation={formation} />
-        ))}
-      </div>
-    </main>
+      <footer className="pied">
+        Station IA ·{' '}
+        <a href="https://institutfrancais-guinee.fr/" target="_blank" rel="noreferrer">
+          Institut Français de Guinée
+        </a>
+      </footer>
+    </>
   )
 }
 

@@ -24,7 +24,10 @@ Navigateur ──► Worker Cloudflare ──► Base D1 (SQLite)
 | `src/main.jsx` | Démarre React |
 | `src/App.jsx` | Le composant principal de l'interface |
 | `src/index.css` | Les styles |
-| `worker/index.js` | L'API Hono |
+| `worker/index.js` | L'API Hono : routes publiques et privées |
+| `worker/auth.js` | Connexion, déconnexion, garde des rôles, création du premier admin |
+| `worker/securite.js` | Hachage des mots de passe (PBKDF2) et jetons de session |
+| `src/pages/` | Une page React par fichier |
 | `wrangler.jsonc` | La configuration Cloudflare |
 | `vite.config.js` | La configuration de Vite et du plugin Cloudflare |
 | `migrations/` | Les fichiers SQL qui créent et font évoluer les tables, numérotés dans l'ordre |
@@ -48,4 +51,15 @@ Le dépôt est relié à Cloudflare (Workers Builds) : chaque fusion sur la bran
 ## Base de données en production
 
 Une migration n'est jamais modifiée une fois appliquée : pour changer le schéma, on ajoute un nouveau fichier
-(`0002_...sql`). La migration `0001_schema_initial.sql` a été appliquée sur la base de production le 10 décembre 2026.
+(`0002_...sql`). Les migrations `0001` et `0002` ont été appliquées sur la base de production le 10 décembre 2026.
+
+## Secrets
+
+Les secrets ne sont **jamais** écrits dans le code ni sur GitHub.
+
+- En production : tableau de bord Cloudflare, Worker `station-ia`, **Paramètres**, **Variables et secrets**.
+- En local : fichier `.dev.vars` (ignoré par Git), par exemple `CODE_PREMIER_ADMIN=un-code-de-test`.
+
+| Secret | Rôle |
+| --- | --- |
+| `CODE_PREMIER_ADMIN` | Autorise la création du tout premier admin sur `/premier-admin`. À supprimer une fois l'admin créé |

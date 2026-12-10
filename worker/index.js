@@ -2,9 +2,16 @@
 // Ce fichier tourne sur les serveurs de Cloudflare (dans un "Worker"),
 // jamais dans le navigateur.
 import { Hono } from 'hono'
+import { auth, chargerUtilisateur, exigerRole } from './auth.js'
 
 // On crée l'application Hono : c'est elle qui reçoit les requêtes HTTP.
 const app = new Hono()
+
+// Pour TOUTES les routes /api/*, on regarde d'abord si quelqu'un est connecté.
+app.use('/api/*', chargerUtilisateur)
+
+// Les routes de connexion sont dans auth.js, montées sous /api/auth.
+app.route('/api/auth', auth)
 
 // GET /api/sante : vérifie que l'API répond.
 // "c" (pour "context") contient la requête et permet de construire la réponse.
@@ -76,6 +83,16 @@ app.get('/api/formations/:id', async (c) => {
     .all()
 
   return c.json({ ...formation, sessions })
+})
+
+// ---------------------------------------------------------------------------
+// Routes PRIVÉES : le garde exigerRole() bloque les personnes non autorisées.
+// ---------------------------------------------------------------------------
+
+// GET /api/admin/ping : route de test réservée aux admins.
+app.get('/api/admin/ping', exigerRole('admin'), (c) => {
+  const admin = c.get('utilisateur')
+  return c.json({ message: `Bonjour ${admin.prenom}, vous êtes bien admin.` })
 })
 
 // On exporte l'app : Cloudflare l'appelle à chaque requête qui commence par /api/
