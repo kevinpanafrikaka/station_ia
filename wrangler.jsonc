@@ -1,0 +1,14 @@
+// Configuration du Worker Cloudflare (lue par Wrangler et par le plugin Vite).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "station-ia",
+  "compatibility_date": "2026-12-01",
+  // Point d'entrée de l'API
+  "main": "./worker/index.js",
+  "assets": {
+    // Toute adresse inconnue renvoie index.html : c'est React qui gère la navigation
+    "not_found_handling": "single-page-application",
+    // Les requêtes /api/* passent d'abord par le Worker (notre API Hono)
+    "run_worker_first": ["/api/*"]
+  }
+}
