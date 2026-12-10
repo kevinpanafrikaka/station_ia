@@ -1,0 +1,21 @@
+// Worker BACKEND : l'API Hono et l'accès à la base D1.
+// Il n'a AUCUNE adresse publique : seul le Worker frontend (station-ia) peut l'appeler,
+// grâce au "service binding" déclaré dans web/wrangler.jsonc.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "station-ia-api",
+  "compatibility_date": "2026-12-01",
+  "main": "./src/index.js",
+  // Pas d'adresse *.workers.dev, ni d'adresse de prévisualisation : l'API reste privée.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Base de données D1. Dans le code de l'API, elle est accessible via c.env.DB
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "station-ia-db",
+      "database_id": "a75c6c15-6165-42e9-ac85-30e630a8ea7c",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

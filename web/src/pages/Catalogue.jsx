@@ -31,8 +31,8 @@ function CarteFormation({ formation }) {
   )
 }
 
-// Composant principal : pour l'instant, la page du catalogue.
-function App() {
+// Page publique : le catalogue des formations.
+function Catalogue() {
   const [formations, setFormations] = useState([]) // la liste reçue de l'API
   const [chargement, setChargement] = useState(true)
   const [erreur, setErreur] = useState(null)
@@ -50,11 +50,10 @@ function App() {
   }, [])
 
   return (
-    <main>
-      <h1>Station IA</h1>
+    <>
+      <h1>Nos formations</h1>
       <p>Les formations de la Station IA de l'Institut Français de Guinée.</p>
 
-      <h2>Nos formations</h2>
       {chargement && <p>Chargement…</p>}
       {erreur && <p className="erreur">{erreur}</p>}
       {!chargement && !erreur && formations.length === 0 && (
@@ -67,8 +66,8 @@ function App() {
           <CarteFormation key={formation.id} formation={formation} />
         ))}
       </div>
-    </main>
+    </>
   )
 }
 
-export default App
+export default Catalogue
