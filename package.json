@@ -8,7 +8,9 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "db:migrer:local": "wrangler d1 migrations apply station-ia-db --local",
+    "db:exemple:local": "wrangler d1 execute station-ia-db --local --file=seed/exemple.sql"
   },
   "dependencies": {
     "hono": "^5.0.1",

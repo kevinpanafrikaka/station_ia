@@ -6,8 +6,7 @@ import { Hono } from 'hono'
 // On crée l'application Hono : c'est elle qui reçoit les requêtes HTTP.
 const app = new Hono()
 
-// Première route : GET /api/sante
-// Elle sert juste à vérifier que l'API répond.
+// GET /api/sante : vérifie que l'API répond.
 // "c" (pour "context") contient la requête et permet de construire la réponse.
 app.get('/api/sante', (c) => {
   return c.json({
@@ -15,6 +14,68 @@ app.get('/api/sante', (c) => {
     message: "L'API de la Station IA fonctionne",
     date: new Date().toISOString(),
   })
+})
+
+// ---------------------------------------------------------------------------
+// Routes PUBLIQUES (aucune connexion nécessaire) : lecture seule du catalogue.
+// Les routes qui modifient les données viendront à l'étape 4, avec la connexion.
+// ---------------------------------------------------------------------------
+
+// GET /api/formations : liste des formations publiées,
+// avec la date de la prochaine session et l'état des candidatures.
+app.get('/api/formations', async (c) => {
+  // c.env.DB est la base D1 déclarée dans wrangler.jsonc ("binding": "DB").
+  // prepare() prépare la requête SQL, all() l'exécute et renvoie toutes les lignes.
+  const { results } = await c.env.DB.prepare(
+    `SELECT
+       f.id, f.titre, f.description, f.duree_heures,
+       MIN(s.date_debut) AS prochaine_session,
+       MAX(s.candidatures_ouvertes) AS candidatures_ouvertes
+     FROM formations f
+     LEFT JOIN sessions s
+       ON s.formation_id = f.id AND s.date_debut >= date('now')
+     WHERE f.publiee = 1
+     GROUP BY f.id
+     ORDER BY prochaine_session IS NULL, prochaine_session, f.titre`
+  ).all()
+
+  return c.json(results)
+})
+
+// GET /api/formations/:id : le détail d'une formation et ses sessions à venir.
+app.get('/api/formations/:id', async (c) => {
+  // c.req.param('id') lit le ":id" de l'adresse, par exemple 3 dans /api/formations/3.
+  const id = Number(c.req.param('id'))
+  if (!Number.isInteger(id) || id <= 0) {
+    return c.json({ erreur: 'Identifiant invalide' }, 400)
+  }
+
+  // Le "?" est un paramètre : bind(id) y place la valeur de façon sûre.
+  // On ne colle JAMAIS une valeur venant de l'utilisateur directement dans le SQL :
+  // c'est ce qui protège contre l'injection SQL.
+  const formation = await c.env.DB.prepare(
+    `SELECT id, titre, description, public_vise, prerequis, duree_heures
+     FROM formations
+     WHERE id = ? AND publiee = 1`
+  )
+    .bind(id)
+    .first() // first() renvoie une seule ligne, ou null si rien n'est trouvé
+
+  if (!formation) {
+    return c.json({ erreur: 'Formation introuvable' }, 404)
+  }
+
+  const { results: sessions } = await c.env.DB.prepare(
+    `SELECT id, date_debut, date_fin, places_max,
+            candidatures_ouvertes, date_limite_candidature
+     FROM sessions
+     WHERE formation_id = ? AND date_debut >= date('now')
+     ORDER BY date_debut`
+  )
+    .bind(id)
+    .all()
+
+  return c.json({ ...formation, sessions })
 })
 
 // On exporte l'app : Cloudflare l'appelle à chaque requête qui commence par /api/

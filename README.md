@@ -14,7 +14,7 @@ Navigateur ──► Worker Cloudflare ──► Base D1 (SQLite)
 - **React + Vite** (`src/`) : l'interface, en JavaScript.
 - **Hono** (`worker/index.js`) : l'API. Toutes les adresses qui commencent par `/api/` arrivent ici.
 - **Cloudflare Workers** : héberge l'interface et l'API ensemble (configuration dans `wrangler.jsonc`).
-- **D1** : la base de données (ajoutée à l'étape 3).
+- **D1** : la base de données `station-ia-db` (SQLite). Le schéma est dans `migrations/`.
 
 ## Structure des fichiers
 
@@ -27,6 +27,8 @@ Navigateur ──► Worker Cloudflare ──► Base D1 (SQLite)
 | `worker/index.js` | L'API Hono |
 | `wrangler.jsonc` | La configuration Cloudflare |
 | `vite.config.js` | La configuration de Vite et du plugin Cloudflare |
+| `migrations/` | Les fichiers SQL qui créent et font évoluer les tables, numérotés dans l'ordre |
+| `seed/exemple.sql` | Des données d'exemple pour le développement local uniquement |
 
 ## Commandes
 
@@ -36,7 +38,14 @@ Navigateur ──► Worker Cloudflare ──► Base D1 (SQLite)
 | `npm run dev` | Lance l'app en local (interface + API) |
 | `npm run build` | Construit la version de production dans `dist/` |
 | `npm run deploy` | Construit puis déploie sur Cloudflare |
+| `npm run db:migrer:local` | Crée les tables dans la base locale |
+| `npm run db:exemple:local` | Remplit la base locale avec les données d'exemple |
 
 ## Mise en ligne automatique
 
 Le dépôt est relié à Cloudflare (Workers Builds) : chaque fusion sur la branche `main` est déployée automatiquement.
+
+## Base de données en production
+
+Une migration n'est jamais modifiée une fois appliquée : pour changer le schéma, on ajoute un nouveau fichier
+(`0002_...sql`). La migration `0001_schema_initial.sql` a été appliquée sur la base de production le 10 décembre 2026.
