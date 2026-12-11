@@ -26,6 +26,7 @@ Navigateur ──► Worker « station-ia » (web/)  ──service binding──
 | `api/src/email.js` | Envoi d'emails via l'API Brevo |
 | `api/src/verification.js` | Vérification de l'email par un code à 6 chiffres |
 | `api/src/invitations.js` | Liens d'invitation : le super admin invite des admins et des formateurs |
+| `api/src/formations.js` | Gestion des formations et des sessions par les admins (routes `/api/admin/...`) |
 | `api/src/securite.js` | Hachage des mots de passe (PBKDF2) et jetons de session |
 | `api/migrations/` | Les fichiers SQL qui créent et font évoluer les tables, numérotés dans l'ordre |
 | `api/seed/exemple.sql` | Des données d'exemple pour le développement local uniquement |

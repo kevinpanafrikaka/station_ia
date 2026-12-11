@@ -40,9 +40,14 @@ function Espace() {
       {utilisateur.email_verifie !== 1 && (
         <VerificationEmail email={utilisateur.email} surValidation={() => setVersion(version + 1)} />
       )}
-      {/* Seul le super admin voit la gestion de l'équipe. */}
-      {utilisateur.super_admin === 1 && utilisateur.email_verifie === 1 && (
-        <p><Link to="/espace/equipe" className="bouton-lien">Gérer l'équipe</Link></p>
+      {/* Les admins gèrent le catalogue ; seul le super admin gère l'équipe. */}
+      {utilisateur.role === 'admin' && utilisateur.email_verifie === 1 && (
+        <p className="ligne">
+          <Link to="/espace/formations" className="bouton-lien">Gérer les formations</Link>
+          {utilisateur.super_admin === 1 && (
+            <Link to="/espace/equipe" className="bouton-lien">Gérer l'équipe</Link>
+          )}
+        </p>
       )}
       <button onClick={seDeconnecter}>Se déconnecter</button>
     </>

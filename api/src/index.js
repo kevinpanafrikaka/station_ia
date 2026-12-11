@@ -4,6 +4,7 @@
 import { Hono } from 'hono'
 import { auth, chargerUtilisateur, exigerRole } from './auth.js'
 import { equipe, invitationsPubliques } from './invitations.js'
+import { catalogueAdmin } from './formations.js'
 
 // On crée l'application Hono : c'est elle qui reçoit les requêtes HTTP.
 const app = new Hono()
@@ -18,6 +19,9 @@ app.route('/api/auth', auth)
 app.route('/api/admin/equipe', equipe)
 app.route('/api/invitations', invitationsPubliques)
 
+// La gestion des formations et des sessions par les admins (voir formations.js).
+app.route('/api/admin', catalogueAdmin)
+
 // GET /api/sante : vérifie que l'API répond.
 // "c" (pour "context") contient la requête et permet de construire la réponse.
 app.get('/api/sante', (c) => {
@@ -30,7 +34,7 @@ app.get('/api/sante', (c) => {
 
 // ---------------------------------------------------------------------------
 // Routes PUBLIQUES (aucune connexion nécessaire) : lecture seule du catalogue.
-// Les routes qui modifient les données viendront à l'étape 4, avec la connexion.
+// Les routes qui modifient le catalogue sont dans formations.js, réservées aux admins.
 // ---------------------------------------------------------------------------
 
 // GET /api/formations : liste des formations publiées,
