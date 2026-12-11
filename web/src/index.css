@@ -9,12 +9,22 @@
      Le contenu occupe toute la largeur de l'écran : la marge vaut 4 % de la largeur
      de la fenêtre (vw), avec un minimum de 16 px (téléphone) et un maximum de 64 px. */
   --marge: clamp(16px, 4vw, 64px);
+  /* Police des titres (choix de Kevin). Si elle ne charge pas, on retombe sur une police à empattements. */
+  --police-titres: 'Fraunces Variable', Georgia, serif;
   font-family: system-ui, sans-serif;
   color: #1f2937;
   background: #f9fafb;
 }
 body {
   margin: 0;
+}
+h1,
+h2,
+h3,
+.titre-barre {
+  font-family: var(--police-titres);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 /* La page occupe au moins toute la hauteur de l'écran, pour que le pied de page
    reste en bas même quand le contenu est court. */
@@ -643,7 +653,67 @@ textarea,
 .titre-barre {
   flex: 1;
   margin: 0;
-  font-size: 18px;
+  font-size: 22px;
+}
+/* Actions rapides de la barre du haut, juste avant l'avatar (admins). */
+.actions-barre {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.a-traiter-barre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4b5563;
+  font-size: 14px;
+  text-decoration: none;
+}
+.a-traiter-barre .compteur {
+  min-width: 26px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #eef2f9;
+  color: var(--bleu);
+  font-weight: 700;
+  text-align: center;
+}
+/* Quand des candidatures attendent : compteur orange, pour attirer l'oeil. */
+.a-traiter-barre .compteur.actif {
+  background: #fef3c7;
+  color: #92400e;
+}
+.bouton-creer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--bleu);
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bouton-creer:hover {
+  filter: brightness(1.1);
+}
+.bouton-creer svg {
+  width: 18px;
+  height: 18px;
+}
+/* Téléphone : on garde le compteur et le « + », sans les textes, pour tenir sur une ligne. */
+@media (max-width: 640px) {
+  .titre-barre {
+    font-size: 18px;
+  }
+  .a-traiter-barre .libelle,
+  .bouton-creer .libelle {
+    display: none;
+  }
+  .bouton-creer {
+    padding: 9px;
+  }
 }
 .zone-profil {
   position: relative; /* le menu déroulant se place par rapport à cette zone */
