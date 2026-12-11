@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
+import PiedDePage from './PiedDePage.jsx'
 import Accueil from './pages/Accueil.jsx'
 import Catalogue from './pages/Catalogue.jsx'
 import Connexion from './pages/Connexion.jsx'
@@ -75,12 +76,7 @@ function App() {
         </Routes>
       </main>
 
-      <footer className="pied">
-        Station IA ·{' '}
-        <a href="https://institutfrancais-guinee.fr/" target="_blank" rel="noreferrer">
-          Institut Français de Guinée
-        </a>
-      </footer>
+      <PiedDePage />
     </>
   )
 }

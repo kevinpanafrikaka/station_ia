@@ -2,6 +2,12 @@
 :root {
   /* Bleu principal de la Station IA (mesuré sur le logo, à confirmer avec la charte officielle) */
   --bleu: #3359a2;
+  /* Fond du pied de page, et cyan d'accent du logo (jamais pour du texte sur fond blanc) */
+  --bleu-nuit: #0f1e3d;
+  --cyan: #0bfafd;
+  /* Marge à gauche et à droite, la même pour la barre, le contenu et le pied de page :
+     au moins 24 px, et sur grand écran le contenu ne dépasse pas 1200 px de large. */
+  --marge: max(24px, calc((100% - 1200px) / 2));
   font-family: system-ui, sans-serif;
   color: #1f2937;
   background: #f9fafb;
@@ -9,10 +15,22 @@
 body {
   margin: 0;
 }
+/* La page occupe au moins toute la hauteur de l'écran, pour que le pied de page
+   reste en bas même quand le contenu est court. */
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
 main {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 24px 16px;
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 32px var(--marge);
+}
+/* Les paragraphes restent lisibles : pas plus de ~70 caractères par ligne */
+main p {
+  max-width: 70ch;
 }
 .carte {
   background: white;
@@ -52,7 +70,7 @@ main {
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 12px 16px;
+  padding: 12px var(--marge);
   background: white;
   border-bottom: 1px solid #e5e7eb;
 }
@@ -146,11 +164,119 @@ main {
 .accueil {
   padding: 24px 0;
 }
+/* ---------- Pied de page (bleu nuit, texte clair) ---------- */
 .pied {
-  text-align: center;
-  padding: 24px 16px;
-  color: #6b7280;
+  background: var(--bleu-nuit);
+  color: #cbd5e1;
   font-size: 14px;
+  margin-top: 48px;
+  padding: 48px var(--marge) 16px;
+}
+.pied-colonnes {
+  display: grid;
+  /* 3 colonnes : la première (présentation) un peu plus large */
+  grid-template-columns: 1.4fr 0.8fr 2fr; /* Contact plus large : l'adresse tient sur une ligne */
+  gap: 48px;
+}
+.pied h2 {
+  color: white;
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+.pied p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.pied ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pied li {
+  margin-bottom: 8px;
+}
+.pied address {
+  font-style: normal; /* <address> est en italique par défaut */
+}
+.pied a {
+  color: #cbd5e1;
+  text-decoration: none;
+  overflow-wrap: anywhere; /* l'email, très long, peut passer à la ligne sur mobile */
+}
+.pied a:hover {
+  color: var(--cyan);
+  text-decoration: underline;
+}
+.pied-logo {
+  height: 72px;
+  margin-bottom: 12px;
+}
+.pied-contact li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+/* Sur grand écran, l'adresse reste sur une seule ligne */
+@media (min-width: 1024px) {
+  .pied-adresse {
+    white-space: nowrap;
+  }
+}
+.pied-icone {
+  flex-shrink: 0; /* l'icône garde sa taille même si le texte passe à la ligne */
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--cyan);
+}
+.pied-bas {
+  margin: 40px 0 0 !important;
+  max-width: none;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  text-align: center;
+  font-size: 13px;
+}
+/* Sur téléphone : les blocs s'empilent, séparés par un fin trait.
+   Cette règle doit venir APRÈS les règles de base du pied de page,
+   sinon celles-ci, écrites plus bas, l'emporteraient. */
+@media (max-width: 640px) {
+  .pied {
+    padding-top: 32px;
+  }
+  .pied-colonnes {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .pied-colonnes > section {
+    padding: 20px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .pied-colonnes > section:first-child {
+    padding-top: 0;
+    border-top: none;
+  }
+  .pied-logo {
+    height: 60px;
+  }
+  /* Les liens côte à côte sur une ligne, au lieu d'une colonne */
+  .pied-liens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .pied-liens li {
+    margin: 0;
+  }
+  .pied-liens a {
+    display: inline-block;
+    padding: 6px 0; /* zone plus facile à toucher */
+  }
+  .pied-bas {
+    margin-top: 8px !important;
+  }
 }
 .formulaire {
   display: flex;
