@@ -38,7 +38,7 @@ function PiedDePage() {
           />
           <p>
             Le premier espace dédié à un usage éthique de l'intelligence artificielle,
-            ouvert à tous à Conakry. Pas de prérequis techniques : juste l'envie de faire.
+            ouvert à tous à Conakry.
           </p>
         </section>
 
