@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ChampSecret from '../composants/ChampSecret.jsx'
 import { useNavigate } from 'react-router'
 
 // Page de connexion. Pas de lien "Créer un compte" : les comptes viennent des invitations.
@@ -35,15 +36,14 @@ function Connexion() {
   return (
     <div className="page-auth">
       <form className="carte-auth" onSubmit={soumettre}>
-        <p className="surtitre">Espace membres</p>
         <h1>Connexion</h1>
         <label>
           Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Ex. prenom.nom@exemple.com" required />
         </label>
         <label>
           Mot de passe
-          <input type="password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} required />
+          <ChampSecret value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} autoComplete="current-password" required />
         </label>
         {erreur && <p className="erreur">{erreur}</p>}
         <button type="submit" disabled={envoi}>

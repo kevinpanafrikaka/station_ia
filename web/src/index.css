@@ -379,7 +379,6 @@ button:disabled {
   box-sizing: border-box;
   background: white;
   border: 1px solid #e5e7eb;
-  border-top: 4px solid var(--bleu);
   border-radius: 12px;
   box-shadow: 0 10px 30px rgba(15, 30, 61, 0.08);
   padding: 32px;
@@ -394,14 +393,6 @@ button:disabled {
 }
 .carte-auth p {
   margin: 0;
-}
-.carte-auth .surtitre {
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--bleu);
-  margin-bottom: -8px;
 }
 .carte-auth label {
   display: flex;
@@ -432,6 +423,32 @@ button:disabled {
   padding: 12px;
   font-weight: 600;
   margin-top: 4px;
+}
+.carte-auth input::placeholder {
+  color: #9ca3af;
+}
+/* Champ secret : l'œil est posé à droite, à l'intérieur du champ */
+.champ-secret {
+  position: relative;
+  display: block;
+}
+.champ-secret input {
+  padding-right: 44px;
+}
+.carte-auth .bouton-oeil {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  background: none;
+  color: #6b7280;
+  padding: 6px;
+  margin: 0;
+  display: flex;
+}
+.carte-auth .bouton-oeil:hover {
+  color: var(--bleu);
+  filter: none;
 }
 .carte-auth .aide {
   font-size: 12px;
