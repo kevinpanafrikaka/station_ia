@@ -12,11 +12,8 @@ function Espace() {
     <>
       <h1>Bonjour {utilisateur.prenom}</h1>
 
-      {admin ? (
-        <ChiffresAdmin />
-      ) : (
-        <p>Votre espace sera bientôt complété : vos sessions et vos présences s'afficheront ici.</p>
-      )}
+      {/* Même page, contenu différent selon le rôle. */}
+      {admin ? <ChiffresAdmin /> : <ProchaineSession />}
     </>
   )
 }
@@ -34,11 +31,17 @@ function ChiffresAdmin() {
   if (!formations) return <p>Chargement…</p>
 
   const publiees = formations.filter((f) => f.publiee === 1).length
-  // reduce() additionne les sessions à venir de toutes les formations.
+  // reduce() additionne une valeur sur toutes les formations.
   const sessions = formations.reduce((total, f) => total + f.sessions_a_venir, 0)
+  const enAttente = formations.reduce((total, f) => total + f.candidatures_en_attente, 0)
 
   return (
     <div className="chiffres">
+      {/* En premier : ce qui demande une action de l'admin. */}
+      <Link to="/espace/formations" className={`carte chiffre${enAttente > 0 ? ' a-traiter' : ''}`}>
+        <strong>{enAttente}</strong>
+        <span>candidature(s) en attente</span>
+      </Link>
       <Link to="/espace/formations" className="carte chiffre">
         <strong>{formations.length}</strong>
         <span>formations au total</span>
@@ -51,6 +54,48 @@ function ChiffresAdmin() {
         <strong>{sessions}</strong>
         <span>sessions à venir</span>
       </Link>
+    </div>
+  )
+}
+
+// "2027-01-12" -> "mardi 12 janvier 2027"
+function dateLongue(iso) {
+  return new Date(iso + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+// Apprenant ou formateur : la prochaine session qui le concerne.
+function ProchaineSession() {
+  // undefined = chargement ; null = aucune session à venir ; sinon { session, enCours }
+  const [prochaine, setProchaine] = useState(undefined)
+
+  useEffect(() => {
+    fetch('/api/moi/formations')
+      .then((reponse) => (reponse.ok ? reponse.json() : []))
+      .then((sessions) => {
+        // Les sessions arrivent triées par date : la première pas encore terminée est la prochaine.
+        // Comparer deux dates AAAA-MM-JJ comme du texte revient à comparer les dates.
+        // On lit la date du jour ICI, une fois, et pas pendant l'affichage (React le déconseille).
+        const aujourdhui = new Date().toISOString().slice(0, 10)
+        const session = sessions.find((s) => s.date_fin >= aujourdhui)
+        setProchaine(session ? { ...session, enCours: session.date_debut <= aujourdhui } : null)
+      })
+  }, [])
+
+  if (prochaine === undefined) return <p>Chargement…</p>
+  if (!prochaine) {
+    return <p>Aucune session à venir pour le moment. Vos prochaines formations s'afficheront ici.</p>
+  }
+  return (
+    <div className="carte prochaine-session">
+      <span className="detail">{prochaine.enCours ? 'Session en cours' : 'Votre prochaine session'}</span>
+      <h2>{prochaine.titre}</h2>
+      <p>Du {dateLongue(prochaine.date_debut)} au {dateLongue(prochaine.date_fin)}</p>
+      <p className="detail">
+        {prochaine.mon_role === 'formateur'
+          ? 'Vous animez cette session.'
+          : prochaine.formateur_prenom ? `Formateur : ${prochaine.formateur_prenom} ${prochaine.formateur_nom}` : 'Formateur : à confirmer'}
+      </p>
+      <Link to="/espace/formations">Voir mes formations</Link>
     </div>
   )
 }

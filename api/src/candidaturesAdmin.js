@@ -18,9 +18,11 @@ function dateLisible(iso) {
 export const candidaturesAdmin = new Hono()
 candidaturesAdmin.use('*', exigerRole('admin'))
 
-// GET /api/admin/candidatures : toutes les candidatures, les plus récentes d'abord,
-// avec la formation, la session et le nombre de places déjà prises (candidats retenus).
+// GET /api/admin/candidatures?formation=3 : les candidatures d'une formation (ou toutes, sans le filtre),
+// les plus récentes d'abord, avec la session et le nombre de places déjà prises (candidats retenus).
 candidaturesAdmin.get('/', async (c) => {
+  // Sans ?formation=..., formationId vaut null et la condition SQL « ? IS NULL » laisse tout passer.
+  const formationId = Number(c.req.query('formation')) || null
   const { results } = await c.env.DB.prepare(
     `SELECT ca.id, ca.nom, ca.prenom, ca.email, ca.telephone, ca.profession, ca.motivation,
        ca.statut, ca.cree_le, ca.jeton_expire_le,
@@ -30,9 +32,12 @@ candidaturesAdmin.get('/', async (c) => {
      FROM candidatures ca
      JOIN sessions s ON s.id = ca.session_id
      JOIN formations f ON f.id = s.formation_id
+     WHERE ? IS NULL OR f.id = ?
      ORDER BY ca.cree_le DESC
      LIMIT 500`
-  ).all()
+  )
+    .bind(formationId, formationId)
+    .all()
   return c.json(results)
 })
 

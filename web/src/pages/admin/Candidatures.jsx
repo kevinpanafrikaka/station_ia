@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 
 const LIBELLES = { en_attente: 'En attente', retenue: 'Retenue', refusee: 'Refusée' }
 
@@ -6,24 +7,35 @@ function formaterDate(iso) {
   return new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-// Page admin : toutes les candidatures, avec un filtre par statut.
+// Les candidatures d'UNE formation (affichées en bas de sa fiche), avec un filtre par statut.
 // Un clic sur une ligne ouvre le détail (motivation, téléphone) et les boutons Retenir / Refuser.
-function Candidatures() {
+// « formationId » vient de la page FicheFormation.
+function Candidatures({ formationId }) {
   const [liste, setListe] = useState(null)
   const [filtre, setFiltre] = useState('en_attente')
   const [ouverte, setOuverte] = useState(null) // id de la candidature dont on voit le détail
   const [message, setMessage] = useState(null) // { type: 'info' | 'erreur', texte, lien? }
   const [version, setVersion] = useState(0) // +1 = recharger la liste
+  const { hash } = useLocation()
+
+  // Arrivée par le lien « X en attente » (adresse terminée par #candidatures) :
+  // une fois la liste chargée, on fait défiler la page jusqu'à cette section.
+  const charge = liste !== null
+  useEffect(() => {
+    if (charge && hash === '#candidatures') {
+      document.getElementById('candidatures')?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [charge, hash])
 
   useEffect(() => {
-    fetch('/api/admin/candidatures')
+    fetch(`/api/admin/candidatures?formation=${formationId}`)
       .then(async (reponse) => {
         const json = await reponse.json()
         if (reponse.ok) setListe(json)
         else setMessage({ type: 'erreur', texte: json.erreur ?? 'Chargement impossible' })
       })
       .catch(() => setMessage({ type: 'erreur', texte: 'Chargement impossible' }))
-  }, [version])
+  }, [formationId, version])
 
   async function changerStatut(candidature, statut) {
     setMessage(null)
@@ -82,7 +94,7 @@ function Candidatures() {
 
   return (
     <>
-      <h1>Candidatures</h1>
+      <h2 id="candidatures">Candidatures</h2>
 
       <div className="filtres">
         {['en_attente', 'retenue', 'refusee'].map((s) => (
@@ -119,7 +131,7 @@ function Candidatures() {
                   aria-expanded={ouverte === ca.id}>
                   <span>
                     <strong>{ca.prenom} {ca.nom}</strong>
-                    <span className="detail"> · {ca.formation} · session du {formaterDate(ca.date_debut)}</span>
+                    <span className="detail"> · session du {formaterDate(ca.date_debut)}</span>
                   </span>
                   <span className={`badge ${ca.statut}`}>{ca.inscrit ? 'Inscrit(e)' : LIBELLES[ca.statut]}</span>
                 </button>

@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import PiedDePage from './PiedDePage.jsx'
 import Invitation from './pages/Invitation.jsx'
-import Equipe from './pages/admin/Equipe.jsx'
-import Formations from './pages/admin/Formations.jsx'
+import Membres from './pages/admin/Membres.jsx'
+import Reserve from './composants/Reserve.jsx'
+import MesFormations from './pages/espace/MesFormations.jsx'
 import FicheFormation from './pages/admin/FicheFormation.jsx'
 import Accueil from './pages/Accueil.jsx'
 import Catalogue from './pages/Catalogue.jsx'
 import FormationPublique from './pages/FormationPublique.jsx'
 import Verification from './pages/Verification.jsx'
 import InscriptionCandidat from './pages/InscriptionCandidat.jsx'
-import Candidatures from './pages/admin/Candidatures.jsx'
 import Connexion from './pages/Connexion.jsx'
 import PremierAdmin from './pages/PremierAdmin.jsx'
 import Espace from './pages/Espace.jsx'
@@ -111,12 +111,14 @@ function App() {
           EspaceLayout, à l'endroit de son <Outlet />. */}
       <Route path="/espace" element={<EspaceLayout />}>
         <Route index element={<Espace />} />
-        <Route path="formations" element={<Formations />} />
-        <Route path="formations/:id" element={<FicheFormation />} />
-        <Route path="candidatures" element={<Candidatures />} />
-        <Route path="personnel" element={<Equipe />} />
+        <Route path="formations" element={<MesFormations />} />
+        <Route path="formations/:id" element={<Reserve admin><FicheFormation /></Reserve>} />
+        <Route path="membres" element={<Reserve admin><Membres /></Reserve>} />
+        {/* Anciennes adresses : on renvoie vers les nouvelles pages. */}
+        <Route path="candidatures" element={<Navigate to="/espace/formations" replace />} />
+        <Route path="personnel" element={<Navigate to="/espace/membres" replace />} />
         <Route path="profil" element={<Profil />} />
-        <Route path="parametres" element={<Parametres />} />
+        <Route path="parametres" element={<Reserve superAdmin><Parametres /></Reserve>} />
       </Route>
     </Routes>
   )

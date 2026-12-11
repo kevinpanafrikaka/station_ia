@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import Candidatures from './Candidatures.jsx'
 
 const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false }
 const SESSION_VIDE = {
@@ -136,7 +137,7 @@ function FicheFormation() {
 
   return (
     <>
-      <p><Link to="/espace/formations">← Formations</Link></p>
+      <p><Link to="/espace/formations">← Mes formations</Link></p>
       <h1>{creation ? 'Nouvelle formation' : formation.titre}</h1>
       {message && <p className={message.type}>{message.texte}</p>}
 
@@ -244,6 +245,9 @@ function FicheFormation() {
               {sessionEditee && <button type="button" className="bouton-secondaire" onClick={annulerSession}>Annuler</button>}
             </div>
           </form>
+
+          {/* Les candidatures de cette formation, toutes sessions confondues. */}
+          <Candidatures formationId={id} />
         </>
       )}
     </>
