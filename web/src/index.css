@@ -59,12 +59,12 @@ main {
   font-weight: 700;
   color: var(--bleu);
   white-space: nowrap;
+  /* margin-right: auto pousse les onglets et le bouton tout à droite */
+  margin-right: auto;
 }
-/* margin-right: auto pousse le bouton d'action tout à droite */
 .onglets {
   display: flex;
   gap: 16px;
-  margin-right: auto;
 }
 .onglets a {
   color: #1f2937;
@@ -93,13 +93,9 @@ main {
     flex-wrap: wrap;
     gap: 12px;
   }
-  .navbar .marque {
-    margin-right: auto;
-  }
   .onglets {
     order: 3; /* passe après le bouton */
     width: 100%;
-    margin-right: 0;
   }
 }
 .accueil {
