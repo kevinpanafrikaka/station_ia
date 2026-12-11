@@ -3,9 +3,8 @@ import { useState } from 'react'
 // Formulaire « Vérifiez votre email » : la personne saisit le code à 6 chiffres reçu par email.
 // « surValidation » est une fonction fournie par la page parente, appelée quand le code est bon.
 // « className » permet à la page de choisir la présentation (ici : la carte centrée des pages de connexion).
-// « codeInitial » : le code déjà rempli quand on arrive par le lien de l'email.
-function VerificationEmail({ email, surValidation, className = 'formulaire', codeInitial = '' }) {
-  const [code, setCode] = useState(codeInitial)
+function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
+  const [code, setCode] = useState('')
   const [message, setMessage] = useState(null) // { type: 'erreur' | 'info', texte }
 
   async function valider(evenement) {

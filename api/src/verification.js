@@ -1,6 +1,6 @@
 // Vérification de l'email : un code à 6 chiffres envoyé par email, à saisir dans l'app.
 import { Hono } from 'hono'
-import { envoyerEmail, echapper, modeleEmail, urlSite } from './email.js'
+import { envoyerEmail, echapper, modeleEmail } from './email.js'
 import { hacherJeton, comparerSansFuite } from './securite.js'
 
 const DUREE_CODE_MINUTES = 15
@@ -31,27 +31,23 @@ export async function envoyerCodeVerification(env, utilisateur) {
     .bind(utilisateur.id, await empreinteCode(utilisateur.id, code), `+${DUREE_CODE_MINUTES} minutes`, ESSAIS_MAX)
     .run()
 
-  // Lien qui ouvre la page de vérification avec le code déjà rempli : un clic suffit.
-  const lien = `${urlSite(env)}/verification?code=${code}`
   const p = 'style="margin:0 0 14px;font-size:15px;line-height:1.6"'
+  // Dans l'encadré : seulement les chiffres, sans espaces. Un double-clic (ou un appui long sur
+  // téléphone) les sélectionne en entier. Pas de bouton « copier » : les emails n'exécutent pas
+  // de JavaScript, aucun bouton ne peut copier dans le presse-papiers. Pas de lien non plus (choix de Kevin).
 
   return envoyerEmail(env, {
     a: utilisateur.email,
     // Le code est dans le sujet : Gmail et les téléphones le repèrent et proposent souvent « Copier le code ».
     sujet: `${code} est votre code Station IA`,
-    texte: `Bonjour ${utilisateur.prenom},\n\nVotre code de vérification : ${code}\nIl est valable ${DUREE_CODE_MINUTES} minutes.\n\nOu cliquez sur ce lien : ${lien}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email.`,
+    texte: `Bonjour ${utilisateur.prenom},\n\nVotre code de vérification : ${code}\nIl est valable ${DUREE_CODE_MINUTES} minutes.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email.`,
     html: modeleEmail(env, {
       titre: 'Vérifiez votre email',
       contenu: `<p ${p}>Bonjour ${echapper(utilisateur.prenom)},</p>
 <p ${p}>Voici votre code pour confirmer votre adresse email sur la Station IA :</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 20px"><tr><td align="center"
   style="background:#eef2fb;border:2px dashed #3359a2;border-radius:10px;padding:18px">
-  <!-- Le code est un seul mot, sans espaces : un double-clic (ou un appui long sur téléphone) le sélectionne en entier. -->
   <span style="font-family:'Courier New',Courier,monospace;font-size:34px;font-weight:bold;letter-spacing:6px;color:#0f1e3d;user-select:all;-webkit-user-select:all">${code}</span>
-  <div style="font-size:12px;color:#6b7280;margin-top:6px">Double-clic (ou appui long sur téléphone) pour sélectionner le code</div>
-</td></tr></table>
-<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 20px"><tr><td style="background:#3359a2;border-radius:8px">
-  <a href="${lien}" style="display:inline-block;padding:12px 24px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none">Valider mon email</a>
 </td></tr></table>
 <p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280">Ce code est valable ${DUREE_CODE_MINUTES} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>`,
     }),
