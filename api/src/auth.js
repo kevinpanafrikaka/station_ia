@@ -11,7 +11,7 @@ import {
 
 const NOM_COOKIE = 'sid'
 const DUREE_SESSION_JOURS = 7
-const LONGUEUR_MIN_MOT_DE_PASSE = 10
+export const LONGUEUR_MIN_MOT_DE_PASSE = 10
 
 // Options du cookie de session :
 // - httpOnly : le JavaScript de la page ne peut pas le lire (protège contre le vol via XSS)
@@ -26,11 +26,11 @@ const OPTIONS_COOKIE = {
 }
 
 // Nettoie un email : sans espaces autour, en minuscules.
-function normaliserEmail(email) {
+export function normaliserEmail(email) {
   return String(email ?? '').trim().toLowerCase()
 }
 
-function emailValide(email) {
+export function emailValide(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
@@ -46,7 +46,7 @@ export async function chargerUtilisateur(c, next) {
 
   if (jeton) {
     const utilisateur = await c.env.DB.prepare(
-      `SELECT u.id, u.nom, u.prenom, u.email, u.role
+      `SELECT u.id, u.nom, u.prenom, u.email, u.role, u.super_admin
        FROM connexions cx
        JOIN utilisateurs u ON u.id = cx.utilisateur_id
        WHERE cx.jeton_hash = ? AND cx.expire_le > datetime('now')`
@@ -74,8 +74,18 @@ export function exigerRole(...rolesAutorises) {
   }
 }
 
+// Garde réservé au super admin (le premier admin, créé avec le code secret).
+export async function exigerSuperAdmin(c, next) {
+  const utilisateur = c.get('utilisateur')
+  if (!utilisateur) return c.json({ erreur: 'Connexion requise' }, 401)
+  if (utilisateur.role !== 'admin' || utilisateur.super_admin !== 1) {
+    return c.json({ erreur: 'Réservé au super admin' }, 403)
+  }
+  await next()
+}
+
 // Crée une session pour un utilisateur et pose le cookie.
-async function ouvrirSession(c, utilisateurId) {
+export async function ouvrirSession(c, utilisateurId) {
   const jeton = genererJeton()
   await c.env.DB.prepare(
     `INSERT INTO connexions (jeton_hash, utilisateur_id, expire_le)
@@ -134,7 +144,7 @@ auth.get('/moi', (c) => {
 })
 
 // POST /api/auth/premier-admin  { code, nom, prenom, email, motDePasse }
-// Crée le tout premier compte admin. Deux verrous :
+// Crée le tout premier compte admin, qui devient le SUPER ADMIN. Deux verrous :
 // 1. il faut le code secret CODE_PREMIER_ADMIN (rangé dans les secrets Cloudflare, jamais dans le code) ;
 // 2. la route refuse dès qu'un admin existe déjà.
 auth.post('/premier-admin', async (c) => {
@@ -168,8 +178,8 @@ auth.post('/premier-admin', async (c) => {
   }
 
   const resultat = await c.env.DB.prepare(
-    `INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe_hash, role)
-     VALUES (?, ?, ?, ?, 'admin')`
+    `INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe_hash, role, super_admin)
+     VALUES (?, ?, ?, ?, 'admin', 1)`
   )
     .bind(nom, prenom, email, await hacherMotDePasse(motDePasse))
     .run()

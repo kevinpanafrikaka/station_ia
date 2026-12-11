@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 
 const LIBELLES_ROLES = { admin: 'Administrateur', formateur: 'Formateur', apprenant: 'Apprenant' }
 
@@ -29,8 +29,14 @@ function Espace() {
     <>
       <h1>Bonjour {utilisateur.prenom}</h1>
       <p>
-        Connecté en tant que <strong>{LIBELLES_ROLES[utilisateur.role]}</strong> ({utilisateur.email}).
+        Connecté en tant que{' '}
+        <strong>{utilisateur.super_admin === 1 ? 'Super admin' : LIBELLES_ROLES[utilisateur.role]}</strong>{' '}
+        ({utilisateur.email}).
       </p>
+      {/* Seul le super admin voit la gestion de l'équipe. */}
+      {utilisateur.super_admin === 1 && (
+        <p><Link to="/espace/equipe" className="bouton-lien">Gérer l'équipe</Link></p>
+      )}
       <button onClick={seDeconnecter}>Se déconnecter</button>
     </>
   )

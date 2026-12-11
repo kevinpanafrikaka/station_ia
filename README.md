@@ -22,7 +22,8 @@ Navigateur ──► Worker « station-ia » (web/)  ──service binding──
 | Fichier | Rôle |
 | --- | --- |
 | `api/src/index.js` | Point d'entrée de l'API Hono : routes publiques et privées |
-| `api/src/auth.js` | Connexion, déconnexion, garde des rôles, création du premier admin |
+| `api/src/auth.js` | Connexion, déconnexion, gardes des rôles, création du premier admin (super admin) |
+| `api/src/invitations.js` | Liens d'invitation : le super admin invite des admins et des formateurs |
 | `api/src/securite.js` | Hachage des mots de passe (PBKDF2) et jetons de session |
 | `api/migrations/` | Les fichiers SQL qui créent et font évoluer les tables, numérotés dans l'ordre |
 | `api/seed/exemple.sql` | Des données d'exemple pour le développement local uniquement |
@@ -68,6 +69,9 @@ L'API doit exister **avant** l'interface : sinon le service binding `API` ne tro
 Une migration n'est jamais modifiée une fois appliquée : pour changer le schéma, on ajoute un nouveau fichier
 (`0003_...sql`). Les migrations `0001` et `0002` ont été appliquées sur la base de production le 10 décembre 2026.
 
+**Une migration doit être appliquée en production AVANT de fusionner le code qui l'utilise** : sinon l'API
+interroge une colonne ou une table qui n'existe pas encore et renvoie des erreurs.
+
 ## Secrets
 
 Les secrets ne sont **jamais** écrits dans le code ni sur GitHub. Ils appartiennent à l'**API**, pas à l'interface.
@@ -77,4 +81,12 @@ Les secrets ne sont **jamais** écrits dans le code ni sur GitHub. Ils appartien
 
 | Secret | Rôle |
 | --- | --- |
-| `CODE_PREMIER_ADMIN` | Autorise la création du tout premier admin sur `/premier-admin`. À supprimer une fois l'admin créé |
+| `CODE_PREMIER_ADMIN` | Autorise la création du tout premier admin (le **super admin**) sur `/premier-admin`. À supprimer une fois le compte créé |
+
+## Rôles et comptes
+
+- **Super admin** : le premier compte, créé une seule fois avec `CODE_PREMIER_ADMIN`. Il se connecte ensuite
+  avec son email et son mot de passe. Lui seul invite les admins et les formateurs (page **Mon espace → Gérer l'équipe**).
+- **Admin / formateur** : créent leur compte avec un **lien d'invitation** (valable 7 jours, à usage unique, lié à un email).
+  Le lien n'est affiché qu'une fois : la base ne garde que son empreinte.
+- **Apprenant** : compte créé après une candidature retenue (à venir).

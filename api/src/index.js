@@ -3,6 +3,7 @@
 // jamais dans le navigateur.
 import { Hono } from 'hono'
 import { auth, chargerUtilisateur, exigerRole } from './auth.js'
+import { equipe, invitationsPubliques } from './invitations.js'
 
 // On crée l'application Hono : c'est elle qui reçoit les requêtes HTTP.
 const app = new Hono()
@@ -12,6 +13,10 @@ app.use('/api/*', chargerUtilisateur)
 
 // Les routes de connexion sont dans auth.js, montées sous /api/auth.
 app.route('/api/auth', auth)
+
+// Les invitations (voir invitations.js) : gestion par le super admin, et page publique du lien.
+app.route('/api/admin/equipe', equipe)
+app.route('/api/invitations', invitationsPubliques)
 
 // GET /api/sante : vérifie que l'API répond.
 // "c" (pour "context") contient la requête et permet de construire la réponse.
