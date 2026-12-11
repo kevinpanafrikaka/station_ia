@@ -21,7 +21,6 @@ function Formations() {
 
   return (
     <>
-      <p><Link to="/espace">← Mon espace</Link></p>
       <h1>Formations</h1>
       <p><Link to="/espace/formations/nouvelle" className="bouton-lien">Nouvelle formation</Link></p>
 

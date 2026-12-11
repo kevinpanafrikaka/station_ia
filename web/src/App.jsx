@@ -10,6 +10,7 @@ import Catalogue from './pages/Catalogue.jsx'
 import Connexion from './pages/Connexion.jsx'
 import PremierAdmin from './pages/PremierAdmin.jsx'
 import Espace from './pages/Espace.jsx'
+import EspaceLayout from './pages/espace/EspaceLayout.jsx'
 
 // Structure commune à toutes les pages : barre de navigation, contenu, pied de page.
 // <Routes> choisit la page à afficher selon l'adresse (c'est le "routeur" côté navigateur).
@@ -75,10 +76,14 @@ function App() {
           <Route path="/formations" element={<Catalogue />} />
           <Route path="/connexion" element={<Connexion />} />
           <Route path="/premier-admin" element={<PremierAdmin />} />
-          <Route path="/espace" element={<Espace />} />
-          <Route path="/espace/equipe" element={<Equipe />} />
-          <Route path="/espace/formations" element={<Formations />} />
-          <Route path="/espace/formations/:id" element={<FicheFormation />} />
+          {/* Routes « imbriquées » : toutes les pages /espace/... s'affichent DANS
+              EspaceLayout (menu à gauche), à l'endroit de son <Outlet />. */}
+          <Route path="/espace" element={<EspaceLayout />}>
+            <Route index element={<Espace />} />
+            <Route path="formations" element={<Formations />} />
+            <Route path="formations/:id" element={<FicheFormation />} />
+            <Route path="equipe" element={<Equipe />} />
+          </Route>
           <Route path="/invitation/:jeton" element={<Invitation />} />
           <Route path="*" element={<p>Page introuvable.</p>} />
         </Routes>

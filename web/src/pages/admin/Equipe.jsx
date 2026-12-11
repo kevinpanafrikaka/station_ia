@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
 
 const LIBELLES_ROLES = { admin: 'Admin', formateur: 'Formateur' }
 const LIBELLES_STATUTS = { en_attente: 'En attente', utilisee: 'Utilisée', expiree: 'Expirée' }
@@ -66,7 +65,6 @@ function Equipe() {
 
   return (
     <>
-      <p><Link to="/espace">← Mon espace</Link></p>
       <h1>Équipe</h1>
 
       <h2>Inviter un membre</h2>
