@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
-  IconeCandidatures, IconeDeconnexion, IconeEquipe, IconeFormations, IconeParametres, IconeProfil,
+  IconeDeconnexion, IconeEquipe, IconeFormations, IconeParametres, IconeProfil,
   IconeSitePublic, IconeTableauDeBord,
 } from '../../composants/IconesEspace.jsx'
 
 // Titre affiché dans la barre du haut, selon l'adresse.
 function titreDeLaPage(pathname) {
-  if (pathname.startsWith('/espace/formations')) return 'Formations'
-  if (pathname.startsWith('/espace/personnel')) return 'Personnel'
+  if (pathname.startsWith('/espace/formations')) return 'Mes formations'
+  if (pathname.startsWith('/espace/membres')) return 'Membres'
   if (pathname.startsWith('/espace/profil')) return 'Profil'
   if (pathname.startsWith('/espace/parametres')) return 'Paramètres'
   return 'Tableau de bord'
@@ -83,9 +83,10 @@ function EspaceLayout() {
         {/* "end" : « Tableau de bord » n'est actif que sur /espace exactement. */}
         <nav>
           <NavLink to="/espace" end><IconeTableauDeBord /> Tableau de bord</NavLink>
-          {admin && <NavLink to="/espace/formations"><IconeFormations /> Formations</NavLink>}
-          {admin && <span className="lien-bientot" title="Prochaine étape"><IconeCandidatures /> Candidatures <em>bientôt</em></span>}
-          {superAdmin && <NavLink to="/espace/personnel"><IconeEquipe /> Personnel</NavLink>}
+          {/* Tout le monde a « Mes formations » ; le contenu dépend du rôle (voir MesFormations.jsx). */}
+          <NavLink to="/espace/formations"><IconeFormations /> Mes formations</NavLink>
+          {admin && <NavLink to="/espace/membres"><IconeEquipe /> Membres</NavLink>}
+          {superAdmin && <NavLink to="/espace/parametres"><IconeParametres /> Paramètres</NavLink>}
         </nav>
 
         {/* margin-top: auto (voir index.css) pousse ce bouton tout en bas de la colonne. */}
@@ -112,7 +113,6 @@ function EspaceLayout() {
             {menuProfil && (
               <div className="menu-profil" role="menu">
                 <Link to="/espace/profil" role="menuitem"><IconeProfil /> Profil</Link>
-                {superAdmin && <Link to="/espace/parametres" role="menuitem"><IconeParametres /> Paramètres</Link>}
                 <Link to="/" role="menuitem"><IconeSitePublic /> Voir le site</Link>
                 <button className="deconnexion" onClick={seDeconnecter} role="menuitem">
                   <IconeDeconnexion /> Se déconnecter
@@ -133,8 +133,9 @@ function EspaceLayout() {
             title = bulle d'aide, aria-label = nom lu par les lecteurs d'écran. */}
         <nav className="icones-espace">
           <NavLink to="/espace" end title="Tableau de bord" aria-label="Tableau de bord"><IconeTableauDeBord /></NavLink>
-          {admin && <NavLink to="/espace/formations" title="Formations" aria-label="Formations"><IconeFormations /></NavLink>}
-          {superAdmin && <NavLink to="/espace/personnel" title="Personnel" aria-label="Personnel"><IconeEquipe /></NavLink>}
+          <NavLink to="/espace/formations" title="Mes formations" aria-label="Mes formations"><IconeFormations /></NavLink>
+          {admin && <NavLink to="/espace/membres" title="Membres" aria-label="Membres"><IconeEquipe /></NavLink>}
+          {superAdmin && <NavLink to="/espace/parametres" title="Paramètres" aria-label="Paramètres"><IconeParametres /></NavLink>}
         </nav>
       </div>
     </div>

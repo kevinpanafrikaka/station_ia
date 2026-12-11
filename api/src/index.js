@@ -6,6 +6,9 @@ import { auth, chargerUtilisateur, exigerRole } from './auth.js'
 import { equipe, invitationsPubliques } from './invitations.js'
 import { catalogueAdmin } from './formations.js'
 import { candidaturesPubliques } from './candidatures.js'
+import { candidaturesAdmin, inscriptionPublique } from './candidaturesAdmin.js'
+import { membres } from './membres.js'
+import { moi } from './moi.js'
 
 // On crée l'application Hono : c'est elle qui reçoit les requêtes HTTP.
 const app = new Hono()
@@ -21,6 +24,15 @@ app.route('/api/admin/equipe', equipe)
 app.route('/api/invitations', invitationsPubliques)
 
 // La gestion des formations et des sessions par les admins (voir formations.js).
+// Traitement des candidatures (admins) et inscription du candidat retenu (voir candidaturesAdmin.js).
+app.route('/api/admin/candidatures', candidaturesAdmin)
+app.route('/api/inscription', inscriptionPublique)
+
+// La liste des comptes (admins) et « mes formations » (tout utilisateur connecté).
+// À monter AVANT '/api/admin' ci-dessous, sinon catalogueAdmin répondrait à leur place.
+app.route('/api/admin/membres', membres)
+app.route('/api/moi', moi)
+
 app.route('/api/admin', catalogueAdmin)
 
 // Les candidatures envoyées depuis la partie publique (voir candidatures.js).

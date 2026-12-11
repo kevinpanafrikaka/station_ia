@@ -8,8 +8,9 @@ function formaterDate(texte) {
   return new Date(texte.replace(' ', 'T') + 'Z').toLocaleDateString('fr-FR')
 }
 
-// Page du super admin : inviter des admins et des formateurs, voir l'équipe.
-function Equipe() {
+// Bloc réservé au super admin, affiché en bas de la page Membres :
+// inviter des admins et des formateurs, suivre et annuler les invitations.
+function Invitations() {
   const [donnees, setDonnees] = useState(null) // { membres, invitations }
   const [erreur, setErreur] = useState(null)
   const [champs, setChamps] = useState({ email: '', role: 'admin' })
@@ -65,9 +66,7 @@ function Equipe() {
 
   return (
     <>
-      <h1>Personnel</h1>
-
-      <h2>Inviter un membre</h2>
+      <h2>Inviter un admin ou un formateur</h2>
       <form className="formulaire" onSubmit={inviter}>
         <label>
           Email de la personne
@@ -88,13 +87,13 @@ function Equipe() {
       {lienCree && (
         <div className="carte lien-invitation">
           <p><strong>Lien créé.</strong> Envoyez-le à la personne (email, WhatsApp…). Il est valable 7 jours et ne sert qu'une fois.</p>
-          <p>⚠️ Copiez-le maintenant : pour des raisons de sécurité, il ne sera plus jamais affiché.</p>
+          <p>Important : copiez-le maintenant : pour des raisons de sécurité, il ne sera plus jamais affiché.</p>
           <input readOnly value={lienCree} onFocus={(e) => e.target.select()} />
-          <button onClick={copierLien}>{copie ? 'Copié ✓' : 'Copier le lien'}</button>
+          <button onClick={copierLien}>{copie ? 'Lien copié' : 'Copier le lien'}</button>
         </div>
       )}
 
-      <h2>Invitations</h2>
+      <h3>Invitations envoyées</h3>
       {donnees.invitations.length === 0 ? (
         <p>Aucune invitation pour l'instant.</p>
       ) : (
@@ -116,23 +115,8 @@ function Equipe() {
         </table>
       )}
 
-      <h2>Membres</h2>
-      <table className="tableau">
-        <thead>
-          <tr><th>Nom</th><th>Email</th><th>Rôle</th></tr>
-        </thead>
-        <tbody>
-          {donnees.membres.map((m) => (
-            <tr key={m.id}>
-              <td>{m.prenom} {m.nom}</td>
-              <td>{m.email}</td>
-              <td>{m.super_admin === 1 ? 'Super admin' : LIBELLES_ROLES[m.role]}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </>
   )
 }
 
-export default Equipe
+export default Invitations

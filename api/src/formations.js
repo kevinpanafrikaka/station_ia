@@ -51,11 +51,12 @@ async function verifierSession(env, corps) {
   if (limite && !dateValide(limite)) return { erreur: 'Date limite de candidature invalide' }
   if (limite && limite > date_debut) return { erreur: 'La date limite de candidature doit être avant le début' }
 
-  // Le formateur est facultatif ; s'il est indiqué, il doit exister avec le rôle formateur.
+  // Le formateur est facultatif ; s'il est indiqué, il doit exister avec le rôle formateur ou admin
+  // (à la Station IA, la plupart des formateurs sont aussi admins).
   let formateurId = null
   if (corps.formateur_id) {
     formateurId = Number(corps.formateur_id)
-    const formateur = await env.DB.prepare(`SELECT id FROM utilisateurs WHERE id = ? AND role = 'formateur'`)
+    const formateur = await env.DB.prepare(`SELECT id FROM utilisateurs WHERE id = ? AND role IN ('formateur', 'admin')`)
       .bind(formateurId)
       .first()
     if (!formateur) return { erreur: 'Formateur introuvable' }
@@ -77,11 +78,13 @@ function lireId(c, nom = 'id') {
 // ---------------------------------------------------------------------------
 
 // GET /api/admin/formations : toutes les formations, publiées ou non,
-// avec le nombre de sessions à venir.
+// avec le nombre de sessions à venir et de candidatures en attente.
 catalogueAdmin.get('/formations', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT f.id, f.titre, f.duree_heures, f.publiee,
-       COUNT(s.id) AS sessions_a_venir
+       COUNT(s.id) AS sessions_a_venir,
+       (SELECT COUNT(*) FROM candidatures ca JOIN sessions s2 ON s2.id = ca.session_id
+        WHERE s2.formation_id = f.id AND ca.statut = 'en_attente') AS candidatures_en_attente
      FROM formations f
      LEFT JOIN sessions s ON s.formation_id = f.id AND s.date_fin >= date('now')
      GROUP BY f.id
@@ -220,7 +223,8 @@ catalogueAdmin.delete('/sessions/:id', async (c) => {
 // GET /api/admin/formateurs : la liste des formateurs, pour le choix dans une session.
 catalogueAdmin.get('/formateurs', async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT id, prenom || ' ' || nom AS nom FROM utilisateurs WHERE role = 'formateur' ORDER BY nom`
+    `SELECT id, prenom || ' ' || nom AS nom FROM utilisateurs
+     WHERE role IN ('formateur', 'admin') AND email_verifie = 1 ORDER BY nom`
   ).all()
   return c.json(results)
 })

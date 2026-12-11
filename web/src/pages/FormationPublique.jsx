@@ -68,7 +68,7 @@ function FormulaireCandidature({ session, titre }) {
   if (envoyee) {
     return (
       <div className="carte confirmation" ref={zone}>
-        <h3>Merci, votre candidature est envoyée ✅</h3>
+        <h3>Merci, votre candidature est envoyée</h3>
         <p>
           Vous avez candidaté à « {titre} », session du {formaterDate(session.date_debut)}. L'équipe de la Station IA
           l'étudie et vous répondra par email.
