@@ -1,21 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
-import VerificationEmail from '../composants/VerificationEmail.jsx'
 
 // Tableau de bord : la première page de l'espace connecté (/espace).
 // L'utilisateur vient de EspaceLayout grâce à useOutletContext().
 function Espace() {
-  const { utilisateur, recharger } = useOutletContext()
-  const admin = utilisateur.role === 'admin' && utilisateur.email_verifie === 1
+  const { utilisateur } = useOutletContext()
+  // EspaceLayout garantit que l'email est vérifié : on n'arrive jamais ici sans.
+  const admin = utilisateur.role === 'admin'
 
   return (
     <>
       <h1>Bonjour {utilisateur.prenom}</h1>
 
-      {/* Tant que l'email n'est pas vérifié, l'espace se limite au formulaire de vérification. */}
-      {utilisateur.email_verifie !== 1 ? (
-        <VerificationEmail email={utilisateur.email} surValidation={recharger} />
-      ) : admin ? (
+      {admin ? (
         <ChiffresAdmin />
       ) : (
         <p>Votre espace sera bientôt complété : vos sessions et vos présences s'afficheront ici.</p>

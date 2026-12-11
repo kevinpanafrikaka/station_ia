@@ -46,7 +46,8 @@ function Invitation() {
       setErreur(donnees.erreur ?? 'Inscription impossible')
       return
     }
-    naviguer('/espace')
+    // Compte créé : on reste dans la carte pour confirmer l'email AVANT d'entrer dans l'application.
+    naviguer('/verification')
   }
 
   if (invitation === undefined) return <p>Chargement…</p>

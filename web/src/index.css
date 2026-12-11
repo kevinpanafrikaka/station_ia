@@ -807,3 +807,17 @@ textarea,
     animation: rebond 0.5s ease;
   }
 }
+
+/* Lien discret sous la carte de vérification (« Se déconnecter ») */
+.sous-carte {
+  text-align: center;
+}
+button.lien {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--bleu);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}

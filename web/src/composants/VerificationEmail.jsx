@@ -2,7 +2,8 @@ import { useState } from 'react'
 
 // Formulaire « Vérifiez votre email » : la personne saisit le code à 6 chiffres reçu par email.
 // « surValidation » est une fonction fournie par la page parente, appelée quand le code est bon.
-function VerificationEmail({ email, surValidation }) {
+// « className » permet à la page de choisir la présentation (ici : la carte centrée des pages de connexion).
+function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
   const [code, setCode] = useState('')
   const [message, setMessage] = useState(null) // { type: 'erreur' | 'info', texte }
 
@@ -34,8 +35,8 @@ function VerificationEmail({ email, surValidation }) {
   }
 
   return (
-    <form className="formulaire" onSubmit={valider}>
-      <h2>Vérifiez votre email</h2>
+    <form className={className} onSubmit={valider}>
+      <h1>Vérifiez votre email</h1>
       <p>
         Un code à 6 chiffres a été envoyé à <strong>{email}</strong>. Il est valable 15 minutes.
         Pensez à regarder dans les spams.

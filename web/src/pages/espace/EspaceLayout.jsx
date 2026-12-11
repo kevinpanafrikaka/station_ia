@@ -66,9 +66,10 @@ function EspaceLayout() {
 
   if (utilisateur === undefined) return <p className="chargement-espace">Chargement…</p>
   if (utilisateur === null) return <Navigate to="/connexion" replace />
+  // Email pas encore confirmé : pas d'accès à l'application, retour à la carte de vérification.
+  if (utilisateur.email_verifie !== 1) return <Navigate to="/verification" replace />
 
-  const verifie = utilisateur.email_verifie === 1
-  const admin = utilisateur.role === 'admin' && verifie
+  const admin = utilisateur.role === 'admin'
   const superAdmin = admin && utilisateur.super_admin === 1
   const initiales = `${utilisateur.prenom[0] ?? ''}${utilisateur.nom[0] ?? ''}`.toUpperCase()
 
