@@ -2,7 +2,7 @@
 // L'admin traitera ensuite la candidature (retenue ou refusée) dans une prochaine étape.
 import { Hono } from 'hono'
 import { normaliserEmail, emailValide } from './auth.js'
-import { envoyerEmail, echapper } from './email.js'
+import { envoyerEmail, echapper, modeleEmail } from './email.js'
 
 export const candidaturesPubliques = new Hono()
 
@@ -107,9 +107,12 @@ candidaturesPubliques.post('/', async (c) => {
     a: valeurs.email,
     sujet: `Candidature reçue : ${session.titre}`,
     texte: `Bonjour ${valeurs.prenom}, nous avons bien reçu votre candidature à la formation « ${session.titre} » (session du ${dateDebut}). L'équipe de la Station IA l'étudie et vous répondra par email.`,
-    html: `<p>Bonjour ${echapper(valeurs.prenom)},</p>
-<p>Nous avons bien reçu votre candidature à la formation <strong>${echapper(session.titre)}</strong> (session du ${dateDebut}).</p>
-<p>L'équipe de la Station IA l'étudie et vous répondra par email.</p>`,
+    html: modeleEmail(c.env, {
+      titre: 'Candidature reçue ✅',
+      contenu: `<p style="margin:0 0 14px;font-size:15px;line-height:1.6">Bonjour ${echapper(valeurs.prenom)},</p>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6">Nous avons bien reçu votre candidature à la formation <strong>${echapper(session.titre)}</strong> (session du ${dateDebut}).</p>
+<p style="margin:0;font-size:15px;line-height:1.6">L'équipe de la Station IA l'étudie et vous répondra par email.</p>`,
+    }),
   })
 
   return c.json({ ok: true, emailEnvoye }, 201)

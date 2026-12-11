@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import VerificationEmail from '../composants/VerificationEmail.jsx'
 
 // Page /verification : la personne vient de créer son compte (ou de se connecter)
@@ -9,6 +9,9 @@ import VerificationEmail from '../composants/VerificationEmail.jsx'
 function Verification() {
   const [utilisateur, setUtilisateur] = useState(undefined) // undefined = chargement
   const naviguer = useNavigate()
+  // Le lien de l'email ressemble à /verification?code=048162 : on lit ce « ?code= ».
+  const [parametres] = useSearchParams()
+  const codeDuLien = (parametres.get('code') ?? '').replace(/\D/g, '').slice(0, 6)
 
   useEffect(() => {
     fetch('/api/auth/moi')
@@ -33,6 +36,7 @@ function Verification() {
         <VerificationEmail
           className="carte-auth"
           email={utilisateur.email}
+          codeInitial={codeDuLien}
           surValidation={() => naviguer('/espace', { replace: true })}
         />
         <p className="detail sous-carte">

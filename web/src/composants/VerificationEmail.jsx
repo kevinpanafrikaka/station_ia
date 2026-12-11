@@ -3,8 +3,9 @@ import { useState } from 'react'
 // Formulaire « Vérifiez votre email » : la personne saisit le code à 6 chiffres reçu par email.
 // « surValidation » est une fonction fournie par la page parente, appelée quand le code est bon.
 // « className » permet à la page de choisir la présentation (ici : la carte centrée des pages de connexion).
-function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
-  const [code, setCode] = useState('')
+// « codeInitial » : le code déjà rempli quand on arrive par le lien de l'email.
+function VerificationEmail({ email, surValidation, className = 'formulaire', codeInitial = '' }) {
+  const [code, setCode] = useState(codeInitial)
   const [message, setMessage] = useState(null) // { type: 'erreur' | 'info', texte }
 
   async function valider(evenement) {
@@ -49,9 +50,11 @@ function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
           inputMode="numeric"
           autoComplete="one-time-code"
           pattern="\d{6}"
-          maxLength={6}
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          // On garde seulement les chiffres, puis les 6 premiers : un code collé
+          // avec des espaces (« 048 162 ») devient « 048162 ».
+          // (Pas de maxLength : il couperait le texte collé AVANT qu'on retire les espaces.)
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
           required
         />
       </label>
