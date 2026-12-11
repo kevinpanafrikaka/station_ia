@@ -600,6 +600,24 @@ textarea,
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
 }
+.deconnexion-colonne {
+  margin-top: auto; /* pousse le bouton tout en bas de la colonne */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0;
+  color: #fecaca;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.deconnexion-colonne:hover svg {
+  transform: translateX(3px);
+}
 .zone-espace {
   min-width: 0; /* évite qu'un large tableau élargisse la colonne */
   display: flex;

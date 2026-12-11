@@ -86,6 +86,11 @@ function EspaceLayout() {
           {admin && <span className="lien-bientot" title="Prochaine étape"><IconeCandidatures /> Candidatures <em>bientôt</em></span>}
           {superAdmin && <NavLink to="/espace/equipe"><IconeEquipe /> Équipe</NavLink>}
         </nav>
+
+        {/* margin-top: auto (voir index.css) pousse ce bouton tout en bas de la colonne. */}
+        <button className="deconnexion-colonne" onClick={seDeconnecter}>
+          <IconeDeconnexion /> Se déconnecter
+        </button>
       </aside>
 
       <div className="zone-espace">
