@@ -660,18 +660,6 @@ textarea,
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: none; }
 }
-.entete-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px 12px;
-  margin-bottom: 6px;
-  border-bottom: 1px solid #e5e7eb;
-}
-.entete-menu span {
-  font-size: 13px;
-  color: #6b7280;
-}
 .menu-profil a,
 .menu-profil button {
   display: flex;

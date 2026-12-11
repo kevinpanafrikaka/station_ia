@@ -5,8 +5,6 @@ import {
   IconeSitePublic, IconeTableauDeBord,
 } from '../../composants/IconesEspace.jsx'
 
-const LIBELLES_ROLES = { admin: 'Administrateur', formateur: 'Formateur', apprenant: 'Apprenant' }
-
 // Titre affiché dans la barre du haut, selon l'adresse.
 function titreDeLaPage(pathname) {
   if (pathname.startsWith('/espace/formations')) return 'Formations'
@@ -72,7 +70,6 @@ function EspaceLayout() {
   const verifie = utilisateur.email_verifie === 1
   const admin = utilisateur.role === 'admin' && verifie
   const superAdmin = admin && utilisateur.super_admin === 1
-  const role = utilisateur.super_admin === 1 ? 'Super admin' : LIBELLES_ROLES[utilisateur.role]
   const initiales = `${utilisateur.prenom[0] ?? ''}${utilisateur.nom[0] ?? ''}`.toUpperCase()
 
   return (
@@ -108,12 +105,6 @@ function EspaceLayout() {
 
             {menuProfil && (
               <div className="menu-profil" role="menu">
-                {/* En-tête informatif : avec quel compte suis-je connecté ? */}
-                <div className="entete-menu">
-                  <strong>{utilisateur.prenom} {utilisateur.nom}</strong>
-                  <span>{role}</span>
-                  <span>{utilisateur.email}</span>
-                </div>
                 <Link to="/espace/profil" role="menuitem"><IconeProfil /> Profil</Link>
                 {superAdmin && <Link to="/espace/parametres" role="menuitem"><IconeParametres /> Paramètres</Link>}
                 <Link to="/" role="menuitem"><IconeSitePublic /> Voir le site</Link>
