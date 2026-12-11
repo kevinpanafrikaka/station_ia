@@ -23,6 +23,8 @@ Navigateur ──► Worker « station-ia » (web/)  ──service binding──
 | --- | --- |
 | `api/src/index.js` | Point d'entrée de l'API Hono : routes publiques et privées |
 | `api/src/auth.js` | Connexion, déconnexion, gardes des rôles, création du premier admin (super admin) |
+| `api/src/email.js` | Envoi d'emails via l'API Brevo |
+| `api/src/verification.js` | Vérification de l'email par un code à 6 chiffres |
 | `api/src/invitations.js` | Liens d'invitation : le super admin invite des admins et des formateurs |
 | `api/src/securite.js` | Hachage des mots de passe (PBKDF2) et jetons de session |
 | `api/migrations/` | Les fichiers SQL qui créent et font évoluer les tables, numérotés dans l'ordre |
@@ -78,9 +80,12 @@ Les secrets ne sont **jamais** écrits dans le code ni sur GitHub. Ils appartien
 
 - En production : tableau de bord Cloudflare, Worker `station-ia-api`, **Paramètres**, **Variables et secrets**.
 - En local : fichier `api/.dev.vars` (ignoré par Git), par exemple `CODE_PREMIER_ADMIN=un-code-de-test`.
+  Sans `BREVO_CLE_API` en local, aucun email n'est envoyé : le code de vérification s'affiche dans le terminal de `npm run dev`.
 
 | Secret | Rôle |
 | --- | --- |
+| `BREVO_CLE_API` | Clé API Brevo pour envoyer les emails (codes de vérification…) |
+| `EMAIL_EXPEDITEUR` | Adresse expéditrice, vérifiée dans Brevo. Rangée en secret pour qu'un déploiement ne l'efface pas |
 | `CODE_PREMIER_ADMIN` | Autorise la création du tout premier admin (le **super admin**) sur `/premier-admin`. À supprimer une fois le compte créé |
 
 ## Rôles et comptes
@@ -90,3 +95,6 @@ Les secrets ne sont **jamais** écrits dans le code ni sur GitHub. Ils appartien
 - **Admin / formateur** : créent leur compte avec un **lien d'invitation** (valable 7 jours, à usage unique, lié à un email).
   Le lien n'est affiché qu'une fois : la base ne garde que son empreinte.
 - **Apprenant** : compte créé après une candidature retenue (à venir).
+- **Vérification de l'email** : après la création d'un compte, un code à 6 chiffres est envoyé par email
+  (valable 15 min, 5 essais, renvoi au plus une fois par minute). Tant qu'il n'est pas saisi, les routes admin
+  et formateur répondent 403.
