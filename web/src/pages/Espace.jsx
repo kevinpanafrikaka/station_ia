@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
+import VerificationEmail from '../composants/VerificationEmail.jsx'
 
 const LIBELLES_ROLES = { admin: 'Administrateur', formateur: 'Formateur', apprenant: 'Apprenant' }
 
@@ -8,13 +9,15 @@ const LIBELLES_ROLES = { admin: 'Administrateur', formateur: 'Formateur', appren
 function Espace() {
   const [utilisateur, setUtilisateur] = useState(undefined) // undefined = on ne sait pas encore
   const naviguer = useNavigate()
+  // Passe à version + 1 pour recharger l'utilisateur (ex. après la vérification de l'email).
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     fetch('/api/auth/moi')
       .then((reponse) => (reponse.ok ? reponse.json() : null))
       .then((donnees) => setUtilisateur(donnees))
       .catch(() => setUtilisateur(null))
-  }, [])
+  }, [version])
 
   async function seDeconnecter() {
     await fetch('/api/auth/deconnexion', { method: 'POST' })
@@ -33,8 +36,12 @@ function Espace() {
         <strong>{utilisateur.super_admin === 1 ? 'Super admin' : LIBELLES_ROLES[utilisateur.role]}</strong>{' '}
         ({utilisateur.email}).
       </p>
+      {/* Tant que l'email n'est pas vérifié, l'espace se limite au formulaire de vérification. */}
+      {utilisateur.email_verifie !== 1 && (
+        <VerificationEmail email={utilisateur.email} surValidation={() => setVersion(version + 1)} />
+      )}
       {/* Seul le super admin voit la gestion de l'équipe. */}
-      {utilisateur.super_admin === 1 && (
+      {utilisateur.super_admin === 1 && utilisateur.email_verifie === 1 && (
         <p><Link to="/espace/equipe" className="bouton-lien">Gérer l'équipe</Link></p>
       )}
       <button onClick={seDeconnecter}>Se déconnecter</button>

@@ -342,3 +342,21 @@ button:disabled {
   box-sizing: border-box;
   margin-bottom: 8px;
 }
+
+/* Message d'information (vert) et bouton secondaire (contour) */
+.info {
+  color: #047857;
+}
+.bouton-secondaire {
+  background: white;
+  color: var(--bleu);
+  border: 1px solid var(--bleu);
+}
+.formulaire h1,
+.formulaire h2,
+.formulaire p {
+  margin: 0;
+}
+.formulaire + button {
+  margin-top: 24px;
+}

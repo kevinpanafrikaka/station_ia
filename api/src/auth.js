@@ -1,5 +1,6 @@
 // Connexion, déconnexion et contrôle des rôles.
 import { Hono } from 'hono'
+import { envoyerCodeVerification, verification } from './verification.js'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import {
   hacherMotDePasse,
@@ -46,7 +47,7 @@ export async function chargerUtilisateur(c, next) {
 
   if (jeton) {
     const utilisateur = await c.env.DB.prepare(
-      `SELECT u.id, u.nom, u.prenom, u.email, u.role, u.super_admin
+      `SELECT u.id, u.nom, u.prenom, u.email, u.role, u.super_admin, u.email_verifie
        FROM connexions cx
        JOIN utilisateurs u ON u.id = cx.utilisateur_id
        WHERE cx.jeton_hash = ? AND cx.expire_le > datetime('now')`
@@ -70,6 +71,9 @@ export function exigerRole(...rolesAutorises) {
     if (!rolesAutorises.includes(utilisateur.role)) {
       return c.json({ erreur: 'Accès refusé' }, 403) // 403 = identifié mais pas autorisé
     }
+    if (utilisateur.email_verifie !== 1) {
+      return c.json({ erreur: 'Vérifiez d\'abord votre email' }, 403)
+    }
     await next()
   }
 }
@@ -81,6 +85,7 @@ export async function exigerSuperAdmin(c, next) {
   if (utilisateur.role !== 'admin' || utilisateur.super_admin !== 1) {
     return c.json({ erreur: 'Réservé au super admin' }, 403)
   }
+  if (utilisateur.email_verifie !== 1) return c.json({ erreur: 'Vérifiez d\'abord votre email' }, 403)
   await next()
 }
 
@@ -184,6 +189,13 @@ auth.post('/premier-admin', async (c) => {
     .bind(nom, prenom, email, await hacherMotDePasse(motDePasse))
     .run()
 
-  await ouvrirSession(c, resultat.meta.last_row_id)
-  return c.json({ ok: true }, 201) // 201 = créé
+  const id = resultat.meta.last_row_id
+  await ouvrirSession(c, id)
+  // On envoie le code de vérification. Si l'envoi échoue, le compte existe quand même :
+  // la personne pourra demander un nouveau code depuis son espace.
+  const emailEnvoye = await envoyerCodeVerification(c.env, { id, email, prenom })
+  return c.json({ ok: true, emailEnvoye }, 201) // 201 = créé
 })
+
+// Les routes de vérification de l'email : /api/auth/verification/...
+auth.route('/verification', verification)

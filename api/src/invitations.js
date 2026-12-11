@@ -2,6 +2,7 @@
 import { Hono } from 'hono'
 import { exigerSuperAdmin, normaliserEmail, emailValide, ouvrirSession, LONGUEUR_MIN_MOT_DE_PASSE } from './auth.js'
 import { genererJeton, hacherJeton, hacherMotDePasse } from './securite.js'
+import { envoyerCodeVerification } from './verification.js'
 
 const DUREE_INVITATION_JOURS = 7
 const ROLES_INVITABLES = ['admin', 'formateur']
@@ -131,8 +132,9 @@ invitationsPubliques.post('/:jeton', async (c) => {
   } catch {
     return c.json({ erreur: 'Lien déjà utilisé ou compte déjà existant' }, 409)
   }
-  const resultat = resultats[1]
+  const id = resultats[1].meta.last_row_id
 
-  await ouvrirSession(c, resultat.meta.last_row_id)
-  return c.json({ ok: true }, 201)
+  await ouvrirSession(c, id)
+  const emailEnvoye = await envoyerCodeVerification(c.env, { id, email: invitation.email, prenom })
+  return c.json({ ok: true, emailEnvoye }, 201)
 })
