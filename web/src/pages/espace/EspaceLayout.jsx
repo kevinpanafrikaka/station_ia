@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
-  IconeCandidatures, IconeDeconnexion, IconeEquipe, IconeFormations, IconeSitePublic, IconeTableauDeBord,
+  IconeCandidatures, IconeDeconnexion, IconeEquipe, IconeFormations, IconeParametres, IconeProfil,
+  IconeSitePublic, IconeTableauDeBord,
 } from '../../composants/IconesEspace.jsx'
 
 const LIBELLES_ROLES = { admin: 'Administrateur', formateur: 'Formateur', apprenant: 'Apprenant' }
@@ -10,6 +11,8 @@ const LIBELLES_ROLES = { admin: 'Administrateur', formateur: 'Formateur', appren
 function titreDeLaPage(pathname) {
   if (pathname.startsWith('/espace/formations')) return 'Formations'
   if (pathname.startsWith('/espace/equipe')) return 'Équipe'
+  if (pathname.startsWith('/espace/profil')) return 'Profil'
+  if (pathname.startsWith('/espace/parametres')) return 'Paramètres'
   return 'Tableau de bord'
 }
 
@@ -20,8 +23,36 @@ function titreDeLaPage(pathname) {
 function EspaceLayout() {
   const [utilisateur, setUtilisateur] = useState(undefined) // undefined = on ne sait pas encore
   const [version, setVersion] = useState(0) // version + 1 = recharger l'utilisateur
+  const [menuProfil, setMenuProfil] = useState(false) // menu déroulant de l'avatar ouvert ?
+  const zoneProfil = useRef(null) // l'élément qui contient l'avatar et son menu
   const { pathname } = useLocation()
   const naviguer = useNavigate()
+
+  // Quand le menu est ouvert : un clic en dehors, ou la touche Échap, le referme.
+  // On n'écoute ces événements QUE pendant que le menu est ouvert,
+  // et la fonction renvoyée (« nettoyage ») retire les écouteurs à la fermeture.
+  useEffect(() => {
+    if (!menuProfil) return
+    function clicDehors(evenement) {
+      if (zoneProfil.current && !zoneProfil.current.contains(evenement.target)) setMenuProfil(false)
+    }
+    function touche(evenement) {
+      if (evenement.key === 'Escape') setMenuProfil(false)
+    }
+    document.addEventListener('mousedown', clicDehors)
+    document.addEventListener('keydown', touche)
+    return () => {
+      document.removeEventListener('mousedown', clicDehors)
+      document.removeEventListener('keydown', touche)
+    }
+  }, [menuProfil])
+
+  // Quand on change de page (par exemple après un clic sur « Profil »), le menu se referme.
+  const [pageMenu, setPageMenu] = useState(pathname)
+  if (pageMenu !== pathname) {
+    setPageMenu(pathname)
+    setMenuProfil(false)
+  }
 
   useEffect(() => {
     fetch('/api/auth/moi')
@@ -58,25 +89,40 @@ function EspaceLayout() {
           {admin && <span className="lien-bientot" title="Prochaine étape"><IconeCandidatures /> Candidatures <em>bientôt</em></span>}
           {superAdmin && <NavLink to="/espace/equipe"><IconeEquipe /> Équipe</NavLink>}
         </nav>
-
-        {/* margin-top: auto (voir index.css) pousse ce bloc tout en bas du menu. */}
-        <div className="bas-menu">
-          <Link to="/" className="lien-site"><IconeSitePublic /> Voir le site public</Link>
-          <button className="bouton-deconnexion" onClick={seDeconnecter}><IconeDeconnexion /> Se déconnecter</button>
-        </div>
       </aside>
 
       <div className="zone-espace">
         <header className="barre-espace">
           <h2 className="titre-barre">{titreDeLaPage(pathname)}</h2>
-          {/* Seulement l'avatar (choix de Kevin). Le nom et le rôle s'affichent au survol (title). */}
-          <span
-            className="avatar"
-            title={`${utilisateur.prenom} ${utilisateur.nom} – ${role}`}
-            aria-label={`${utilisateur.prenom} ${utilisateur.nom}, ${role}`}
-          >
-            {initiales}
-          </span>
+          {/* L'avatar est un bouton : il ouvre le menu déroulant du profil. */}
+          <div className="zone-profil" ref={zoneProfil}>
+            <button
+              className="avatar"
+              onClick={() => setMenuProfil(!menuProfil)}
+              aria-haspopup="menu"
+              aria-expanded={menuProfil}
+              aria-label={`Menu de ${utilisateur.prenom} ${utilisateur.nom}`}
+            >
+              {initiales}
+            </button>
+
+            {menuProfil && (
+              <div className="menu-profil" role="menu">
+                {/* En-tête informatif : avec quel compte suis-je connecté ? */}
+                <div className="entete-menu">
+                  <strong>{utilisateur.prenom} {utilisateur.nom}</strong>
+                  <span>{role}</span>
+                  <span>{utilisateur.email}</span>
+                </div>
+                <Link to="/espace/profil" role="menuitem"><IconeProfil /> Profil</Link>
+                {superAdmin && <Link to="/espace/parametres" role="menuitem"><IconeParametres /> Paramètres</Link>}
+                <Link to="/" role="menuitem"><IconeSitePublic /> Voir le site</Link>
+                <button className="deconnexion" onClick={seDeconnecter} role="menuitem">
+                  <IconeDeconnexion /> Se déconnecter
+                </button>
+              </div>
+            )}
+          </div>
         </header>
 
         <main className="contenu-espace">
@@ -85,14 +131,13 @@ function EspaceLayout() {
           <Outlet context={{ utilisateur, recharger: () => setVersion(version + 1) }} />
         </main>
 
-        {/* Téléphone seulement (voir index.css) : barre fixée en BAS de l'écran, avec les liens du menu en icônes.
+        {/* Téléphone seulement (voir index.css) : barre fixée en BAS de l'écran, avec les pages en icônes.
+            « Voir le site » et « Se déconnecter » sont dans le menu de l'avatar.
             title = bulle d'aide, aria-label = nom lu par les lecteurs d'écran. */}
         <nav className="icones-espace">
           <NavLink to="/espace" end title="Tableau de bord" aria-label="Tableau de bord"><IconeTableauDeBord /></NavLink>
           {admin && <NavLink to="/espace/formations" title="Formations" aria-label="Formations"><IconeFormations /></NavLink>}
           {superAdmin && <NavLink to="/espace/equipe" title="Équipe" aria-label="Équipe"><IconeEquipe /></NavLink>}
-          <Link to="/" title="Voir le site public" aria-label="Voir le site public"><IconeSitePublic /></Link>
-          <button onClick={seDeconnecter} title="Se déconnecter" aria-label="Se déconnecter"><IconeDeconnexion /></button>
         </nav>
       </div>
     </div>

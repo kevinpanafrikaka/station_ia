@@ -600,36 +600,6 @@ textarea,
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
 }
-.bas-menu {
-  margin-top: auto; /* pousse ce bloc tout en bas de la colonne */
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-.lien-site {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 14px;
-  text-decoration: none;
-  padding: 4px 12px;
-}
-.lien-site:hover {
-  color: white;
-}
-.menu-espace .bouton-deconnexion {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: transparent;
-  color: #fecaca;
-  border: 1px solid rgba(254, 202, 202, 0.4);
-}
 .zone-espace {
   min-width: 0; /* évite qu'un large tableau élargisse la colonne */
   display: flex;
@@ -651,8 +621,15 @@ textarea,
   margin: 0;
   font-size: 18px;
 }
+.zone-profil {
+  position: relative; /* le menu déroulant se place par rapport à cette zone */
+  margin-left: auto;
+}
 .avatar {
   width: 38px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
   height: 38px;
   border-radius: 50%;
   display: grid;
@@ -661,7 +638,88 @@ textarea,
   color: white;
   font-weight: 600;
   font-size: 14px;
-  cursor: default;
+}
+.avatar:hover {
+  filter: brightness(1.1);
+}
+/* Menu déroulant de l'avatar : une carte posée sous l'avatar, alignée à droite */
+.menu-profil {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  min-width: 240px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 30, 61, 0.15);
+  padding: 6px;
+  animation: apparition 0.15s ease;
+}
+@keyframes apparition {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.entete-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.entete-menu span {
+  font-size: 13px;
+  color: #6b7280;
+}
+.menu-profil a,
+.menu-profil button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #1f2937;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menu-profil a:hover,
+.menu-profil button:hover {
+  background: #f3f4f6;
+}
+.menu-profil svg {
+  width: 18px;
+  height: 18px;
+  color: #6b7280;
+}
+.menu-profil .deconnexion {
+  margin-top: 6px;
+  border-top: 1px solid #e5e7eb;
+  border-radius: 0 0 8px 8px;
+  color: #b91c1c;
+}
+.menu-profil .deconnexion svg {
+  color: #b91c1c;
+}
+/* Pages Profil et Paramètres : liste « libellé / valeur » */
+.fiche-infos dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 24px;
+  margin: 0;
+}
+.fiche-infos dt {
+  color: #6b7280;
+}
+.fiche-infos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 .contenu-espace > h1:first-child,
 .contenu-espace > p:first-child {
@@ -717,8 +775,7 @@ textarea,
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); /* marge des iPhone sans bouton */
     background: var(--bleu-nuit);
   }
-  .icones-espace a,
-  .icones-espace button {
+  .icones-espace a {
     width: 48px;
     height: 44px;
     padding: 0;
@@ -736,8 +793,5 @@ textarea,
   }
   .icones-espace a.active svg {
     animation: rebond 0.5s ease;
-  }
-  .icones-espace button {
-    color: #fecaca; /* déconnexion en rouge clair, comme sur ordinateur */
   }
 }

@@ -11,6 +11,8 @@ import Connexion from './pages/Connexion.jsx'
 import PremierAdmin from './pages/PremierAdmin.jsx'
 import Espace from './pages/Espace.jsx'
 import EspaceLayout from './pages/espace/EspaceLayout.jsx'
+import Profil from './pages/espace/Profil.jsx'
+import Parametres from './pages/espace/Parametres.jsx'
 
 // Mise en page du SITE PUBLIC : barre de navigation, contenu, pied de page.
 // La page demandée s'affiche à la place de <Outlet />.
@@ -105,6 +107,8 @@ function App() {
         <Route path="formations" element={<Formations />} />
         <Route path="formations/:id" element={<FicheFormation />} />
         <Route path="equipe" element={<Equipe />} />
+        <Route path="profil" element={<Profil />} />
+        <Route path="parametres" element={<Parametres />} />
       </Route>
     </Routes>
   )
