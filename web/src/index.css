@@ -302,10 +302,13 @@ button {
   padding: 10px 14px;
   border: none;
   border-radius: 6px;
-  background: #1f2937;
+  background: var(--bleu);
   color: white;
   font: inherit;
   cursor: pointer;
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.1);
 }
 button:disabled {
   opacity: 0.6;
@@ -403,4 +406,90 @@ textarea,
 .tableau td.actions button {
   padding: 4px 10px;
   margin-right: 6px;
+
+/* ---------- Pages de connexion, d'invitation et du premier admin ----------
+   Exception à la mise en page alignée à gauche : un formulaire court se lit mieux
+   au centre, dans une carte, comme sur la plupart des sites. */
+.page-auth {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0;
+}
+.carte-auth {
+  width: 100%;
+  max-width: 460px;
+  box-sizing: border-box;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-top: 4px solid var(--bleu);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(15, 30, 61, 0.08);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.carte-auth h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.carte-auth p {
+  margin: 0;
+}
+.carte-auth .surtitre {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--bleu);
+  margin-bottom: -8px;
+}
+.carte-auth label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.carte-auth label {
+  min-width: 0; /* sans ça, un champ peut déborder de sa colonne dans la grille */
+}
+.carte-auth input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  font-weight: 400;
+}
+.carte-auth input:focus {
+  outline: none;
+  border-color: var(--bleu);
+  box-shadow: 0 0 0 3px rgba(51, 89, 162, 0.2);
+}
+.carte-auth input:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+.carte-auth button {
+  padding: 12px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.carte-auth .aide {
+  font-size: 12px;
+  font-weight: 400;
+  color: #6b7280;
+}
+.deux-colonnes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 480px) {
+  .carte-auth {
+    padding: 24px 20px;
+  }
+  .deux-colonnes {
+    grid-template-columns: 1fr;
+  }
 }

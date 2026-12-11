@@ -33,24 +33,27 @@ function Connexion() {
   }
 
   return (
-    <form className="formulaire" onSubmit={soumettre}>
-      <h1>Connexion</h1>
-      <label>
-        Email
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      </label>
-      <label>
-        Mot de passe
-        <input type="password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} required />
-      </label>
-      {erreur && <p className="erreur">{erreur}</p>}
-      <button type="submit" disabled={envoi}>
-        {envoi ? 'Connexion…' : 'Se connecter'}
-      </button>
-      <p className="detail">
-        Pas de compte ? Les comptes sont créés uniquement grâce au lien reçu après une candidature retenue.
-      </p>
-    </form>
+    <div className="page-auth">
+      <form className="carte-auth" onSubmit={soumettre}>
+        <p className="surtitre">Espace membres</p>
+        <h1>Connexion</h1>
+        <label>
+          Email
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </label>
+        <label>
+          Mot de passe
+          <input type="password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} required />
+        </label>
+        {erreur && <p className="erreur">{erreur}</p>}
+        <button type="submit" disabled={envoi}>
+          {envoi ? 'Connexion…' : 'Se connecter'}
+        </button>
+        <p className="detail">
+          Pas de compte ? Les comptes sont créés uniquement grâce au lien reçu après une candidature retenue.
+        </p>
+      </form>
+    </div>
   )
 }
 
