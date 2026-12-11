@@ -19,7 +19,7 @@ export async function envoyerEmail(env, { a, sujet, html, texte }) {
       Accept: 'application/json',
     },
     body: JSON.stringify({
-      sender: { name: 'Station IA', email: env.EMAIL_EXPEDITEUR },
+      sender: { name: "STATION IA de l'IFG", email: env.EMAIL_EXPEDITEUR },
       to: [{ email: a }],
       subject: sujet,
       htmlContent: html,
