@@ -52,20 +52,26 @@ function Invitation() {
   }
 
   return (
-    <form className="formulaire" onSubmit={soumettre}>
-      <h1>Créer votre compte</h1>
-      <p>Vous êtes invité(e) comme <strong>{LIBELLES_ROLES[invitation.role]}</strong> de la Station IA.</p>
-      {/* L'email est affiché mais pas modifiable : c'est celui de l'invitation. */}
-      <label>Email<input value={invitation.email} disabled /></label>
-      <label>Nom<input name="nom" value={champs.nom} onChange={modifier} required /></label>
-      <label>Prénom<input name="prenom" value={champs.prenom} onChange={modifier} required /></label>
-      <label>
-        Mot de passe (10 caractères minimum)
-        <input name="motDePasse" type="password" minLength={10} value={champs.motDePasse} onChange={modifier} required />
-      </label>
-      {erreur && <p className="erreur">{erreur}</p>}
-      <button type="submit">Créer mon compte</button>
-    </form>
+    <div className="page-auth">
+      <form className="carte-auth" onSubmit={soumettre}>
+        <p className="surtitre">Invitation</p>
+        <h1>Créer votre compte</h1>
+        <p className="detail">Vous êtes invité(e) comme <strong>{LIBELLES_ROLES[invitation.role]}</strong> de la Station IA.</p>
+        {/* L'email est affiché mais pas modifiable : c'est celui de l'invitation. */}
+        <label>Email<input value={invitation.email} disabled /></label>
+        <div className="deux-colonnes">
+          <label>Prénom<input name="prenom" value={champs.prenom} onChange={modifier} required /></label>
+          <label>Nom<input name="nom" value={champs.nom} onChange={modifier} required /></label>
+        </div>
+        <label>
+          Mot de passe
+          <input name="motDePasse" type="password" minLength={10} value={champs.motDePasse} onChange={modifier} required />
+          <span className="aide">10 caractères minimum</span>
+        </label>
+        {erreur && <p className="erreur">{erreur}</p>}
+        <button type="submit">Créer mon compte</button>
+      </form>
+    </div>
   )
 }
 

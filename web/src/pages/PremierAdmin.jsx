@@ -31,19 +31,34 @@ function PremierAdmin() {
   }
 
   return (
-    <form className="formulaire" onSubmit={soumettre}>
-      <h1>Création du premier admin</h1>
-      <label>Code secret<input name="code" type="password" value={champs.code} onChange={modifier} required /></label>
-      <label>Nom<input name="nom" value={champs.nom} onChange={modifier} required /></label>
-      <label>Prénom<input name="prenom" value={champs.prenom} onChange={modifier} required /></label>
-      <label>Email<input name="email" type="email" value={champs.email} onChange={modifier} required /></label>
-      <label>
-        Mot de passe (10 caractères minimum)
-        <input name="motDePasse" type="password" minLength={10} value={champs.motDePasse} onChange={modifier} required />
-      </label>
-      {erreur && <p className="erreur">{erreur}</p>}
-      <button type="submit">Créer le compte admin</button>
-    </form>
+    // "page-auth" centre une carte blanche : la même présentation pour la connexion,
+    // l'invitation et la création du premier admin.
+    <div className="page-auth">
+      <form className="carte-auth" onSubmit={soumettre}>
+        <p className="surtitre">Configuration initiale</p>
+        <h1>Création du premier admin</h1>
+        <p className="detail">
+          Cette page ne sert qu'une seule fois : elle crée le compte du super admin de la Station IA.
+        </p>
+        <label>
+          Code secret
+          <input name="code" type="password" value={champs.code} onChange={modifier} required />
+        </label>
+        {/* Nom et prénom côte à côte sur ordinateur, l'un sous l'autre sur téléphone */}
+        <div className="deux-colonnes">
+          <label>Prénom<input name="prenom" value={champs.prenom} onChange={modifier} required /></label>
+          <label>Nom<input name="nom" value={champs.nom} onChange={modifier} required /></label>
+        </div>
+        <label>Email<input name="email" type="email" value={champs.email} onChange={modifier} required /></label>
+        <label>
+          Mot de passe
+          <input name="motDePasse" type="password" minLength={10} value={champs.motDePasse} onChange={modifier} required />
+          <span className="aide">10 caractères minimum</span>
+        </label>
+        {erreur && <p className="erreur">{erreur}</p>}
+        <button type="submit">Créer le compte admin</button>
+      </form>
+    </div>
   )
 }
 
