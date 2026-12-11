@@ -5,6 +5,9 @@
   /* Fond du pied de page, et cyan d'accent du logo (jamais pour du texte sur fond blanc) */
   --bleu-nuit: #0f1e3d;
   --cyan: #0bfafd;
+  /* Marge à gauche et à droite, la même pour la barre, le contenu et le pied de page :
+     au moins 24 px, et sur grand écran le contenu ne dépasse pas 1200 px de large. */
+  --marge: max(24px, calc((100% - 1200px) / 2));
   font-family: system-ui, sans-serif;
   color: #1f2937;
   background: #f9fafb;
@@ -23,9 +26,11 @@ main {
   flex: 1;
   width: 100%;
   box-sizing: border-box;
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 24px 16px;
+  padding: 32px var(--marge);
+}
+/* Les paragraphes restent lisibles : pas plus de ~70 caractères par ligne */
+main p {
+  max-width: 70ch;
 }
 .carte {
   background: white;
@@ -65,7 +70,7 @@ main {
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 12px 16px;
+  padding: 12px var(--marge);
   background: white;
   border-bottom: 1px solid #e5e7eb;
 }
@@ -165,15 +170,13 @@ main {
   color: #cbd5e1;
   font-size: 14px;
   margin-top: 48px;
-  padding: 40px 16px 16px;
+  padding: 48px var(--marge) 16px;
 }
 .pied-colonnes {
-  max-width: 960px;
-  margin: 0 auto;
   display: grid;
   /* 3 colonnes : la première (présentation) un peu plus large */
-  grid-template-columns: 1.4fr 1fr 1.4fr;
-  gap: 32px;
+  grid-template-columns: 1.6fr 1fr 1.6fr;
+  gap: 48px;
 }
 .pied h2 {
   color: white;
@@ -208,20 +211,65 @@ main {
   height: 72px;
   margin-bottom: 12px;
 }
+.pied-contact li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.pied-icone {
+  flex-shrink: 0; /* l'icône garde sa taille même si le texte passe à la ligne */
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--cyan);
+}
 .pied-bas {
-  max-width: 960px;
-  margin: 32px auto 0 !important;
+  margin: 40px 0 0 !important;
+  max-width: none;
   padding-top: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.15);
   text-align: center;
   font-size: 13px;
 }
-/* Sur téléphone : les 3 colonnes s'empilent. Cette règle doit venir APRÈS .pied-colonnes,
-   sinon la règle de base (3 colonnes), écrite plus bas, l'emporterait. */
+/* Sur téléphone : les blocs s'empilent, séparés par un fin trait.
+   Cette règle doit venir APRÈS les règles de base du pied de page,
+   sinon celles-ci, écrites plus bas, l'emporteraient. */
 @media (max-width: 640px) {
+  .pied {
+    padding-top: 32px;
+  }
   .pied-colonnes {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 0;
+  }
+  .pied-colonnes > section {
+    padding: 20px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .pied-colonnes > section:first-child {
+    padding-top: 0;
+    border-top: none;
+  }
+  .pied-logo {
+    height: 60px;
+  }
+  /* Les liens côte à côte sur une ligne, au lieu d'une colonne */
+  .pied-liens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .pied-liens li {
+    margin: 0;
+  }
+  .pied-liens a {
+    display: inline-block;
+    padding: 6px 0; /* zone plus facile à toucher */
+  }
+  .pied-bas {
+    margin-top: 8px !important;
   }
 }
 .formulaire {
