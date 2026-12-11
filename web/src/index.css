@@ -406,6 +406,7 @@ textarea,
 .tableau td.actions button {
   padding: 4px 10px;
   margin-right: 6px;
+}
 
 /* ---------- Pages de connexion, d'invitation et du premier admin ----------
    Exception à la mise en page alignée à gauche : un formulaire court se lit mieux
