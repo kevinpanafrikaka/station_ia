@@ -101,7 +101,7 @@ function Candidatures() {
           {message.lien && (
             <p className="ligne-lien">
               <input value={message.lien} readOnly onFocus={(e) => e.target.select()} />
-              <button type="button" onClick={() => copier(message.lien)}>{message.copie ? 'Copié ✓' : 'Copier le lien'}</button>
+              <button type="button" onClick={() => copier(message.lien)}>{message.copie ? 'Lien copié' : 'Copier le lien'}</button>
             </p>
           )}
         </div>

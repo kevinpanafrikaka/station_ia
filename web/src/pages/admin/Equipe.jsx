@@ -88,9 +88,9 @@ function Equipe() {
       {lienCree && (
         <div className="carte lien-invitation">
           <p><strong>Lien créé.</strong> Envoyez-le à la personne (email, WhatsApp…). Il est valable 7 jours et ne sert qu'une fois.</p>
-          <p>⚠️ Copiez-le maintenant : pour des raisons de sécurité, il ne sera plus jamais affiché.</p>
+          <p>Important : copiez-le maintenant : pour des raisons de sécurité, il ne sera plus jamais affiché.</p>
           <input readOnly value={lienCree} onFocus={(e) => e.target.select()} />
-          <button onClick={copierLien}>{copie ? 'Copié ✓' : 'Copier le lien'}</button>
+          <button onClick={copierLien}>{copie ? 'Lien copié' : 'Copier le lien'}</button>
         </div>
       )}
 

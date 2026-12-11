@@ -52,7 +52,7 @@ async function envoyerLienInscription(c, candidature) {
     sujet: `Votre candidature est retenue : ${candidature.formation}`,
     texte: `Bonjour ${candidature.prenom}, bonne nouvelle : votre candidature à la formation « ${candidature.formation} » (session du ${dateLisible(candidature.date_debut)}) est retenue. Créez votre compte pour confirmer votre place : ${lien} (lien valable ${DUREE_LIEN_JOURS} jours).`,
     html: modeleEmail(c.env, {
-      titre: 'Votre candidature est retenue 🎉',
+      titre: 'Votre candidature est retenue',
       contenu: `<p ${P}>Bonjour ${echapper(candidature.prenom)},</p>
 <p ${P}>Bonne nouvelle : votre candidature à la formation <strong>${echapper(candidature.formation)}</strong> (session du ${dateLisible(candidature.date_debut)}) est retenue.</p>
 <p ${P}>Pour confirmer votre place, créez votre compte apprenant :</p>

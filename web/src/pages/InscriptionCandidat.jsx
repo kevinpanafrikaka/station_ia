@@ -63,7 +63,7 @@ function InscriptionCandidat() {
   return (
     <div className="page-auth">
       <form className="carte-auth" onSubmit={soumettre}>
-        <h1>Bienvenue {candidat.prenom} 🎉</h1>
+        <h1>Bienvenue {candidat.prenom}</h1>
         <p className="detail">
           Votre candidature à <strong>{candidat.formation}</strong> (session du {formaterDate(candidat.date_debut)}) est
           retenue. Choisissez un mot de passe pour créer votre compte et confirmer votre place.

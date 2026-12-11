@@ -108,7 +108,7 @@ candidaturesPubliques.post('/', async (c) => {
     sujet: `Candidature reçue : ${session.titre}`,
     texte: `Bonjour ${valeurs.prenom}, nous avons bien reçu votre candidature à la formation « ${session.titre} » (session du ${dateDebut}). L'équipe de la Station IA l'étudie et vous répondra par email.`,
     html: modeleEmail(c.env, {
-      titre: 'Candidature reçue ✅',
+      titre: 'Candidature reçue',
       contenu: `<p style="margin:0 0 14px;font-size:15px;line-height:1.6">Bonjour ${echapper(valeurs.prenom)},</p>
 <p style="margin:0 0 14px;font-size:15px;line-height:1.6">Nous avons bien reçu votre candidature à la formation <strong>${echapper(session.titre)}</strong> (session du ${dateDebut}).</p>
 <p style="margin:0;font-size:15px;line-height:1.6">L'équipe de la Station IA l'étudie et vous répondra par email.</p>`,
