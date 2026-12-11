@@ -858,3 +858,102 @@ button.lien {
   cursor: pointer;
   font: inherit;
 }
+
+/* ---------- Page admin : candidatures ---------- */
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.filtres button {
+  background: white;
+  color: var(--bleu);
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+.filtres button.actif {
+  background: var(--bleu);
+  color: white;
+  border-color: var(--bleu);
+}
+.liste-candidatures {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.liste-candidatures li {
+  padding: 0;
+}
+.entete-candidature {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  padding: 14px 16px;
+  font: inherit;
+}
+.detail-candidature {
+  padding: 0 16px 16px;
+  border-top: 1px solid #e5e7eb;
+}
+.detail-candidature dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 20px;
+  margin: 14px 0;
+}
+.detail-candidature dt {
+  color: #6b7280;
+}
+.detail-candidature dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.motivation {
+  white-space: pre-wrap; /* garde les retours à la ligne écrits par le candidat */
+  background: #f8fafc;
+  border-left: 3px solid var(--bleu);
+  padding: 10px 12px;
+}
+.actions-candidature {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bouton-danger {
+  background: #b91c1c;
+}
+.badge.retenue {
+  background: #d1fae5;
+  color: #047857;
+}
+.badge.refusee {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.message-action {
+  margin-bottom: 16px;
+}
+.message-action.info {
+  border-color: #047857;
+}
+.message-action.erreur {
+  border-color: #b91c1c;
+}
+.ligne-lien {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ligne-lien input {
+  flex: 1;
+  min-width: 200px;
+}

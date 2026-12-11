@@ -9,6 +9,8 @@ import Accueil from './pages/Accueil.jsx'
 import Catalogue from './pages/Catalogue.jsx'
 import FormationPublique from './pages/FormationPublique.jsx'
 import Verification from './pages/Verification.jsx'
+import InscriptionCandidat from './pages/InscriptionCandidat.jsx'
+import Candidatures from './pages/admin/Candidatures.jsx'
 import Connexion from './pages/Connexion.jsx'
 import PremierAdmin from './pages/PremierAdmin.jsx'
 import Espace from './pages/Espace.jsx'
@@ -101,6 +103,7 @@ function App() {
         <Route path="/premier-admin" element={<PremierAdmin />} />
         <Route path="/invitation/:jeton" element={<Invitation />} />
         <Route path="/verification" element={<Verification />} />
+        <Route path="/inscription/:jeton" element={<InscriptionCandidat />} />
         <Route path="*" element={<p>Page introuvable.</p>} />
       </Route>
 
@@ -110,6 +113,7 @@ function App() {
         <Route index element={<Espace />} />
         <Route path="formations" element={<Formations />} />
         <Route path="formations/:id" element={<FicheFormation />} />
+        <Route path="candidatures" element={<Candidatures />} />
         <Route path="personnel" element={<Equipe />} />
         <Route path="profil" element={<Profil />} />
         <Route path="parametres" element={<Parametres />} />
