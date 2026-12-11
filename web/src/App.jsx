@@ -13,6 +13,8 @@ function App() {
   const [utilisateur, setUtilisateur] = useState(null)
   // L'adresse actuelle. Elle change quand on navigue (ex. après connexion ou déconnexion).
   const { pathname } = useLocation()
+  // Sur téléphone : le menu ☰ est-il ouvert ?
+  const [menuOuvert, setMenuOuvert] = useState(false)
 
   // À chaque changement de page, on redemande à l'API qui est connecté,
   // pour que le bouton de droite affiche « Se connecter » ou « Mon espace ».
@@ -29,18 +31,37 @@ function App() {
         {/* Le logo n'est PAS un lien (choix de Kevin). Le fichier est dans web/public/. */}
         <img className="marque" src="/logo-station-ia.png" alt="Station IA – Institut Français de Guinée" />
 
-        {/* Les onglets. NavLink ajoute la classe "active" à l'onglet de la page affichée. */}
-        <nav className="onglets">
-          <NavLink to="/" end>Accueil</NavLink>
-          <NavLink to="/formations">Formations</NavLink>
-        </nav>
+        {/* Bouton ☰ : visible seulement sur téléphone (voir index.css). */}
+        <button
+          className="bouton-menu"
+          onClick={() => setMenuOuvert(!menuOuvert)}
+          aria-expanded={menuOuvert}
+          aria-controls="menu-principal"
+          aria-label={menuOuvert ? 'Fermer le menu' : 'Ouvrir le menu'}
+        >
+          {menuOuvert ? '✕' : '☰'}
+        </button>
 
-        {/* Le bouton d'action, séparé des onglets. */}
-        {utilisateur ? (
-          <Link to="/espace" className="bouton-nav">Mon espace</Link>
-        ) : (
-          <Link to="/connexion" className="bouton-nav">Se connecter</Link>
-        )}
+        {/* Le menu : onglets + bouton d'action.
+            Sur ordinateur, il est toujours visible ; sur téléphone, seulement si menuOuvert. */}
+        {/* onClick sur le conteneur : un clic sur n'importe quel lien du menu le referme. */}
+        <div
+          id="menu-principal"
+          className={menuOuvert ? 'menu ouvert' : 'menu'}
+          onClick={() => setMenuOuvert(false)}
+        >
+          {/* NavLink ajoute la classe "active" à l'onglet de la page affichée. */}
+          <nav className="onglets">
+            <NavLink to="/" end>Accueil</NavLink>
+            <NavLink to="/formations">Formations</NavLink>
+          </nav>
+
+          {utilisateur ? (
+            <Link to="/espace" className="bouton-nav">Mon espace</Link>
+          ) : (
+            <Link to="/connexion" className="bouton-nav">Se connecter</Link>
+          )}
+        </div>
       </header>
 
       <main>
