@@ -5,9 +5,10 @@
   /* Fond du pied de page, et cyan d'accent du logo (jamais pour du texte sur fond blanc) */
   --bleu-nuit: #0f1e3d;
   --cyan: #0bfafd;
-  /* Marge à gauche et à droite, la même pour la barre, le contenu et le pied de page :
-     au moins 24 px, et sur grand écran le contenu ne dépasse pas 1200 px de large. */
-  --marge: max(24px, calc((100% - 1200px) / 2));
+  /* Marge à gauche et à droite, la même pour la barre, le contenu et le pied de page.
+     Le contenu occupe toute la largeur de l'écran : la marge vaut 4 % de la largeur
+     de la fenêtre (vw), avec un minimum de 16 px (téléphone) et un maximum de 64 px. */
+  --marge: clamp(16px, 4vw, 64px);
   font-family: system-ui, sans-serif;
   color: #1f2937;
   background: #f9fafb;
