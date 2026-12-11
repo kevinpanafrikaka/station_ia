@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import PiedDePage from './PiedDePage.jsx'
 import Invitation from './pages/Invitation.jsx'
 import Equipe from './pages/admin/Equipe.jsx'
@@ -12,9 +12,10 @@ import PremierAdmin from './pages/PremierAdmin.jsx'
 import Espace from './pages/Espace.jsx'
 import EspaceLayout from './pages/espace/EspaceLayout.jsx'
 
-// Structure commune à toutes les pages : barre de navigation, contenu, pied de page.
-// <Routes> choisit la page à afficher selon l'adresse (c'est le "routeur" côté navigateur).
-function App() {
+// Mise en page du SITE PUBLIC : barre de navigation, contenu, pied de page.
+// La page demandée s'affiche à la place de <Outlet />.
+// L'espace connecté (/espace) n'utilise PAS cette mise en page : il a la sienne (EspaceLayout).
+function MiseEnPagePublique() {
   // null = pas connecté ; un objet = la personne connectée.
   const [utilisateur, setUtilisateur] = useState(null)
   // L'adresse actuelle. Elle change quand on navigue (ex. après connexion ou déconnexion).
@@ -71,26 +72,41 @@ function App() {
       </header>
 
       <main>
-        <Routes>
-          <Route path="/" element={<Accueil />} />
-          <Route path="/formations" element={<Catalogue />} />
-          <Route path="/connexion" element={<Connexion />} />
-          <Route path="/premier-admin" element={<PremierAdmin />} />
-          {/* Routes « imbriquées » : toutes les pages /espace/... s'affichent DANS
-              EspaceLayout (menu à gauche), à l'endroit de son <Outlet />. */}
-          <Route path="/espace" element={<EspaceLayout />}>
-            <Route index element={<Espace />} />
-            <Route path="formations" element={<Formations />} />
-            <Route path="formations/:id" element={<FicheFormation />} />
-            <Route path="equipe" element={<Equipe />} />
-          </Route>
-          <Route path="/invitation/:jeton" element={<Invitation />} />
-          <Route path="*" element={<p>Page introuvable.</p>} />
-        </Routes>
+        <Outlet />
       </main>
 
       <PiedDePage />
     </>
+  )
+}
+
+// <Routes> choisit la page à afficher selon l'adresse (c'est le "routeur" côté navigateur).
+// Deux groupes de routes, chacun avec sa mise en page :
+// - le site public, dans MiseEnPagePublique (navbar + pied de page) ;
+// - l'espace connecté, dans EspaceLayout (menu bleu à gauche + barre du haut).
+function App() {
+  return (
+    <Routes>
+      {/* Route sans "path" : elle ne change pas l'adresse, elle sert seulement
+          à envelopper toutes les pages publiques dans la même mise en page. */}
+      <Route element={<MiseEnPagePublique />}>
+        <Route path="/" element={<Accueil />} />
+        <Route path="/formations" element={<Catalogue />} />
+        <Route path="/connexion" element={<Connexion />} />
+        <Route path="/premier-admin" element={<PremierAdmin />} />
+        <Route path="/invitation/:jeton" element={<Invitation />} />
+        <Route path="*" element={<p>Page introuvable.</p>} />
+      </Route>
+
+      {/* Routes « imbriquées » : toutes les pages /espace/... s'affichent DANS
+          EspaceLayout, à l'endroit de son <Outlet />. */}
+      <Route path="/espace" element={<EspaceLayout />}>
+        <Route index element={<Espace />} />
+        <Route path="formations" element={<Formations />} />
+        <Route path="formations/:id" element={<FicheFormation />} />
+        <Route path="equipe" element={<Equipe />} />
+      </Route>
+    </Routes>
   )
 }
 

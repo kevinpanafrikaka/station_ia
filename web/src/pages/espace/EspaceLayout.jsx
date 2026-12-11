@@ -1,15 +1,23 @@
 import { useEffect, useState } from 'react'
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 const LIBELLES_ROLES = { admin: 'Administrateur', formateur: 'Formateur', apprenant: 'Apprenant' }
 
-// Mise en page commune à toutes les pages /espace/... :
-// un menu à gauche, et à droite la page demandée (l'<Outlet />).
+// Titre affiché dans la barre du haut, selon l'adresse.
+function titreDeLaPage(pathname) {
+  if (pathname.startsWith('/espace/formations')) return 'Formations'
+  if (pathname.startsWith('/espace/equipe')) return 'Équipe'
+  return 'Tableau de bord'
+}
+
+// Mise en page de l'espace connecté (remplace la navbar et le pied de page publics) :
+// - à gauche, le menu bleu nuit sur toute la hauteur de l'écran ;
+// - à droite, une barre du haut (titre + personne connectée) puis le contenu (<Outlet />).
 // C'est ici, et seulement ici, qu'on vérifie qui est connecté.
 function EspaceLayout() {
   const [utilisateur, setUtilisateur] = useState(undefined) // undefined = on ne sait pas encore
   const [version, setVersion] = useState(0) // version + 1 = recharger l'utilisateur
-  const [menuOuvert, setMenuOuvert] = useState(false) // menu replié sur téléphone
+  const [menuOuvert, setMenuOuvert] = useState(false) // menu ouvert sur téléphone
   const { pathname } = useLocation()
   const naviguer = useNavigate()
 
@@ -32,48 +40,66 @@ function EspaceLayout() {
     naviguer('/connexion')
   }
 
-  if (utilisateur === undefined) return <p>Chargement…</p>
+  if (utilisateur === undefined) return <p className="chargement-espace">Chargement…</p>
   if (utilisateur === null) return <Navigate to="/connexion" replace />
 
   const verifie = utilisateur.email_verifie === 1
   const admin = utilisateur.role === 'admin' && verifie
   const superAdmin = admin && utilisateur.super_admin === 1
+  const initiales = `${utilisateur.prenom[0] ?? ''}${utilisateur.nom[0] ?? ''}`.toUpperCase()
 
   return (
     <div className="espace">
-      <aside className="menu-espace">
-        {/* Bouton visible seulement sur téléphone (voir index.css) */}
-        <button
-          className="bouton-menu-espace"
-          onClick={() => setMenuOuvert(!menuOuvert)}
-          aria-expanded={menuOuvert}
-        >
-          {menuOuvert ? '✕' : '☰'} Menu de l'espace
-        </button>
+      {/* Menu de gauche. Sur téléphone, il est caché hors de l'écran
+          et glisse par-dessus le contenu quand on appuie sur ☰ (classe "ouvert"). */}
+      <aside className={menuOuvert ? 'menu-espace ouvert' : 'menu-espace'}>
+        <img className="logo-espace" src="/logo-station-ia-blanc.png" alt="Station IA – Institut Français de Guinée" />
 
-        <div className={menuOuvert ? 'contenu-menu ouvert' : 'contenu-menu'}>
-          <div className="profil">
-            <strong>{utilisateur.prenom} {utilisateur.nom}</strong>
-            <span>{utilisateur.super_admin === 1 ? 'Super admin' : LIBELLES_ROLES[utilisateur.role]}</span>
-          </div>
+        {/* "end" : « Tableau de bord » n'est actif que sur /espace exactement. */}
+        <nav>
+          <NavLink to="/espace" end>Tableau de bord</NavLink>
+          {admin && <NavLink to="/espace/formations">Formations</NavLink>}
+          {admin && <span className="lien-bientot" title="Prochaine étape">Candidatures <em>bientôt</em></span>}
+          {superAdmin && <NavLink to="/espace/equipe">Équipe</NavLink>}
+        </nav>
 
-          {/* "end" : « Tableau de bord » n'est actif que sur /espace exactement. */}
-          <nav>
-            <NavLink to="/espace" end>Tableau de bord</NavLink>
-            {admin && <NavLink to="/espace/formations">Formations</NavLink>}
-            {admin && <span className="lien-bientot" title="Prochaine étape">Candidatures <em>bientôt</em></span>}
-            {superAdmin && <NavLink to="/espace/equipe">Équipe</NavLink>}
-          </nav>
-
+        {/* margin-top: auto (voir index.css) pousse ce bloc tout en bas du menu. */}
+        <div className="bas-menu">
+          <Link to="/" className="lien-site">← Voir le site public</Link>
           <button className="bouton-deconnexion" onClick={seDeconnecter}>Se déconnecter</button>
         </div>
       </aside>
 
-      <section className="contenu-espace">
-        {/* Chaque page de l'espace reçoit l'utilisateur et une fonction pour le recharger,
-            grâce à useOutletContext() : plus besoin que chaque page appelle /api/auth/moi. */}
-        <Outlet context={{ utilisateur, recharger: () => setVersion(version + 1) }} />
-      </section>
+      {/* Voile sombre derrière le menu ouvert sur téléphone : un appui dessus le referme. */}
+      {menuOuvert && <div className="voile" onClick={() => setMenuOuvert(false)} />}
+
+      <div className="zone-espace">
+        <header className="barre-espace">
+          {/* Bouton visible seulement sur téléphone (voir index.css) */}
+          <button
+            className="bouton-menu-espace"
+            onClick={() => setMenuOuvert(true)}
+            aria-label="Ouvrir le menu"
+            aria-expanded={menuOuvert}
+          >
+            ☰
+          </button>
+          <h2 className="titre-barre">{titreDeLaPage(pathname)}</h2>
+          <div className="profil">
+            <div className="texte-profil">
+              <strong>{utilisateur.prenom} {utilisateur.nom}</strong>
+              <span>{utilisateur.super_admin === 1 ? 'Super admin' : LIBELLES_ROLES[utilisateur.role]}</span>
+            </div>
+            <span className="avatar" aria-hidden="true">{initiales}</span>
+          </div>
+        </header>
+
+        <main className="contenu-espace">
+          {/* Chaque page de l'espace reçoit l'utilisateur et une fonction pour le recharger,
+              grâce à useOutletContext() : plus besoin que chaque page appelle /api/auth/moi. */}
+          <Outlet context={{ utilisateur, recharger: () => setVersion(version + 1) }} />
+        </main>
+      </div>
     </div>
   )
 }

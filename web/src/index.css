@@ -512,64 +512,59 @@ textarea,
   }
 }
 
-/* ---------- Espace connecté : menu à gauche + contenu ---------- */
+/* ---------- Espace connecté : menu bleu nuit à gauche, barre du haut + contenu à droite ---------- */
 .espace {
+  flex: 1; /* occupe toute la hauteur de l'écran (#root est en colonne flex) */
   display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 32px;
-  align-items: start;
+  grid-template-columns: 250px 1fr;
 }
-.contenu-espace {
-  min-width: 0; /* évite qu'un large tableau élargisse la colonne */
-}
-.contenu-espace > h1:first-child,
-.contenu-espace > p:first-child {
-  margin-top: 0;
+.chargement-espace {
+  padding: 32px var(--marge);
 }
 .menu-espace {
-  position: sticky; /* le menu reste visible quand on fait défiler la page */
-  top: 16px;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 16px;
-}
-.menu-espace .profil {
+  position: sticky; /* le menu reste en place quand on fait défiler le contenu */
+  top: 0;
+  height: 100vh;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 4px 8px 14px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--bleu-nuit);
+  color: white;
+  padding: 20px 14px;
 }
-.menu-espace .profil span {
-  font-size: 13px;
-  color: #6b7280;
+.logo-espace {
+  width: 170px;
+  max-width: 100%;
+  margin: 0 8px 28px;
 }
 .menu-espace nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 .menu-espace nav a,
 .menu-espace .lien-bientot {
-  padding: 9px 10px;
+  padding: 10px 12px;
   border-radius: 8px;
-  color: #1f2937;
+  color: rgba(255, 255, 255, 0.8);
   text-decoration: none;
   font-size: 15px;
+  border-left: 3px solid transparent;
 }
 .menu-espace nav a:hover {
-  background: #f3f4f6;
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
 }
-/* NavLink ajoute la classe "active" au lien de la page affichée */
+/* NavLink ajoute la classe "active" au lien de la page affichée.
+   Le cyan du logo sert ici d'accent : sur fond sombre, il est bien lisible. */
 .menu-espace nav a.active {
-  background: rgba(51, 89, 162, 0.1);
-  color: var(--bleu);
+  background: rgba(255, 255, 255, 0.12);
+  color: white;
   font-weight: 600;
+  border-left-color: var(--cyan);
 }
 .menu-espace .lien-bientot {
-  color: #9ca3af;
+  color: rgba(255, 255, 255, 0.45);
   cursor: default;
 }
 .menu-espace .lien-bientot em {
@@ -578,17 +573,87 @@ textarea,
   margin-left: 4px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: #f3f4f6;
+  background: rgba(255, 255, 255, 0.1);
+}
+.bas-menu {
+  margin-top: auto; /* pousse ce bloc tout en bas de la colonne */
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.lien-site {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  text-decoration: none;
+  padding: 4px 12px;
+}
+.lien-site:hover {
+  color: white;
 }
 .menu-espace .bouton-deconnexion {
   width: 100%;
-  margin-top: 14px;
+  background: transparent;
+  color: #fecaca;
+  border: 1px solid rgba(254, 202, 202, 0.4);
+}
+.zone-espace {
+  min-width: 0; /* évite qu'un large tableau élargisse la colonne */
+  display: flex;
+  flex-direction: column;
+}
+.barre-espace {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--marge);
   background: white;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  border-bottom: 1px solid #e5e7eb;
+}
+.titre-barre {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+}
+.barre-espace .profil {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.texte-profil {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  line-height: 1.25;
+}
+.texte-profil span {
+  font-size: 13px;
+  color: #6b7280;
+}
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bleu);
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+}
+.contenu-espace > h1:first-child,
+.contenu-espace > p:first-child {
+  margin-top: 0;
 }
 .bouton-menu-espace {
   display: none; /* seulement sur téléphone */
+}
+.voile {
+  display: none;
 }
 /* Tableau de bord : chiffres clés */
 .chiffres {
@@ -614,29 +679,39 @@ textarea,
 .carte.chiffre span {
   color: #6b7280;
 }
-/* Sur tablette et téléphone : le menu passe au-dessus et se replie */
+/* Sur tablette et téléphone : le menu sort de l'écran et glisse par-dessus quand on appuie sur ☰ */
 @media (max-width: 800px) {
   .espace {
     grid-template-columns: 1fr;
-    gap: 16px;
   }
   .menu-espace {
-    position: static;
-    padding: 8px;
+    position: fixed;
+    left: 0;
+    z-index: 20;
+    width: 260px;
+    transform: translateX(-100%); /* caché à gauche, hors de l'écran */
+    transition: transform 0.2s ease;
+  }
+  .menu-espace.ouvert {
+    transform: none;
+  }
+  .voile {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: rgba(0, 0, 0, 0.4);
   }
   .bouton-menu-espace {
     display: block;
-    width: 100%;
-    text-align: left;
-    background: white;
-    color: var(--bleu);
-    font-weight: 600;
+    padding: 4px 10px;
+    background: transparent;
+    color: var(--bleu-nuit);
+    font-size: 22px;
   }
-  .menu-espace .contenu-menu {
-    display: none;
-    padding: 8px;
-  }
-  .menu-espace .contenu-menu.ouvert {
-    display: block;
+}
+@media (max-width: 480px) {
+  .texte-profil {
+    display: none; /* sur petit écran, on garde seulement l'avatar */
   }
 }
