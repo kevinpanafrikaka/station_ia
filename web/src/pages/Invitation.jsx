@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import ChampSecret from '../composants/ChampSecret.jsx'
+
+const LONGUEUR_MIN = 8 // doit correspondre à LONGUEUR_MIN_MOT_DE_PASSE dans api/src/auth.js
 
 const LIBELLES_ROLES = { admin: 'administrateur', formateur: 'formateur' }
 
@@ -10,7 +13,7 @@ function Invitation() {
   const { jeton } = useParams()
   const naviguer = useNavigate()
   const [invitation, setInvitation] = useState(undefined) // undefined = chargement, null = lien invalide
-  const [champs, setChamps] = useState({ nom: '', prenom: '', motDePasse: '' })
+  const [champs, setChamps] = useState({ nom: '', prenom: '', motDePasse: '', confirmation: '' })
   const [erreur, setErreur] = useState(null)
 
   // Au chargement : on demande à l'API si le lien est valable.
@@ -28,10 +31,15 @@ function Invitation() {
   async function soumettre(evenement) {
     evenement.preventDefault()
     setErreur(null)
+    if (champs.motDePasse !== champs.confirmation) {
+      setErreur('Les deux mots de passe ne sont pas identiques')
+      return
+    }
+    const { confirmation: _confirmation, ...donneesAEnvoyer } = champs
     const reponse = await fetch(`/api/invitations/${jeton}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(champs),
+      body: JSON.stringify(donneesAEnvoyer),
     })
     const donnees = await reponse.json()
     if (!reponse.ok) {
@@ -54,19 +62,23 @@ function Invitation() {
   return (
     <div className="page-auth">
       <form className="carte-auth" onSubmit={soumettre}>
-        <p className="surtitre">Invitation</p>
         <h1>Créer votre compte</h1>
         <p className="detail">Vous êtes invité(e) comme <strong>{LIBELLES_ROLES[invitation.role]}</strong> de la Station IA.</p>
         {/* L'email est affiché mais pas modifiable : c'est celui de l'invitation. */}
         <label>Email<input value={invitation.email} disabled /></label>
         <div className="deux-colonnes">
-          <label>Prénom<input name="prenom" value={champs.prenom} onChange={modifier} required /></label>
-          <label>Nom<input name="nom" value={champs.nom} onChange={modifier} required /></label>
+          <label>Prénom<input name="prenom" value={champs.prenom} onChange={modifier} placeholder="Ex. Aïssatou" required /></label>
+          <label>Nom<input name="nom" value={champs.nom} onChange={modifier} placeholder="Ex. Diallo" required /></label>
         </div>
         <label>
           Mot de passe
-          <input name="motDePasse" type="password" minLength={10} value={champs.motDePasse} onChange={modifier} required />
-          <span className="aide">10 caractères minimum</span>
+          <ChampSecret name="motDePasse" minLength={LONGUEUR_MIN} value={champs.motDePasse} onChange={modifier}
+            placeholder={`${LONGUEUR_MIN} caractères minimum`} autoComplete="new-password" required />
+        </label>
+        <label>
+          Confirmer le mot de passe
+          <ChampSecret name="confirmation" value={champs.confirmation} onChange={modifier}
+            placeholder="Retapez le mot de passe" autoComplete="new-password" required />
         </label>
         {erreur && <p className="erreur">{erreur}</p>}
         <button type="submit">Créer mon compte</button>

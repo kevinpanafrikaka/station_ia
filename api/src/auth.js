@@ -12,7 +12,7 @@ import {
 
 const NOM_COOKIE = 'sid'
 const DUREE_SESSION_JOURS = 7
-export const LONGUEUR_MIN_MOT_DE_PASSE = 10
+export const LONGUEUR_MIN_MOT_DE_PASSE = 8
 
 // Options du cookie de session :
 // - httpOnly : le JavaScript de la page ne peut pas le lire (protège contre le vol via XSS)
