@@ -1,5 +1,7 @@
 /* Styles de base, lisibles sur téléphone comme sur ordinateur */
 :root {
+  /* Bleu principal de la Station IA (mesuré sur le logo, à confirmer avec la charte officielle) */
+  --bleu: #3359a2;
   font-family: system-ui, sans-serif;
   color: #1f2937;
   background: #f9fafb;
@@ -47,22 +49,61 @@ main {
 }
 .navbar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 24px;
   padding: 12px 16px;
   background: white;
   border-bottom: 1px solid #e5e7eb;
 }
-.navbar nav {
-  display: flex;
-  gap: 16px;
-}
-.navbar a {
-  color: #1f2937;
-  text-decoration: none;
-}
 .navbar .marque {
   font-weight: 700;
+  color: var(--bleu);
+  white-space: nowrap;
+}
+/* margin-right: auto pousse le bouton d'action tout à droite */
+.onglets {
+  display: flex;
+  gap: 16px;
+  margin-right: auto;
+}
+.onglets a {
+  color: #1f2937;
+  text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+}
+/* Onglet de la page affichée (classe ajoutée par NavLink) */
+.onglets a.active {
+  color: var(--bleu);
+  border-bottom-color: var(--bleu);
+}
+.bouton-nav,
+.bouton-lien {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--bleu);
+  color: white;
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* Sur téléphone : logo et bouton sur la 1re ligne, onglets sur la 2e */
+@media (max-width: 560px) {
+  .navbar {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .navbar .marque {
+    margin-right: auto;
+  }
+  .onglets {
+    order: 3; /* passe après le bouton */
+    width: 100%;
+    margin-right: 0;
+  }
+}
+.accueil {
+  padding: 24px 0;
 }
 .pied {
   text-align: center;
