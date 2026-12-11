@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import ChampSecret from '../composants/ChampSecret.jsx'
 
 const LONGUEUR_MIN = 8 // doit correspondre à LONGUEUR_MIN_MOT_DE_PASSE dans api/src/auth.js
@@ -10,7 +10,19 @@ function PremierAdmin() {
   // Un seul objet d'état pour tous les champs du formulaire.
   const [champs, setChamps] = useState({ code: '', nom: '', prenom: '', email: '', motDePasse: '', confirmation: '' })
   const [erreur, setErreur] = useState(null)
+  const [aConfirmer, setAConfirmer] = useState(false) // compte déjà créé mais email pas confirmé
   const naviguer = useNavigate()
+
+  // Si on revient sur cette page (par exemple en la rechargeant) alors que le compte vient
+  // d'être créé, on est encore connecté : on retourne directement à la carte du code.
+  useEffect(() => {
+    fetch('/api/auth/moi')
+      .then((reponse) => (reponse.ok ? reponse.json() : null))
+      .then((utilisateur) => {
+        if (utilisateur && utilisateur.email_verifie !== 1) naviguer('/verification', { replace: true })
+      })
+      .catch(() => {})
+  }, [naviguer])
 
   // Met à jour le champ modifié en gardant les autres ("...champs" les recopie).
   function modifier(evenement) {
@@ -36,6 +48,7 @@ function PremierAdmin() {
     const donnees = await reponse.json()
     if (!reponse.ok) {
       setErreur(donnees.erreur ?? 'Création impossible')
+      setAConfirmer(donnees.aConfirmer === true)
       return
     }
     // Compte créé : on reste dans la carte pour confirmer l'email AVANT d'entrer dans l'application.
@@ -73,6 +86,7 @@ function PremierAdmin() {
             placeholder="Retapez le mot de passe" autoComplete="new-password" required />
         </label>
         {erreur && <p className="erreur">{erreur}</p>}
+        {aConfirmer && <Link to="/connexion">Aller à la connexion →</Link>}
         <button type="submit">Créer le compte admin</button>
       </form>
     </div>
