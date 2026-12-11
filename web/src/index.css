@@ -290,7 +290,8 @@ main p {
   gap: 4px;
   font-size: 14px;
 }
-input {
+input,
+select {
   padding: 8px;
   border: 1px solid #d1d5db;
   border-radius: 6px;
@@ -307,4 +308,55 @@ button {
 }
 button:disabled {
   opacity: 0.6;
+}
+
+/* ---------- Tableaux (pages admin) ---------- */
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  font-size: 14px;
+}
+.tableau th,
+.tableau td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.tableau th {
+  background: #f3f4f6;
+}
+/* Sur téléphone, le tableau défile horizontalement au lieu de déborder */
+@media (max-width: 640px) {
+  .tableau {
+    display: block;
+    overflow-x: auto;
+  }
+}
+.lien-invitation {
+  margin: 16px 0;
+  max-width: 640px;
+}
+.lien-invitation input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+}
+
+/* Message d'information (vert) et bouton secondaire (contour) */
+.info {
+  color: #047857;
+}
+.bouton-secondaire {
+  background: white;
+  color: var(--bleu);
+  border: 1px solid var(--bleu);
+}
+.formulaire h1,
+.formulaire h2,
+.formulaire p {
+  margin: 0;
+}
+.formulaire + button {
+  margin-top: 24px;
 }

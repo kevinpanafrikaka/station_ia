@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import PiedDePage from './PiedDePage.jsx'
+import Invitation from './pages/Invitation.jsx'
+import Equipe from './pages/admin/Equipe.jsx'
 import Accueil from './pages/Accueil.jsx'
 import Catalogue from './pages/Catalogue.jsx'
 import Connexion from './pages/Connexion.jsx'
@@ -72,6 +74,8 @@ function App() {
           <Route path="/connexion" element={<Connexion />} />
           <Route path="/premier-admin" element={<PremierAdmin />} />
           <Route path="/espace" element={<Espace />} />
+          <Route path="/espace/equipe" element={<Equipe />} />
+          <Route path="/invitation/:jeton" element={<Invitation />} />
           <Route path="*" element={<p>Page introuvable.</p>} />
         </Routes>
       </main>
