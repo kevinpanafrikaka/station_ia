@@ -619,21 +619,6 @@ textarea,
   margin: 0;
   font-size: 18px;
 }
-.barre-espace .profil {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.texte-profil {
-  display: flex;
-  flex-direction: column;
-  text-align: right;
-  line-height: 1.25;
-}
-.texte-profil span {
-  font-size: 13px;
-  color: #6b7280;
-}
 .avatar {
   width: 38px;
   height: 38px;
@@ -644,6 +629,7 @@ textarea,
   color: white;
   font-weight: 600;
   font-size: 14px;
+  cursor: default;
 }
 .contenu-espace > h1:first-child,
 .contenu-espace > p:first-child {
@@ -708,10 +694,5 @@ textarea,
     background: transparent;
     color: var(--bleu-nuit);
     font-size: 22px;
-  }
-}
-@media (max-width: 480px) {
-  .texte-profil {
-    display: none; /* sur petit écran, on garde seulement l'avatar */
   }
 }

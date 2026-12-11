@@ -46,6 +46,7 @@ function EspaceLayout() {
   const verifie = utilisateur.email_verifie === 1
   const admin = utilisateur.role === 'admin' && verifie
   const superAdmin = admin && utilisateur.super_admin === 1
+  const role = utilisateur.super_admin === 1 ? 'Super admin' : LIBELLES_ROLES[utilisateur.role]
   const initiales = `${utilisateur.prenom[0] ?? ''}${utilisateur.nom[0] ?? ''}`.toUpperCase()
 
   return (
@@ -85,13 +86,14 @@ function EspaceLayout() {
             ☰
           </button>
           <h2 className="titre-barre">{titreDeLaPage(pathname)}</h2>
-          <div className="profil">
-            <div className="texte-profil">
-              <strong>{utilisateur.prenom} {utilisateur.nom}</strong>
-              <span>{utilisateur.super_admin === 1 ? 'Super admin' : LIBELLES_ROLES[utilisateur.role]}</span>
-            </div>
-            <span className="avatar" aria-hidden="true">{initiales}</span>
-          </div>
+          {/* Seulement l'avatar (choix de Kevin). Le nom et le rôle s'affichent au survol (title). */}
+          <span
+            className="avatar"
+            title={`${utilisateur.prenom} ${utilisateur.nom} – ${role}`}
+            aria-label={`${utilisateur.prenom} ${utilisateur.nom}, ${role}`}
+          >
+            {initiales}
+          </span>
         </header>
 
         <main className="contenu-espace">
