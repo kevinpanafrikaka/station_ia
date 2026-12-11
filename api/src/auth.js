@@ -164,9 +164,20 @@ auth.post('/premier-admin', async (c) => {
   }
 
   const adminExistant = await c.env.DB.prepare(
-    "SELECT id FROM utilisateurs WHERE role = 'admin' LIMIT 1"
+    "SELECT id, email_verifie FROM utilisateurs WHERE role = 'admin' LIMIT 1"
   ).first()
   if (adminExistant) {
+    // Cas fréquent : le compte a été créé, puis la page a été rechargée avant la saisie du code.
+    // Le compte existe mais reste inutilisable : on indique comment reprendre.
+    if (adminExistant.email_verifie !== 1) {
+      return c.json(
+        {
+          erreur: "Le compte admin est déjà créé, mais son email n'est pas encore confirmé. Connectez-vous pour saisir le code.",
+          aConfirmer: true,
+        },
+        409
+      )
+    }
     return c.json({ erreur: 'Un admin existe déjà' }, 409) // 409 = conflit
   }
 
