@@ -140,6 +140,7 @@ function FicheFormation() {
       <p><Link to="/espace/formations">← Mes formations</Link></p>
       <h1>{creation ? 'Nouvelle formation' : formation.titre}</h1>
       {message && <p className={message.type}>{message.texte}</p>}
+      {!creation && <LienPublic id={id} />}
 
       <form className="formulaire formulaire-large" onSubmit={enregistrerFormation}>
         <label>
@@ -251,6 +252,33 @@ function FicheFormation() {
         </>
       )}
     </>
+  )
+}
+
+// Le lien de la page publique de la formation, à envoyer aux futurs participants
+// (WhatsApp, email, réseaux sociaux). Ils y lisent la description et y déposent leur candidature.
+function LienPublic({ id }) {
+  const [copie, setCopie] = useState(false)
+  // window.location.origin = l'adresse du site (ex. https://station-ia.stationia.workers.dev).
+  const lien = `${window.location.origin}/formations/${id}`
+
+  async function copier() {
+    await navigator.clipboard.writeText(lien)
+    setCopie(true)
+  }
+
+  return (
+    <div className="carte lien-public">
+      <p><strong>Lien de candidature à partager</strong></p>
+      <p className="ligne-lien">
+        <input value={lien} readOnly onFocus={(e) => e.target.select()} />
+        <button type="button" onClick={copier}>{copie ? 'Lien copié' : 'Copier le lien'}</button>
+      </p>
+      <p className="detail">
+        Le formulaire n'apparaît que si la formation est publiée et qu'une session a ses candidatures ouvertes
+        (date limite non dépassée).
+      </p>
+    </div>
   )
 }
 
