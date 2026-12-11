@@ -175,7 +175,7 @@ main p {
 .pied-colonnes {
   display: grid;
   /* 3 colonnes : la première (présentation) un peu plus large */
-  grid-template-columns: 1.6fr 1fr 1.6fr;
+  grid-template-columns: 1.4fr 0.8fr 2fr; /* Contact plus large : l'adresse tient sur une ligne */
   gap: 48px;
 }
 .pied h2 {
@@ -217,6 +217,12 @@ main p {
   gap: 10px;
   margin-bottom: 12px;
   line-height: 1.5;
+}
+/* Sur grand écran, l'adresse reste sur une seule ligne */
+@media (min-width: 1024px) {
+  .pied-adresse {
+    white-space: nowrap;
+  }
 }
 .pied-icone {
   flex-shrink: 0; /* l'icône garde sa taille même si le texte passe à la ligne */

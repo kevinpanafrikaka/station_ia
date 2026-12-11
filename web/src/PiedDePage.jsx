@@ -57,7 +57,7 @@ function PiedDePage() {
             <ul className="pied-contact">
               <li>
                 <Icone nom="lieu" />
-                <span>{contact.adresse}</span>
+                <span className="pied-adresse">{contact.adresse}</span>
               </li>
               <li>
                 <Icone nom="email" />
