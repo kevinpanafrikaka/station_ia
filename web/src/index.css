@@ -48,6 +48,7 @@ main {
   color: #166534;
 }
 .navbar {
+  position: relative; /* sert de repère au menu déroulant sur téléphone */
   display: flex;
   align-items: center;
   gap: 24px;
@@ -58,8 +59,21 @@ main {
 .navbar .marque {
   display: block;
   height: 56px; /* la largeur suit automatiquement */
-  /* margin-right: auto pousse les onglets et le bouton tout à droite */
+  /* margin-right: auto pousse le menu (ou le bouton ☰) tout à droite */
   margin-right: auto;
+}
+.menu {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.bouton-menu {
+  display: none; /* caché sur ordinateur */
+  background: none;
+  color: var(--bleu);
+  font-size: 28px;
+  line-height: 1;
+  padding: 4px 8px;
 }
 .onglets {
   display: flex;
@@ -86,15 +100,47 @@ main {
   text-decoration: none;
   white-space: nowrap;
 }
-/* Sur téléphone : logo et bouton sur la 1re ligne, onglets sur la 2e */
-@media (max-width: 560px) {
-  .navbar {
-    flex-wrap: wrap;
-    gap: 12px;
+/* Sur téléphone : une seule ligne (logo + ☰). Le menu s'ouvre en dessous. */
+@media (max-width: 640px) {
+  .navbar .marque {
+    height: 44px;
+  }
+  .bouton-menu {
+    display: block;
+  }
+  .menu {
+    display: none; /* fermé par défaut */
+    position: absolute;
+    top: 100%; /* juste sous la barre */
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 16px 16px;
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.06);
+    z-index: 10;
+  }
+  .menu.ouvert {
+    display: flex;
   }
   .onglets {
-    order: 3; /* passe après le bouton */
-    width: 100%;
+    flex-direction: column;
+    gap: 0;
+  }
+  .onglets a {
+    padding: 12px 0; /* grande zone à toucher avec le doigt */
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .onglets a.active {
+    border-bottom-color: #f3f4f6;
+    font-weight: 600;
+  }
+  .bouton-nav {
+    margin-top: 12px;
+    text-align: center;
   }
 }
 .accueil {
