@@ -26,8 +26,8 @@ function App() {
   return (
     <>
       <header className="navbar">
-        {/* Le logo n'est PAS un lien : c'est un simple texte (choix de Kevin). */}
-        <span className="marque">Station IA</span>
+        {/* Le logo n'est PAS un lien (choix de Kevin). Le fichier est dans web/public/. */}
+        <img className="marque" src="/logo-station-ia.png" alt="Station IA – Institut Français de Guinée" />
 
         {/* Les onglets. NavLink ajoute la classe "active" à l'onglet de la page affichée. */}
         <nav className="onglets">

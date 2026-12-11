@@ -56,9 +56,8 @@ main {
   border-bottom: 1px solid #e5e7eb;
 }
 .navbar .marque {
-  font-weight: 700;
-  color: var(--bleu);
-  white-space: nowrap;
+  display: block;
+  height: 56px; /* la largeur suit automatiquement */
   /* margin-right: auto pousse les onglets et le bouton tout à droite */
   margin-right: auto;
 }
