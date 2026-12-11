@@ -1,0 +1,226 @@
+// Gestion du catalogue par les admins : formations et sessions.
+// Toutes ces routes sont montées sous /api/admin (voir index.js).
+import { Hono } from 'hono'
+import { exigerRole } from './auth.js'
+
+export const catalogueAdmin = new Hono()
+
+// Toutes les routes de ce fichier sont réservées aux admins (email vérifié).
+catalogueAdmin.use('*', exigerRole('admin'))
+
+// ---------------------------------------------------------------------------
+// Vérification des données envoyées par le formulaire.
+// On ne fait JAMAIS confiance au navigateur : le serveur revérifie tout.
+// ---------------------------------------------------------------------------
+
+// Nettoie un texte : enlève les espaces autour, et renvoie null s'il est vide.
+function texte(valeur) {
+  if (typeof valeur !== 'string') return null
+  const propre = valeur.trim()
+  return propre === '' ? null : propre
+}
+
+// Une date au format AAAA-MM-JJ (celui que renvoie <input type="date">).
+function dateValide(valeur) {
+  return typeof valeur === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valeur) && !Number.isNaN(Date.parse(valeur))
+}
+
+// Renvoie { erreur } si quelque chose ne va pas, sinon { valeurs } prêtes pour SQL.
+function verifierFormation(corps) {
+  const titre = texte(corps.titre)
+  const description = texte(corps.description)
+  const duree = Number(corps.duree_heures)
+  if (!titre) return { erreur: 'Le titre est obligatoire' }
+  if (!description) return { erreur: 'La description est obligatoire' }
+  if (!Number.isInteger(duree) || duree <= 0) return { erreur: 'La durée doit être un nombre d\'heures positif' }
+  return {
+    valeurs: [titre, description, texte(corps.public_vise), texte(corps.prerequis), duree, corps.publiee ? 1 : 0],
+  }
+}
+
+// Même principe pour une session. "env" sert à vérifier que le formateur existe.
+async function verifierSession(env, corps) {
+  const { date_debut, date_fin, date_limite_candidature } = corps
+  const places = Number(corps.places_max)
+  if (!dateValide(date_debut) || !dateValide(date_fin)) return { erreur: 'Les dates de début et de fin sont obligatoires' }
+  // Au format AAAA-MM-JJ, comparer deux textes revient à comparer les dates.
+  if (date_fin < date_debut) return { erreur: 'La date de fin doit être après la date de début' }
+  if (!Number.isInteger(places) || places <= 0) return { erreur: 'Le nombre de places doit être positif' }
+
+  const limite = date_limite_candidature ? date_limite_candidature : null
+  if (limite && !dateValide(limite)) return { erreur: 'Date limite de candidature invalide' }
+  if (limite && limite > date_debut) return { erreur: 'La date limite de candidature doit être avant le début' }
+
+  // Le formateur est facultatif ; s'il est indiqué, il doit exister avec le rôle formateur.
+  let formateurId = null
+  if (corps.formateur_id) {
+    formateurId = Number(corps.formateur_id)
+    const formateur = await env.DB.prepare(`SELECT id FROM utilisateurs WHERE id = ? AND role = 'formateur'`)
+      .bind(formateurId)
+      .first()
+    if (!formateur) return { erreur: 'Formateur introuvable' }
+  }
+
+  return {
+    valeurs: [formateurId, date_debut, date_fin, places, corps.candidatures_ouvertes ? 1 : 0, limite],
+  }
+}
+
+// Lit un identifiant dans l'adresse (ex. le 3 de /formations/3).
+function lireId(c, nom = 'id') {
+  const id = Number(c.req.param(nom))
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
+// ---------------------------------------------------------------------------
+// Formations
+// ---------------------------------------------------------------------------
+
+// GET /api/admin/formations : toutes les formations, publiées ou non,
+// avec le nombre de sessions à venir.
+catalogueAdmin.get('/formations', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT f.id, f.titre, f.duree_heures, f.publiee,
+       COUNT(s.id) AS sessions_a_venir
+     FROM formations f
+     LEFT JOIN sessions s ON s.formation_id = f.id AND s.date_fin >= date('now')
+     GROUP BY f.id
+     ORDER BY f.publiee DESC, f.titre`
+  ).all()
+  return c.json(results)
+})
+
+// POST /api/admin/formations : créer une formation.
+catalogueAdmin.post('/formations', async (c) => {
+  const { erreur, valeurs } = verifierFormation(await c.req.json())
+  if (erreur) return c.json({ erreur }, 400)
+  const resultat = await c.env.DB.prepare(
+    `INSERT INTO formations (titre, description, public_vise, prerequis, duree_heures, publiee)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  )
+    .bind(...valeurs)
+    .run()
+  // last_row_id : l'identifiant que SQLite vient d'attribuer à la nouvelle ligne.
+  return c.json({ id: resultat.meta.last_row_id }, 201)
+})
+
+// GET /api/admin/formations/:id : une formation et TOUTES ses sessions (passées comprises).
+catalogueAdmin.get('/formations/:id', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+
+  const formation = await c.env.DB.prepare(
+    `SELECT id, titre, description, public_vise, prerequis, duree_heures, publiee
+     FROM formations WHERE id = ?`
+  )
+    .bind(id)
+    .first()
+  if (!formation) return c.json({ erreur: 'Formation introuvable' }, 404)
+
+  const { results: sessions } = await c.env.DB.prepare(
+    `SELECT s.id, s.formateur_id, s.date_debut, s.date_fin, s.places_max,
+       s.candidatures_ouvertes, s.date_limite_candidature,
+       u.prenom || ' ' || u.nom AS formateur,
+       (SELECT COUNT(*) FROM candidatures ca WHERE ca.session_id = s.id) AS nb_candidatures
+     FROM sessions s
+     LEFT JOIN utilisateurs u ON u.id = s.formateur_id
+     WHERE s.formation_id = ?
+     ORDER BY s.date_debut DESC`
+  )
+    .bind(id)
+    .all()
+
+  return c.json({ ...formation, sessions })
+})
+
+// PUT /api/admin/formations/:id : modifier une formation (y compris publier ou masquer).
+catalogueAdmin.put('/formations/:id', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+  const { erreur, valeurs } = verifierFormation(await c.req.json())
+  if (erreur) return c.json({ erreur }, 400)
+
+  const resultat = await c.env.DB.prepare(
+    `UPDATE formations
+     SET titre = ?, description = ?, public_vise = ?, prerequis = ?, duree_heures = ?, publiee = ?
+     WHERE id = ?`
+  )
+    .bind(...valeurs, id)
+    .run()
+  // changes = nombre de lignes modifiées : 0 veut dire que la formation n'existe pas.
+  if (resultat.meta.changes === 0) return c.json({ erreur: 'Formation introuvable' }, 404)
+  return c.json({ ok: true })
+})
+
+// ---------------------------------------------------------------------------
+// Sessions
+// ---------------------------------------------------------------------------
+
+// POST /api/admin/formations/:id/sessions : ajouter une session à une formation.
+catalogueAdmin.post('/formations/:id/sessions', async (c) => {
+  const formationId = lireId(c)
+  if (!formationId) return c.json({ erreur: 'Identifiant invalide' }, 400)
+  const existe = await c.env.DB.prepare('SELECT id FROM formations WHERE id = ?').bind(formationId).first()
+  if (!existe) return c.json({ erreur: 'Formation introuvable' }, 404)
+
+  const { erreur, valeurs } = await verifierSession(c.env, await c.req.json())
+  if (erreur) return c.json({ erreur }, 400)
+
+  const resultat = await c.env.DB.prepare(
+    `INSERT INTO sessions (formateur_id, date_debut, date_fin, places_max, candidatures_ouvertes,
+       date_limite_candidature, formation_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(...valeurs, formationId)
+    .run()
+  return c.json({ id: resultat.meta.last_row_id }, 201)
+})
+
+// PUT /api/admin/sessions/:id : modifier une session (dates, places, ouvrir les candidatures…).
+catalogueAdmin.put('/sessions/:id', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+  const { erreur, valeurs } = await verifierSession(c.env, await c.req.json())
+  if (erreur) return c.json({ erreur }, 400)
+
+  const resultat = await c.env.DB.prepare(
+    `UPDATE sessions
+     SET formateur_id = ?, date_debut = ?, date_fin = ?, places_max = ?,
+         candidatures_ouvertes = ?, date_limite_candidature = ?
+     WHERE id = ?`
+  )
+    .bind(...valeurs, id)
+    .run()
+  if (resultat.meta.changes === 0) return c.json({ erreur: 'Session introuvable' }, 404)
+  return c.json({ ok: true })
+})
+
+// DELETE /api/admin/sessions/:id : supprimer une session créée par erreur.
+// Refusé dès qu'elle a des candidatures ou des inscrits : on ne perd jamais ces données.
+catalogueAdmin.delete('/sessions/:id', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+
+  const liens = await c.env.DB.prepare(
+    `SELECT
+       (SELECT COUNT(*) FROM candidatures WHERE session_id = ?) +
+       (SELECT COUNT(*) FROM inscriptions WHERE session_id = ?) AS total`
+  )
+    .bind(id, id)
+    .first()
+  if (liens.total > 0) {
+    return c.json({ erreur: 'Impossible : cette session a déjà des candidatures ou des inscrits' }, 409)
+  }
+
+  const resultat = await c.env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(id).run()
+  if (resultat.meta.changes === 0) return c.json({ erreur: 'Session introuvable' }, 404)
+  return c.json({ ok: true })
+})
+
+// GET /api/admin/formateurs : la liste des formateurs, pour le choix dans une session.
+catalogueAdmin.get('/formateurs', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, prenom || ' ' || nom AS nom FROM utilisateurs WHERE role = 'formateur' ORDER BY nom`
+  ).all()
+  return c.json(results)
+})

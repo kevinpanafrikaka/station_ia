@@ -361,3 +361,46 @@ button:disabled {
 .formulaire + button {
   margin-top: 24px;
 }
+
+/* Formulaires d'administration : plus larges que ceux de connexion */
+.formulaire-large {
+  max-width: 640px;
+}
+/* Même hauteur pour tous les champs (les champs de date sont un peu plus hauts par défaut) */
+.formulaire-large input:not([type='checkbox']),
+.formulaire-large select {
+  box-sizing: border-box;
+  height: 40px;
+}
+textarea,
+.formulaire textarea {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  resize: vertical;
+}
+/* Une case à cocher avec son texte sur la même ligne */
+.formulaire label.case {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+/* Plusieurs éléments côte à côte, qui passent à la ligne sur petit écran */
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.ligne label {
+  flex: 1;
+  min-width: 140px;
+}
+.tableau td.actions {
+  white-space: nowrap;
+}
+.tableau td.actions button {
+  padding: 4px 10px;
+  margin-right: 6px;
+}

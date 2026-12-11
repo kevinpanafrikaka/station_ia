@@ -1,0 +1,253 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+
+const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false }
+const SESSION_VIDE = {
+  date_debut: '', date_fin: '', places_max: '', formateur_id: '',
+  candidatures_ouvertes: false, date_limite_candidature: '',
+}
+
+// "2027-01-12" → "12/01/2027"
+function formaterDate(dateIso) {
+  return dateIso ? new Date(dateIso + 'T00:00:00').toLocaleDateString('fr-FR') : '—'
+}
+
+// Envoie des données JSON à l'API et renvoie { ok, json }.
+async function envoyer(url, methode, donnees) {
+  const reponse = await fetch(url, {
+    method: methode,
+    headers: { 'Content-Type': 'application/json' },
+    body: donnees ? JSON.stringify(donnees) : undefined,
+  })
+  return { ok: reponse.ok, json: await reponse.json() }
+}
+
+// Page admin d'une formation : /espace/formations/:id
+// Avec id = "nouvelle", la page sert à CRÉER une formation.
+function FicheFormation() {
+  const { id } = useParams()
+  const creation = id === 'nouvelle'
+  const naviguer = useNavigate()
+
+  const [formation, setFormation] = useState(creation ? FORMATION_VIDE : null)
+  const [sessions, setSessions] = useState([])
+  const [formateurs, setFormateurs] = useState([])
+  const [message, setMessage] = useState(null) // { type: 'info' | 'erreur', texte }
+
+  // Formulaire de session : sessionEditee = null (ajout) ou l'id de la session modifiée.
+  const [session, setSession] = useState(SESSION_VIDE)
+  const [sessionEditee, setSessionEditee] = useState(null)
+
+  // Passe à version + 1 pour recharger la formation et ses sessions.
+  const [version, setVersion] = useState(0)
+
+  useEffect(() => {
+    if (creation) return
+    fetch(`/api/admin/formations/${id}`)
+      .then(async (reponse) => {
+        const json = await reponse.json()
+        if (!reponse.ok) {
+          setMessage({ type: 'erreur', texte: json.erreur ?? 'Chargement impossible' })
+          return
+        }
+        const { sessions: liste, ...reste } = json
+        // Les champs vides arrivent à null ; un <input> attend du texte, d'où le "?? ''".
+        setFormation({ ...reste, public_vise: reste.public_vise ?? '', prerequis: reste.prerequis ?? '', publiee: reste.publiee === 1 })
+        setSessions(liste)
+      })
+  }, [id, creation, version])
+
+  // La liste des formateurs ne sert qu'au formulaire de session.
+  useEffect(() => {
+    if (creation) return
+    fetch('/api/admin/formateurs')
+      .then((reponse) => (reponse.ok ? reponse.json() : []))
+      .then(setFormateurs)
+  }, [creation])
+
+  // Un seul gestionnaire pour tous les champs : il lit le "name" du champ modifié.
+  function changerFormation(e) {
+    const { name, value, type, checked } = e.target
+    setFormation({ ...formation, [name]: type === 'checkbox' ? checked : value })
+  }
+  function changerSession(e) {
+    const { name, value, type, checked } = e.target
+    setSession({ ...session, [name]: type === 'checkbox' ? checked : value })
+  }
+
+  async function enregistrerFormation(e) {
+    e.preventDefault()
+    setMessage(null)
+    const { ok, json } = creation
+      ? await envoyer('/api/admin/formations', 'POST', formation)
+      : await envoyer(`/api/admin/formations/${id}`, 'PUT', formation)
+    if (!ok) {
+      setMessage({ type: 'erreur', texte: json.erreur ?? 'Enregistrement impossible' })
+      return
+    }
+    if (creation) {
+      // On bascule sur la fiche de la nouvelle formation, pour y ajouter des sessions.
+      naviguer(`/espace/formations/${json.id}`)
+    } else {
+      setMessage({ type: 'info', texte: 'Formation enregistrée.' })
+    }
+  }
+
+  function modifierSession(s) {
+    setSessionEditee(s.id)
+    setSession({
+      date_debut: s.date_debut,
+      date_fin: s.date_fin,
+      places_max: String(s.places_max),
+      formateur_id: s.formateur_id ? String(s.formateur_id) : '',
+      candidatures_ouvertes: s.candidatures_ouvertes === 1,
+      date_limite_candidature: s.date_limite_candidature ?? '',
+    })
+  }
+
+  function annulerSession() {
+    setSessionEditee(null)
+    setSession(SESSION_VIDE)
+  }
+
+  async function enregistrerSession(e) {
+    e.preventDefault()
+    setMessage(null)
+    const { ok, json } = sessionEditee
+      ? await envoyer(`/api/admin/sessions/${sessionEditee}`, 'PUT', session)
+      : await envoyer(`/api/admin/formations/${id}/sessions`, 'POST', session)
+    if (!ok) {
+      setMessage({ type: 'erreur', texte: json.erreur ?? 'Enregistrement impossible' })
+      return
+    }
+    setMessage({ type: 'info', texte: sessionEditee ? 'Session modifiée.' : 'Session ajoutée.' })
+    annulerSession()
+    setVersion(version + 1)
+  }
+
+  async function supprimerSession(idSession) {
+    setMessage(null)
+    const { ok, json } = await envoyer(`/api/admin/sessions/${idSession}`, 'DELETE')
+    if (!ok) setMessage({ type: 'erreur', texte: json.erreur ?? 'Suppression impossible' })
+    else setVersion(version + 1)
+  }
+
+  if (!formation) return message ? <p className="erreur">{message.texte}</p> : <p>Chargement…</p>
+
+  return (
+    <>
+      <p><Link to="/espace/formations">← Formations</Link></p>
+      <h1>{creation ? 'Nouvelle formation' : formation.titre}</h1>
+      {message && <p className={message.type}>{message.texte}</p>}
+
+      <form className="formulaire formulaire-large" onSubmit={enregistrerFormation}>
+        <label>
+          Titre
+          <input name="titre" value={formation.titre} onChange={changerFormation} required />
+        </label>
+        <label>
+          Description
+          <textarea name="description" rows="4" value={formation.description} onChange={changerFormation} required />
+        </label>
+        <label>
+          Public visé (facultatif)
+          <input name="public_vise" value={formation.public_vise} onChange={changerFormation} />
+        </label>
+        <label>
+          Prérequis (facultatif)
+          <input name="prerequis" value={formation.prerequis} onChange={changerFormation} />
+        </label>
+        <label>
+          Durée totale (heures)
+          <input name="duree_heures" type="number" min="1" value={formation.duree_heures} onChange={changerFormation} required />
+        </label>
+        <label className="case">
+          <input name="publiee" type="checkbox" checked={formation.publiee} onChange={changerFormation} />
+          Publiée : visible dans la partie publique
+        </label>
+        <button type="submit">{creation ? 'Créer la formation' : 'Enregistrer'}</button>
+      </form>
+
+      {/* Les sessions n'existent qu'une fois la formation créée. */}
+      {!creation && (
+        <>
+          <h2>Sessions</h2>
+          {sessions.length === 0 ? (
+            <p>Aucune session pour cette formation.</p>
+          ) : (
+            <table className="tableau">
+              <thead>
+                <tr>
+                  <th>Dates</th><th>Places</th><th>Formateur</th><th>Candidatures</th><th>Date limite</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {sessions.map((s) => (
+                  <tr key={s.id}>
+                    <td>{formaterDate(s.date_debut)} → {formaterDate(s.date_fin)}</td>
+                    <td>{s.places_max}</td>
+                    <td>{s.formateur ?? '—'}</td>
+                    <td>
+                      {s.candidatures_ouvertes === 1
+                        ? <span className="badge ouvert">Ouvertes</span>
+                        : <span className="badge">Fermées</span>}
+                      {' '}({s.nb_candidatures})
+                    </td>
+                    <td>{formaterDate(s.date_limite_candidature)}</td>
+                    <td className="actions">
+                      <button className="bouton-secondaire" onClick={() => modifierSession(s)}>Modifier</button>
+                      {s.nb_candidatures === 0 && (
+                        <button className="bouton-secondaire" onClick={() => supprimerSession(s.id)}>Supprimer</button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          <h2>{sessionEditee ? 'Modifier la session' : 'Ajouter une session'}</h2>
+          <form className="formulaire formulaire-large" onSubmit={enregistrerSession}>
+            <div className="ligne">
+              <label>
+                Début
+                <input name="date_debut" type="date" value={session.date_debut} onChange={changerSession} required />
+              </label>
+              <label>
+                Fin
+                <input name="date_fin" type="date" value={session.date_fin} onChange={changerSession} required />
+              </label>
+              <label>
+                Places
+                <input name="places_max" type="number" min="1" value={session.places_max} onChange={changerSession} required />
+              </label>
+            </div>
+            <label>
+              Formateur (facultatif)
+              <select name="formateur_id" value={session.formateur_id} onChange={changerSession}>
+                <option value="">— Pas encore choisi —</option>
+                {formateurs.map((f) => (
+                  <option key={f.id} value={f.id}>{f.nom}</option>
+                ))}
+              </select>
+            </label>
+            <label className="case">
+              <input name="candidatures_ouvertes" type="checkbox" checked={session.candidatures_ouvertes} onChange={changerSession} />
+              Candidatures ouvertes
+            </label>
+            <label>
+              Date limite de candidature (facultatif)
+              <input name="date_limite_candidature" type="date" value={session.date_limite_candidature} onChange={changerSession} />
+            </label>
+            <div className="ligne">
+              <button type="submit">{sessionEditee ? 'Enregistrer la session' : 'Ajouter la session'}</button>
+              {sessionEditee && <button type="button" className="bouton-secondaire" onClick={annulerSession}>Annuler</button>}
+            </div>
+          </form>
+        </>
+      )}
+    </>
+  )
+}
+
+export default FicheFormation
