@@ -1,56 +1,60 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, useOutletContext } from 'react-router'
 import VerificationEmail from '../composants/VerificationEmail.jsx'
 
-const LIBELLES_ROLES = { admin: 'Administrateur', formateur: 'Formateur', apprenant: 'Apprenant' }
-
-// Espace privé. Pour l'instant, il affiche seulement qui est connecté.
-// Le contenu propre à chaque rôle arrivera dans les prochaines étapes.
+// Tableau de bord : la première page de l'espace connecté (/espace).
+// L'utilisateur vient de EspaceLayout grâce à useOutletContext().
 function Espace() {
-  const [utilisateur, setUtilisateur] = useState(undefined) // undefined = on ne sait pas encore
-  const naviguer = useNavigate()
-  // Passe à version + 1 pour recharger l'utilisateur (ex. après la vérification de l'email).
-  const [version, setVersion] = useState(0)
-
-  useEffect(() => {
-    fetch('/api/auth/moi')
-      .then((reponse) => (reponse.ok ? reponse.json() : null))
-      .then((donnees) => setUtilisateur(donnees))
-      .catch(() => setUtilisateur(null))
-  }, [version])
-
-  async function seDeconnecter() {
-    await fetch('/api/auth/deconnexion', { method: 'POST' })
-    naviguer('/connexion')
-  }
-
-  if (utilisateur === undefined) return <p>Chargement…</p>
-  // Pas connecté : on redirige vers la page de connexion.
-  if (utilisateur === null) return <Navigate to="/connexion" replace />
+  const { utilisateur, recharger } = useOutletContext()
+  const admin = utilisateur.role === 'admin' && utilisateur.email_verifie === 1
 
   return (
     <>
       <h1>Bonjour {utilisateur.prenom}</h1>
-      <p>
-        Connecté en tant que{' '}
-        <strong>{utilisateur.super_admin === 1 ? 'Super admin' : LIBELLES_ROLES[utilisateur.role]}</strong>{' '}
-        ({utilisateur.email}).
-      </p>
+
       {/* Tant que l'email n'est pas vérifié, l'espace se limite au formulaire de vérification. */}
-      {utilisateur.email_verifie !== 1 && (
-        <VerificationEmail email={utilisateur.email} surValidation={() => setVersion(version + 1)} />
+      {utilisateur.email_verifie !== 1 ? (
+        <VerificationEmail email={utilisateur.email} surValidation={recharger} />
+      ) : admin ? (
+        <ChiffresAdmin />
+      ) : (
+        <p>Votre espace sera bientôt complété : vos sessions et vos présences s'afficheront ici.</p>
       )}
-      {/* Les admins gèrent le catalogue ; seul le super admin gère l'équipe. */}
-      {utilisateur.role === 'admin' && utilisateur.email_verifie === 1 && (
-        <p className="ligne">
-          <Link to="/espace/formations" className="bouton-lien">Gérer les formations</Link>
-          {utilisateur.super_admin === 1 && (
-            <Link to="/espace/equipe" className="bouton-lien">Gérer l'équipe</Link>
-          )}
-        </p>
-      )}
-      <button onClick={seDeconnecter}>Se déconnecter</button>
     </>
+  )
+}
+
+// Quelques chiffres clés pour l'admin, calculés à partir de la liste des formations.
+function ChiffresAdmin() {
+  const [formations, setFormations] = useState(null)
+
+  useEffect(() => {
+    fetch('/api/admin/formations')
+      .then((reponse) => (reponse.ok ? reponse.json() : []))
+      .then(setFormations)
+  }, [])
+
+  if (!formations) return <p>Chargement…</p>
+
+  const publiees = formations.filter((f) => f.publiee === 1).length
+  // reduce() additionne les sessions à venir de toutes les formations.
+  const sessions = formations.reduce((total, f) => total + f.sessions_a_venir, 0)
+
+  return (
+    <div className="chiffres">
+      <Link to="/espace/formations" className="carte chiffre">
+        <strong>{formations.length}</strong>
+        <span>formations au total</span>
+      </Link>
+      <Link to="/espace/formations" className="carte chiffre">
+        <strong>{publiees}</strong>
+        <span>publiées sur le site</span>
+      </Link>
+      <Link to="/espace/formations" className="carte chiffre">
+        <strong>{sessions}</strong>
+        <span>sessions à venir</span>
+      </Link>
+    </div>
   )
 }
 

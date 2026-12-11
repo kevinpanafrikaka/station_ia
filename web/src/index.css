@@ -511,3 +511,293 @@ textarea,
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Espace connecté : menu bleu nuit à gauche, barre du haut + contenu à droite ---------- */
+.espace {
+  flex: 1; /* occupe toute la hauteur de l'écran (#root est en colonne flex) */
+  display: grid;
+  grid-template-columns: 250px 1fr;
+}
+.chargement-espace {
+  padding: 32px var(--marge);
+}
+.menu-espace {
+  position: sticky; /* le menu reste en place quand on fait défiler le contenu */
+  top: 0;
+  height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--bleu-nuit);
+  color: white;
+  padding: 20px 14px;
+}
+.logo-espace {
+  width: 170px;
+  max-width: 100%;
+  margin: 0 8px 28px;
+}
+.menu-espace nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.menu-espace nav a,
+.menu-espace .lien-bientot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  font-size: 15px;
+  transition: color 0.2s;
+}
+/* Les icônes s'animent : elles glissent un peu au survol... */
+.menu-espace svg {
+  flex-shrink: 0;
+  transition: transform 0.25s ease, color 0.25s;
+}
+.menu-espace nav a:hover {
+  color: white;
+}
+.menu-espace nav a:hover svg {
+  transform: translateX(3px) scale(1.12);
+}
+/* ...et l'icône de la page affichée (classe "active" ajoutée par NavLink)
+   passe en cyan et « rebondit » une fois quand on arrive sur la page. */
+.menu-espace nav a.active {
+  color: white;
+  font-weight: 600;
+}
+.menu-espace nav a.active svg {
+  color: var(--cyan);
+  animation: rebond 0.5s ease;
+}
+@keyframes rebond {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.3) rotate(-8deg); }
+  70% { transform: scale(0.95) rotate(4deg); }
+  100% { transform: scale(1); }
+}
+/* Respect des personnes qui ont désactivé les animations dans leur système */
+@media (prefers-reduced-motion: reduce) {
+  .menu-espace svg,
+  .icones-espace svg {
+    transition: none;
+    animation: none !important;
+  }
+}
+.menu-espace .lien-bientot {
+  color: rgba(255, 255, 255, 0.45);
+  cursor: default;
+}
+.menu-espace .lien-bientot em {
+  font-size: 12px;
+  font-style: normal;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.deconnexion-colonne {
+  margin-top: auto; /* pousse le bouton tout en bas de la colonne */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0;
+  color: #fecaca;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.deconnexion-colonne:hover svg {
+  transform: translateX(3px);
+}
+.zone-espace {
+  min-width: 0; /* évite qu'un large tableau élargisse la colonne */
+  display: flex;
+  flex-direction: column;
+}
+.barre-espace {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--marge);
+  background: white;
+  border-bottom: 1px solid #e5e7eb;
+}
+.titre-barre {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+}
+.zone-profil {
+  position: relative; /* le menu déroulant se place par rapport à cette zone */
+  margin-left: auto;
+}
+.avatar {
+  width: 38px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bleu);
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+}
+.avatar:hover {
+  filter: brightness(1.1);
+}
+/* Menu déroulant de l'avatar : une carte posée sous l'avatar, alignée à droite */
+.menu-profil {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  min-width: 240px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 30, 61, 0.15);
+  padding: 6px;
+  animation: apparition 0.15s ease;
+}
+@keyframes apparition {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.menu-profil a,
+.menu-profil button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #1f2937;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menu-profil a:hover,
+.menu-profil button:hover {
+  background: #f3f4f6;
+}
+.menu-profil svg {
+  width: 18px;
+  height: 18px;
+  color: #6b7280;
+}
+.menu-profil .deconnexion {
+  margin-top: 6px;
+  border-top: 1px solid #e5e7eb;
+  border-radius: 0 0 8px 8px;
+  color: #b91c1c;
+}
+.menu-profil .deconnexion svg {
+  color: #b91c1c;
+}
+/* Pages Profil et Paramètres : liste « libellé / valeur » */
+.fiche-infos dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 24px;
+  margin: 0;
+}
+.fiche-infos dt {
+  color: #6b7280;
+}
+.fiche-infos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.contenu-espace > h1:first-child,
+.contenu-espace > p:first-child {
+  margin-top: 0;
+}
+.icones-espace {
+  display: none; /* seulement sur téléphone */
+}
+/* Tableau de bord : chiffres clés */
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+.carte.chiffre {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  color: inherit;
+  padding: 20px;
+}
+.carte.chiffre:hover {
+  border-color: var(--bleu);
+}
+.carte.chiffre strong {
+  font-size: 32px;
+  color: var(--bleu);
+}
+.carte.chiffre span {
+  color: #6b7280;
+}
+/* Sur téléphone : plus de colonne à gauche. Ses liens deviennent des icônes
+   dans une barre fixée en bas de l'écran, comme dans une application mobile. */
+@media (max-width: 800px) {
+  .espace {
+    grid-template-columns: 1fr;
+  }
+  .menu-espace {
+    display: none;
+  }
+  .contenu-espace {
+    padding-bottom: 96px; /* pour que la barre du bas ne cache pas la fin de la page */
+  }
+  .icones-espace {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); /* marge des iPhone sans bouton */
+    background: var(--bleu-nuit);
+  }
+  .icones-espace a {
+    width: 48px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    color: rgba(255, 255, 255, 0.65);
+    background: transparent;
+    border: none;
+  }
+  .icones-espace svg {
+    transition: transform 0.25s ease;
+  }
+  .icones-espace a.active {
+    color: var(--cyan);
+  }
+  .icones-espace a.active svg {
+    animation: rebond 0.5s ease;
+  }
+}
