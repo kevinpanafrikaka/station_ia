@@ -544,24 +544,49 @@ textarea,
 }
 .menu-espace nav a,
 .menu-espace .lien-bientot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: 10px 12px;
-  border-radius: 8px;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.7);
   text-decoration: none;
   font-size: 15px;
-  border-left: 3px solid transparent;
+  transition: color 0.2s;
+}
+/* Les icônes s'animent : elles glissent un peu au survol... */
+.menu-espace svg {
+  flex-shrink: 0;
+  transition: transform 0.25s ease, color 0.25s;
 }
 .menu-espace nav a:hover {
-  background: rgba(255, 255, 255, 0.08);
   color: white;
 }
-/* NavLink ajoute la classe "active" au lien de la page affichée.
-   Le cyan du logo sert ici d'accent : sur fond sombre, il est bien lisible. */
+.menu-espace nav a:hover svg {
+  transform: translateX(3px) scale(1.12);
+}
+/* ...et l'icône de la page affichée (classe "active" ajoutée par NavLink)
+   passe en cyan et « rebondit » une fois quand on arrive sur la page. */
 .menu-espace nav a.active {
-  background: rgba(255, 255, 255, 0.12);
   color: white;
   font-weight: 600;
-  border-left-color: var(--cyan);
+}
+.menu-espace nav a.active svg {
+  color: var(--cyan);
+  animation: rebond 0.5s ease;
+}
+@keyframes rebond {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.3) rotate(-8deg); }
+  70% { transform: scale(0.95) rotate(4deg); }
+  100% { transform: scale(1); }
+}
+/* Respect des personnes qui ont désactivé les animations dans leur système */
+@media (prefers-reduced-motion: reduce) {
+  .menu-espace svg,
+  .icones-espace svg {
+    transition: none;
+    animation: none !important;
+  }
 }
 .menu-espace .lien-bientot {
   color: rgba(255, 255, 255, 0.45);
@@ -584,6 +609,9 @@ textarea,
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 .lien-site {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   color: rgba(255, 255, 255, 0.7);
   font-size: 14px;
   text-decoration: none;
@@ -594,6 +622,10 @@ textarea,
 }
 .menu-espace .bouton-deconnexion {
   width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background: transparent;
   color: #fecaca;
   border: 1px solid rgba(254, 202, 202, 0.4);
@@ -635,11 +667,8 @@ textarea,
 .contenu-espace > p:first-child {
   margin-top: 0;
 }
-.bouton-menu-espace {
+.icones-espace {
   display: none; /* seulement sur téléphone */
-}
-.voile {
-  display: none;
 }
 /* Tableau de bord : chiffres clés */
 .chiffres {
@@ -665,34 +694,50 @@ textarea,
 .carte.chiffre span {
   color: #6b7280;
 }
-/* Sur tablette et téléphone : le menu sort de l'écran et glisse par-dessus quand on appuie sur ☰ */
+/* Sur téléphone : plus de colonne à gauche. Ses liens deviennent des icônes
+   dans une barre fixée en bas de l'écran, comme dans une application mobile. */
 @media (max-width: 800px) {
   .espace {
     grid-template-columns: 1fr;
   }
   .menu-espace {
+    display: none;
+  }
+  .contenu-espace {
+    padding-bottom: 96px; /* pour que la barre du bas ne cache pas la fin de la page */
+  }
+  .icones-espace {
     position: fixed;
     left: 0;
-    z-index: 20;
-    width: 260px;
-    transform: translateX(-100%); /* caché à gauche, hors de l'écran */
-    transition: transform 0.2s ease;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); /* marge des iPhone sans bouton */
+    background: var(--bleu-nuit);
   }
-  .menu-espace.ouvert {
-    transform: none;
-  }
-  .voile {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 15;
-    background: rgba(0, 0, 0, 0.4);
-  }
-  .bouton-menu-espace {
-    display: block;
-    padding: 4px 10px;
+  .icones-espace a,
+  .icones-espace button {
+    width: 48px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    color: rgba(255, 255, 255, 0.65);
     background: transparent;
-    color: var(--bleu-nuit);
-    font-size: 22px;
+    border: none;
+  }
+  .icones-espace svg {
+    transition: transform 0.25s ease;
+  }
+  .icones-espace a.active {
+    color: var(--cyan);
+  }
+  .icones-espace a.active svg {
+    animation: rebond 0.5s ease;
+  }
+  .icones-espace button {
+    color: #fecaca; /* déconnexion en rouge clair, comme sur ordinateur */
   }
 }

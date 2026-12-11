@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import {
+  IconeCandidatures, IconeDeconnexion, IconeEquipe, IconeFormations, IconeSitePublic, IconeTableauDeBord,
+} from '../../composants/IconesEspace.jsx'
 
 const LIBELLES_ROLES = { admin: 'Administrateur', formateur: 'Formateur', apprenant: 'Apprenant' }
 
@@ -17,7 +20,6 @@ function titreDeLaPage(pathname) {
 function EspaceLayout() {
   const [utilisateur, setUtilisateur] = useState(undefined) // undefined = on ne sait pas encore
   const [version, setVersion] = useState(0) // version + 1 = recharger l'utilisateur
-  const [menuOuvert, setMenuOuvert] = useState(false) // menu ouvert sur téléphone
   const { pathname } = useLocation()
   const naviguer = useNavigate()
 
@@ -27,13 +29,6 @@ function EspaceLayout() {
       .then(setUtilisateur)
       .catch(() => setUtilisateur(null))
   }, [version])
-
-  // Sur téléphone, on referme le menu dès qu'on change de page.
-  const [pageMenu, setPageMenu] = useState(pathname)
-  if (pageMenu !== pathname) {
-    setPageMenu(pathname)
-    setMenuOuvert(false)
-  }
 
   async function seDeconnecter() {
     await fetch('/api/auth/deconnexion', { method: 'POST' })
@@ -51,40 +46,28 @@ function EspaceLayout() {
 
   return (
     <div className="espace">
-      {/* Menu de gauche. Sur téléphone, il est caché hors de l'écran
-          et glisse par-dessus le contenu quand on appuie sur ☰ (classe "ouvert"). */}
-      <aside className={menuOuvert ? 'menu-espace ouvert' : 'menu-espace'}>
+      {/* Menu de gauche (ordinateur et tablette). Sur téléphone, il est caché :
+          ses liens deviennent des icônes dans la barre du haut (voir plus bas). */}
+      <aside className="menu-espace">
         <img className="logo-espace" src="/logo-station-ia-blanc.png" alt="Station IA – Institut Français de Guinée" />
 
         {/* "end" : « Tableau de bord » n'est actif que sur /espace exactement. */}
         <nav>
-          <NavLink to="/espace" end>Tableau de bord</NavLink>
-          {admin && <NavLink to="/espace/formations">Formations</NavLink>}
-          {admin && <span className="lien-bientot" title="Prochaine étape">Candidatures <em>bientôt</em></span>}
-          {superAdmin && <NavLink to="/espace/equipe">Équipe</NavLink>}
+          <NavLink to="/espace" end><IconeTableauDeBord /> Tableau de bord</NavLink>
+          {admin && <NavLink to="/espace/formations"><IconeFormations /> Formations</NavLink>}
+          {admin && <span className="lien-bientot" title="Prochaine étape"><IconeCandidatures /> Candidatures <em>bientôt</em></span>}
+          {superAdmin && <NavLink to="/espace/equipe"><IconeEquipe /> Équipe</NavLink>}
         </nav>
 
         {/* margin-top: auto (voir index.css) pousse ce bloc tout en bas du menu. */}
         <div className="bas-menu">
-          <Link to="/" className="lien-site">← Voir le site public</Link>
-          <button className="bouton-deconnexion" onClick={seDeconnecter}>Se déconnecter</button>
+          <Link to="/" className="lien-site"><IconeSitePublic /> Voir le site public</Link>
+          <button className="bouton-deconnexion" onClick={seDeconnecter}><IconeDeconnexion /> Se déconnecter</button>
         </div>
       </aside>
 
-      {/* Voile sombre derrière le menu ouvert sur téléphone : un appui dessus le referme. */}
-      {menuOuvert && <div className="voile" onClick={() => setMenuOuvert(false)} />}
-
       <div className="zone-espace">
         <header className="barre-espace">
-          {/* Bouton visible seulement sur téléphone (voir index.css) */}
-          <button
-            className="bouton-menu-espace"
-            onClick={() => setMenuOuvert(true)}
-            aria-label="Ouvrir le menu"
-            aria-expanded={menuOuvert}
-          >
-            ☰
-          </button>
           <h2 className="titre-barre">{titreDeLaPage(pathname)}</h2>
           {/* Seulement l'avatar (choix de Kevin). Le nom et le rôle s'affichent au survol (title). */}
           <span
@@ -101,6 +84,16 @@ function EspaceLayout() {
               grâce à useOutletContext() : plus besoin que chaque page appelle /api/auth/moi. */}
           <Outlet context={{ utilisateur, recharger: () => setVersion(version + 1) }} />
         </main>
+
+        {/* Téléphone seulement (voir index.css) : barre fixée en BAS de l'écran, avec les liens du menu en icônes.
+            title = bulle d'aide, aria-label = nom lu par les lecteurs d'écran. */}
+        <nav className="icones-espace">
+          <NavLink to="/espace" end title="Tableau de bord" aria-label="Tableau de bord"><IconeTableauDeBord /></NavLink>
+          {admin && <NavLink to="/espace/formations" title="Formations" aria-label="Formations"><IconeFormations /></NavLink>}
+          {superAdmin && <NavLink to="/espace/equipe" title="Équipe" aria-label="Équipe"><IconeEquipe /></NavLink>}
+          <Link to="/" title="Voir le site public" aria-label="Voir le site public"><IconeSitePublic /></Link>
+          <button onClick={seDeconnecter} title="Se déconnecter" aria-label="Se déconnecter"><IconeDeconnexion /></button>
+        </nav>
       </div>
     </div>
   )
