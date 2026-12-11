@@ -49,9 +49,11 @@ function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
           inputMode="numeric"
           autoComplete="one-time-code"
           pattern="\d{6}"
-          maxLength={6}
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          // On garde seulement les chiffres, puis les 6 premiers : un code collé
+          // avec des espaces (« 048 162 ») devient « 048162 ».
+          // (Pas de maxLength : il couperait le texte collé AVANT qu'on retire les espaces.)
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
           required
         />
       </label>

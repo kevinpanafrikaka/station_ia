@@ -1,6 +1,6 @@
 // Vérification de l'email : un code à 6 chiffres envoyé par email, à saisir dans l'app.
 import { Hono } from 'hono'
-import { envoyerEmail } from './email.js'
+import { envoyerEmail, echapper, modeleEmail } from './email.js'
 import { hacherJeton, comparerSansFuite } from './securite.js'
 
 const DUREE_CODE_MINUTES = 15
@@ -31,20 +31,27 @@ export async function envoyerCodeVerification(env, utilisateur) {
     .bind(utilisateur.id, await empreinteCode(utilisateur.id, code), `+${DUREE_CODE_MINUTES} minutes`, ESSAIS_MAX)
     .run()
 
+  const p = 'style="margin:0 0 14px;font-size:15px;line-height:1.6"'
+  // Dans l'encadré : seulement les chiffres, sans espaces. Un double-clic (ou un appui long sur
+  // téléphone) les sélectionne en entier. Pas de bouton « copier » : les emails n'exécutent pas
+  // de JavaScript, aucun bouton ne peut copier dans le presse-papiers. Pas de lien non plus (choix de Kevin).
+
   return envoyerEmail(env, {
     a: utilisateur.email,
-    sujet: `Votre code Station IA : ${code}`,
-    texte: `Bonjour ${utilisateur.prenom}, votre code de vérification est ${code}. Il est valable ${DUREE_CODE_MINUTES} minutes.`,
-    html: `<p>Bonjour ${echapper(utilisateur.prenom)},</p>
-<p>Voici votre code de vérification pour la Station IA :</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p>
-<p>Il est valable ${DUREE_CODE_MINUTES} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>`,
+    // Le code est dans le sujet : Gmail et les téléphones le repèrent et proposent souvent « Copier le code ».
+    sujet: `${code} est votre code Station IA`,
+    texte: `Bonjour ${utilisateur.prenom},\n\nVotre code de vérification : ${code}\nIl est valable ${DUREE_CODE_MINUTES} minutes.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email.`,
+    html: modeleEmail(env, {
+      titre: 'Vérifiez votre email',
+      contenu: `<p ${p}>Bonjour ${echapper(utilisateur.prenom)},</p>
+<p ${p}>Voici votre code pour confirmer votre adresse email sur la Station IA :</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 20px"><tr><td align="center"
+  style="background:#eef2fb;border:2px dashed #3359a2;border-radius:10px;padding:18px">
+  <span style="font-family:'Courier New',Courier,monospace;font-size:34px;font-weight:bold;letter-spacing:6px;color:#0f1e3d;user-select:all;-webkit-user-select:all">${code}</span>
+</td></tr></table>
+<p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280">Ce code est valable ${DUREE_CODE_MINUTES} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>`,
+    }),
   })
-}
-
-// Empêche qu'un prénom contenant du HTML (ex. "<script>") soit interprété dans l'email.
-function echapper(texte) {
-  return String(texte).replace(/[&<>"']/g, (car) => `&#${car.charCodeAt(0)};`)
 }
 
 // ---------------------------------------------------------------------------

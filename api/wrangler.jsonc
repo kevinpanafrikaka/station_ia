@@ -10,6 +10,12 @@
   "workers_dev": false,
   "preview_urls": false,
   // Base de données D1. Dans le code de l'API, elle est accessible via c.env.DB
+  // Ne pas effacer les variables ajoutées à la main dans le tableau de bord Cloudflare lors d'un déploiement.
+  "keep_vars": true,
+  // Variables publiques (pas des secrets) : l'adresse du site, pour les liens dans les emails.
+  "vars": {
+    "URL_SITE": "https://station-ia.stationia.workers.dev"
+  },
   "d1_databases": [
     {
       "binding": "DB",

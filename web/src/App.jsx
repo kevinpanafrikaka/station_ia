@@ -7,6 +7,7 @@ import Formations from './pages/admin/Formations.jsx'
 import FicheFormation from './pages/admin/FicheFormation.jsx'
 import Accueil from './pages/Accueil.jsx'
 import Catalogue from './pages/Catalogue.jsx'
+import FormationPublique from './pages/FormationPublique.jsx'
 import Verification from './pages/Verification.jsx'
 import Connexion from './pages/Connexion.jsx'
 import PremierAdmin from './pages/PremierAdmin.jsx'
@@ -95,6 +96,7 @@ function App() {
       <Route element={<MiseEnPagePublique />}>
         <Route path="/" element={<Accueil />} />
         <Route path="/formations" element={<Catalogue />} />
+        <Route path="/formations/:id" element={<FormationPublique />} />
         <Route path="/connexion" element={<Connexion />} />
         <Route path="/premier-admin" element={<PremierAdmin />} />
         <Route path="/invitation/:jeton" element={<Invitation />} />
