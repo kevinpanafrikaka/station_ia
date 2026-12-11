@@ -471,6 +471,12 @@ textarea,
   color: #9ca3af;
 }
 /* Champ secret : l'œil est posé à droite, à l'intérieur du champ */
+/* Microsoft Edge ajoute son propre œil (et une croix) dans les champs mot de passe.
+   On les masque, sinon il y aurait deux yeux à côté de notre bouton. */
+.champ-secret input::-ms-reveal,
+.champ-secret input::-ms-clear {
+  display: none;
+}
 .champ-secret {
   position: relative;
   display: block;
