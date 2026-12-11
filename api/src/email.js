@@ -34,3 +34,9 @@ export async function envoyerEmail(env, { a, sujet, html, texte }) {
   }
   return true
 }
+
+// Empêche un texte saisi par quelqu'un (un prénom, par exemple) d'être lu comme du HTML dans l'email.
+// "<b>" devient "&#60;b&#62;" : il s'affiche tel quel au lieu d'être interprété.
+export function echapper(texte) {
+  return String(texte).replace(/[&<>"']/g, (car) => `&#${car.charCodeAt(0)};`)
+}

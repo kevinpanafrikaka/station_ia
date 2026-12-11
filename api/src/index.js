@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { auth, chargerUtilisateur, exigerRole } from './auth.js'
 import { equipe, invitationsPubliques } from './invitations.js'
 import { catalogueAdmin } from './formations.js'
+import { candidaturesPubliques } from './candidatures.js'
 
 // On crée l'application Hono : c'est elle qui reçoit les requêtes HTTP.
 const app = new Hono()
@@ -21,6 +22,9 @@ app.route('/api/invitations', invitationsPubliques)
 
 // La gestion des formations et des sessions par les admins (voir formations.js).
 app.route('/api/admin', catalogueAdmin)
+
+// Les candidatures envoyées depuis la partie publique (voir candidatures.js).
+app.route('/api/candidatures', candidaturesPubliques)
 
 // GET /api/sante : vérifie que l'API répond.
 // "c" (pour "context") contient la requête et permet de construire la réponse.
@@ -46,10 +50,12 @@ app.get('/api/formations', async (c) => {
     `SELECT
        f.id, f.titre, f.description, f.duree_heures,
        MIN(s.date_debut) AS prochaine_session,
-       MAX(s.candidatures_ouvertes) AS candidatures_ouvertes
+       MAX(CASE WHEN s.candidatures_ouvertes = 1
+                 AND (s.date_limite_candidature IS NULL OR s.date_limite_candidature >= date('now'))
+                THEN 1 ELSE 0 END) AS candidatures_ouvertes
      FROM formations f
      LEFT JOIN sessions s
-       ON s.formation_id = f.id AND s.date_debut >= date('now')
+       ON s.formation_id = f.id AND s.date_debut > date('now')
      WHERE f.publiee = 1
      GROUP BY f.id
      ORDER BY prochaine_session IS NULL, prochaine_session, f.titre`
@@ -82,8 +88,13 @@ app.get('/api/formations/:id', async (c) => {
   }
 
   const { results: sessions } = await c.env.DB.prepare(
-    `SELECT id, date_debut, date_fin, places_max,
-            candidatures_ouvertes, date_limite_candidature
+    `SELECT id, date_debut, date_fin, places_max, date_limite_candidature,
+            -- "ouverte" = 1 seulement si on peut VRAIMENT candidater aujourd'hui
+            -- (mêmes règles que dans candidatures.js).
+            CASE WHEN candidatures_ouvertes = 1
+                  AND date_debut > date('now')
+                  AND (date_limite_candidature IS NULL OR date_limite_candidature >= date('now'))
+                 THEN 1 ELSE 0 END AS candidatures_ouvertes
      FROM sessions
      WHERE formation_id = ? AND date_debut >= date('now')
      ORDER BY date_debut`

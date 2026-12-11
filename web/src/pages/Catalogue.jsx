@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 
 // Transforme "2027-01-12" en "12 janvier 2027".
 function formaterDate(dateIso) {
@@ -14,7 +15,10 @@ function formaterDate(dateIso) {
 function CarteFormation({ formation }) {
   return (
     <article className="carte">
-      <h3>{formation.titre}</h3>
+      <h3>
+        {/* Le titre est un lien vers la page de la formation, où l'on peut candidater. */}
+        <Link to={`/formations/${formation.id}`}>{formation.titre}</Link>
+      </h3>
       <p>{formation.description}</p>
       <p className="detail">
         Durée : {formation.duree_heures} h
@@ -27,6 +31,11 @@ function CarteFormation({ formation }) {
       ) : (
         <p className="badge">Bientôt</p>
       )}
+      <p>
+        <Link to={`/formations/${formation.id}`}>
+          {formation.candidatures_ouvertes === 1 ? 'Voir et candidater →' : 'Voir la formation →'}
+        </Link>
+      </p>
     </article>
   )
 }

@@ -1,6 +1,6 @@
 // Vérification de l'email : un code à 6 chiffres envoyé par email, à saisir dans l'app.
 import { Hono } from 'hono'
-import { envoyerEmail } from './email.js'
+import { envoyerEmail, echapper } from './email.js'
 import { hacherJeton, comparerSansFuite } from './securite.js'
 
 const DUREE_CODE_MINUTES = 15
@@ -40,11 +40,6 @@ export async function envoyerCodeVerification(env, utilisateur) {
 <p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p>
 <p>Il est valable ${DUREE_CODE_MINUTES} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>`,
   })
-}
-
-// Empêche qu'un prénom contenant du HTML (ex. "<script>") soit interprété dans l'email.
-function echapper(texte) {
-  return String(texte).replace(/[&<>"']/g, (car) => `&#${car.charCodeAt(0)};`)
 }
 
 // ---------------------------------------------------------------------------
