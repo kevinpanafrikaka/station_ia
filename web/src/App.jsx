@@ -8,6 +8,7 @@ import FicheFormation from './pages/admin/FicheFormation.jsx'
 import Accueil from './pages/Accueil.jsx'
 import Catalogue from './pages/Catalogue.jsx'
 import FormationPublique from './pages/FormationPublique.jsx'
+import Verification from './pages/Verification.jsx'
 import Connexion from './pages/Connexion.jsx'
 import PremierAdmin from './pages/PremierAdmin.jsx'
 import Espace from './pages/Espace.jsx'
@@ -99,6 +100,7 @@ function App() {
         <Route path="/connexion" element={<Connexion />} />
         <Route path="/premier-admin" element={<PremierAdmin />} />
         <Route path="/invitation/:jeton" element={<Invitation />} />
+        <Route path="/verification" element={<Verification />} />
         <Route path="*" element={<p>Page introuvable.</p>} />
       </Route>
 

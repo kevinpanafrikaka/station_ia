@@ -38,7 +38,8 @@ function PremierAdmin() {
       setErreur(donnees.erreur ?? 'Création impossible')
       return
     }
-    naviguer('/espace')
+    // Compte créé : on reste dans la carte pour confirmer l'email AVANT d'entrer dans l'application.
+    naviguer('/verification')
   }
 
   return (
