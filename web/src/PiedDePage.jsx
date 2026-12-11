@@ -37,8 +37,8 @@ function PiedDePage() {
             alt="Station IA – Institut Français de Guinée"
           />
           <p>
-            Le lieu de l'Institut Français de Guinée pour se former à l'intelligence
-            artificielle et aux outils numériques.
+            Le premier espace dédié à un usage éthique de l'intelligence artificielle,
+            ouvert à tous à Conakry. Pas de prérequis techniques : juste l'envie de faire.
           </p>
         </section>
 
