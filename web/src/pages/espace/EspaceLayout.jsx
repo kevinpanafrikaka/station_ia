@@ -8,7 +8,7 @@ import {
 // Titre affiché dans la barre du haut, selon l'adresse.
 function titreDeLaPage(pathname) {
   if (pathname.startsWith('/espace/formations')) return 'Formations'
-  if (pathname.startsWith('/espace/equipe')) return 'Équipe'
+  if (pathname.startsWith('/espace/personnel')) return 'Personnel'
   if (pathname.startsWith('/espace/profil')) return 'Profil'
   if (pathname.startsWith('/espace/parametres')) return 'Paramètres'
   return 'Tableau de bord'
@@ -84,7 +84,7 @@ function EspaceLayout() {
           <NavLink to="/espace" end><IconeTableauDeBord /> Tableau de bord</NavLink>
           {admin && <NavLink to="/espace/formations"><IconeFormations /> Formations</NavLink>}
           {admin && <span className="lien-bientot" title="Prochaine étape"><IconeCandidatures /> Candidatures <em>bientôt</em></span>}
-          {superAdmin && <NavLink to="/espace/equipe"><IconeEquipe /> Équipe</NavLink>}
+          {superAdmin && <NavLink to="/espace/personnel"><IconeEquipe /> Personnel</NavLink>}
         </nav>
 
         {/* margin-top: auto (voir index.css) pousse ce bouton tout en bas de la colonne. */}
@@ -133,7 +133,7 @@ function EspaceLayout() {
         <nav className="icones-espace">
           <NavLink to="/espace" end title="Tableau de bord" aria-label="Tableau de bord"><IconeTableauDeBord /></NavLink>
           {admin && <NavLink to="/espace/formations" title="Formations" aria-label="Formations"><IconeFormations /></NavLink>}
-          {superAdmin && <NavLink to="/espace/equipe" title="Équipe" aria-label="Équipe"><IconeEquipe /></NavLink>}
+          {superAdmin && <NavLink to="/espace/personnel" title="Personnel" aria-label="Personnel"><IconeEquipe /></NavLink>}
         </nav>
       </div>
     </div>

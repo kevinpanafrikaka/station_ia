@@ -106,7 +106,7 @@ function App() {
         <Route index element={<Espace />} />
         <Route path="formations" element={<Formations />} />
         <Route path="formations/:id" element={<FicheFormation />} />
-        <Route path="equipe" element={<Equipe />} />
+        <Route path="personnel" element={<Equipe />} />
         <Route path="profil" element={<Profil />} />
         <Route path="parametres" element={<Parametres />} />
       </Route>

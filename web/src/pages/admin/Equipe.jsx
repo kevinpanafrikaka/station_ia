@@ -65,7 +65,7 @@ function Equipe() {
 
   return (
     <>
-      <h1>Équipe</h1>
+      <h1>Personnel</h1>
 
       <h2>Inviter un membre</h2>
       <form className="formulaire" onSubmit={inviter}>
