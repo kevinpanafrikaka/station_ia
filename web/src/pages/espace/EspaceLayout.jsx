@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
   IconeDeconnexion, IconeEquipe, IconeFormations, IconeParametres, IconeProfil,
-  IconeSitePublic, IconeTableauDeBord,
+  IconePlus, IconeSitePublic, IconeTableauDeBord,
 } from '../../composants/IconesEspace.jsx'
 
 // Titre affiché dans la barre du haut, selon l'adresse.
@@ -25,6 +25,7 @@ function EspaceLayout() {
   const zoneProfil = useRef(null) // l'élément qui contient l'avatar et son menu
   const { pathname } = useLocation()
   const naviguer = useNavigate()
+  const [aTraiter, setATraiter] = useState(null) // nombre de candidatures en attente (admins)
 
   // Quand le menu est ouvert : un clic en dehors, ou la touche Échap, le referme.
   // On n'écoute ces événements QUE pendant que le menu est ouvert,
@@ -58,6 +59,17 @@ function EspaceLayout() {
       .then(setUtilisateur)
       .catch(() => setUtilisateur(null))
   }, [version])
+
+  // Admins : nombre de candidatures en attente, affiché dans la barre du haut.
+  // Recalculé à chaque changement de page, pour suivre les candidatures qu'on vient de traiter.
+  const estAdmin = utilisateur?.role === 'admin' && utilisateur?.email_verifie === 1
+  useEffect(() => {
+    if (!estAdmin) return
+    fetch('/api/admin/formations')
+      .then((reponse) => (reponse.ok ? reponse.json() : []))
+      .then((formations) => setATraiter(formations.reduce((total, f) => total + f.candidatures_en_attente, 0)))
+      .catch(() => {})
+  }, [estAdmin, pathname])
 
   async function seDeconnecter() {
     await fetch('/api/auth/deconnexion', { method: 'POST' })
@@ -98,6 +110,18 @@ function EspaceLayout() {
       <div className="zone-espace">
         <header className="barre-espace">
           <h2 className="titre-barre">{titreDeLaPage(pathname)}</h2>
+          {/* Actions rapides des admins, juste avant l'avatar. */}
+          {admin && (
+            <div className="actions-barre">
+              <Link to="/espace/formations" className="a-traiter-barre" title="Candidatures en attente">
+                <span className="libelle">À traiter</span>
+                <span className={`compteur${aTraiter > 0 ? ' actif' : ''}`}>{aTraiter ?? '…'}</span>
+              </Link>
+              <Link to="/espace/formations/nouvelle" className="bouton-creer" title="Nouvelle formation">
+                <IconePlus /> <span className="libelle">Nouvelle formation</span>
+              </Link>
+            </div>
+          )}
           {/* L'avatar est un bouton : il ouvre le menu déroulant du profil. */}
           <div className="zone-profil" ref={zoneProfil}>
             <button
