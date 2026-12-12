@@ -20,10 +20,11 @@ function formaterDate(dateIso) {
 }
 
 // La ligne « session » de la carte.
+// Sur téléphone, la partie « Prochaine session : » est cachée (classe texte-long) pour gagner de la place.
 function texteSession(f) {
   if (!f.prochaine_session) return 'Aucune session à venir'
   if (f.prochaine_session <= aujourdhui()) return 'Session en cours'
-  return `Prochaine session : ${formaterDate(f.prochaine_session)}`
+  return <><span className="texte-long">Prochaine session : </span>{formaterDate(f.prochaine_session)}</>
 }
 
 // Page admin : toutes les formations, publiées ou non, sous forme de cartes.
@@ -77,11 +78,11 @@ function Formations() {
                 {/* Le lien du titre couvre toute la carte (voir .lien-carte::after dans index.css). */}
                 <h3><Link to={`/espace/formations/${f.id}`} className="lien-carte">{f.titre}</Link></h3>
                 <p className="detail">{texteSession(f)}</p>
-                <p className="detail">Durée : {f.duree_heures} h</p>
+                <p className="detail"><span className="texte-long">Durée : </span>{f.duree_heures} h</p>
                 {f.candidatures_en_attente > 0 && (
                   // Le « #candidatures » emmène directement à la section Candidatures de la fiche.
                   <Link to={`/espace/formations/${f.id}#candidatures`} className="badge en_attente lien-dessus">
-                    {f.candidatures_en_attente} {f.candidatures_en_attente === 1 ? 'candidature' : 'candidatures'} à traiter
+                    {f.candidatures_en_attente} <span className="texte-long">{f.candidatures_en_attente === 1 ? 'candidature' : 'candidatures'}</span> à traiter
                   </Link>
                 )}
               </div>

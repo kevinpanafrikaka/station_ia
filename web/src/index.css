@@ -1389,8 +1389,39 @@ button.lien {
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  /* Nombre de cartes par ligne selon la largeur de l'écran (choix de Kevin) :
+     2 sur téléphone, 3 sur tablette et petit portable, 4 sur portable, 5 sur grand écran. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
+}
+@media (min-width: 1100px) {
+  .grille-formations { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1600px) {
+  .grille-formations { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+/* Téléphone : 2 cartes par ligne, carte plus compacte. */
+@media (max-width: 640px) {
+  .grille-formations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .corps-carte {
+    padding: 10px 10px 12px;
+    gap: 4px;
+  }
+  .corps-carte h3 {
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+  .corps-carte .detail,
+  .corps-carte .badge {
+    font-size: 0.75rem;
+  }
+  .couverture-vide {
+    font-size: 2rem;
+  }
+  .texte-long { display: none; }
 }
 .carte-formation {
   position: relative; /* pour le lien qui couvre la carte */
