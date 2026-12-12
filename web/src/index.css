@@ -652,9 +652,6 @@ textarea,
   white-space: nowrap;
   font-size: 15px;
 }
-.bouton-profil-colonne .identite .role {
-  color: rgba(255, 255, 255, 0.65);
-}
 .bouton-profil-colonne .chevron {
   margin-left: auto;
   flex-shrink: 0;
@@ -694,33 +691,17 @@ textarea,
   margin: 0;
   font-size: 22px;
 }
-/* Actions rapides de la barre du haut, juste avant l'avatar (admins). */
-.actions-barre {
+/* Titre de page avec un bouton d'action à droite (ex. Mes formations). */
+.entete-page {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
+  margin-bottom: 16px;
 }
-.a-traiter-barre {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #4b5563;
-  font-size: 14px;
-  text-decoration: none;
-}
-.a-traiter-barre .compteur {
-  min-width: 26px;
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: #eef2f9;
-  color: var(--bleu);
-  font-weight: 700;
-  text-align: center;
-}
-/* Quand des candidatures attendent : compteur orange, pour attirer l'oeil. */
-.a-traiter-barre .compteur.actif {
-  background: #fef3c7;
-  color: #92400e;
+.entete-page h1 {
+  margin: 0;
 }
 .bouton-creer {
   display: inline-flex;
@@ -741,17 +722,9 @@ textarea,
   width: 18px;
   height: 18px;
 }
-/* Téléphone : on garde le compteur et le « + », sans les textes, pour tenir sur une ligne. */
 @media (max-width: 640px) {
   .titre-barre {
     font-size: 18px;
-  }
-  .a-traiter-barre .libelle,
-  .bouton-creer .libelle {
-    display: none;
-  }
-  .bouton-creer {
-    padding: 9px;
   }
 }
 .zone-profil {

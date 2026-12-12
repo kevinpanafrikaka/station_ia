@@ -4,15 +4,9 @@ import { IconeDeconnexion, IconeProfil, IconeSitePublic } from './IconesEspace.j
 import Avatar from './Avatar.jsx'
 import { prenomAffiche } from '../nom.js'
 
-// Ici, un super admin est affiché « Admin » (choix de Kevin) : la différence se voit
-// dans le menu (onglet Paramètres) et sur la page Membres.
-function libelleRole(utilisateur) {
-  return { admin: 'Admin', formateur: 'Formateur', apprenant: 'Apprenant' }[utilisateur.role]
-}
-
 // Le bouton du profil et son menu (Profil, Voir le site, Se déconnecter).
 // Il existe en deux versions :
-// - « colonne » (ordinateur) : en bas du menu bleu, avec initiales + prénom + rôle ; le menu s'ouvre vers le HAUT ;
+// - « colonne » (ordinateur) : en bas du menu bleu, avec la photo (ou les initiales) et le prénom ; le menu s'ouvre vers le HAUT ;
 // - « mobile » (téléphone) : l'avatar seul, dernier élément de la barre du bas ; le menu s'ouvre vers le haut.
 // Le CSS affiche l'une ou l'autre selon la largeur de l'écran.
 function MenuProfil({ utilisateur, variante, seDeconnecter }) {
@@ -58,10 +52,9 @@ function MenuProfil({ utilisateur, variante, seDeconnecter }) {
         {variante === 'colonne' ? (
           <>
             <Avatar personne={utilisateur} />
-            {/* Prénom et rôle sur une seule ligne : « Kevin · Admin » */}
+            {/* Seulement le prénom : le rôle est visible sur la page Profil. */}
             <span className="identite">
               <strong>{prenomAffiche(utilisateur)}</strong>
-              <span className="role"> · {libelleRole(utilisateur)}</span>
             </span>
             {/* Petite flèche : tournée quand le menu est ouvert (voir index.css). */}
             <svg className="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
