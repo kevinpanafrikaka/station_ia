@@ -59,7 +59,7 @@ function EspaceLayout() {
   return (
     <div className="espace">
       {/* Menu de gauche (ordinateur et tablette). Sur téléphone, il est caché :
-          ses liens deviennent des icônes dans la barre du haut (voir plus bas). */}
+          ses liens deviennent des icônes dans la barre du bas (voir plus bas). */}
       <aside className="menu-espace">
         <img className="logo-espace" src="/logo-station-ia-blanc.png" alt="Station IA – Institut Français de Guinée" />
 
@@ -93,7 +93,6 @@ function EspaceLayout() {
             </div>
           )}
           {/* Téléphone seulement (la colonne y est cachée) : l'avatar et son menu. */}
-          <MenuProfil utilisateur={utilisateur} variante="barre" seDeconnecter={seDeconnecter} />
         </header>
 
         <main className="contenu-espace">
@@ -103,13 +102,14 @@ function EspaceLayout() {
         </main>
 
         {/* Téléphone seulement (voir index.css) : barre fixée en BAS de l'écran, avec les pages en icônes.
-            « Profil », « Voir le site » et « Se déconnecter » sont dans le menu de l'avatar, en haut.
+            L'avatar est le dernier élément : il ouvre, vers le haut, Profil, Voir le site et Se déconnecter.
             title = bulle d'aide, aria-label = nom lu par les lecteurs d'écran. */}
         <nav className="icones-espace">
           <NavLink to="/espace" end title="Tableau de bord" aria-label="Tableau de bord"><IconeTableauDeBord /></NavLink>
           <NavLink to="/espace/formations" title="Mes formations" aria-label="Mes formations"><IconeFormations /></NavLink>
           {admin && <NavLink to="/espace/membres" title="Membres" aria-label="Membres"><IconeEquipe /></NavLink>}
           {superAdmin && <NavLink to="/espace/parametres" title="Paramètres" aria-label="Paramètres"><IconeParametres /></NavLink>}
+          <MenuProfil utilisateur={utilisateur} variante="mobile" seDeconnecter={seDeconnecter} />
         </nav>
       </div>
     </div>

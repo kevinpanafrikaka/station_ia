@@ -673,10 +673,6 @@ textarea,
   right: 0;
   min-width: 0;
 }
-/* Ordinateur : pas d'avatar dans la barre du haut (il est en bas de la colonne). */
-.zone-profil.barre {
-  display: none;
-}
 .zone-espace {
   min-width: 0; /* évite qu'un large tableau élargisse la colonne */
   display: flex;
@@ -886,9 +882,23 @@ textarea,
   .menu-espace {
     display: none;
   }
-  /* Téléphone : la colonne est cachée, l'avatar revient dans la barre du haut. */
-  .zone-profil.barre {
-    display: block;
+  /* Téléphone : l'avatar est le dernier élément de la barre du bas ; son menu s'ouvre au-dessus. */
+  .zone-profil.mobile {
+    margin-left: 0;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 44px;
+  }
+  .zone-profil.mobile .avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+  .zone-profil.mobile .menu-profil {
+    top: auto;
+    bottom: calc(100% + 10px);
+    right: 0;
   }
   .contenu-espace {
     padding-bottom: 96px; /* pour que la barre du bas ne cache pas la fin de la page */
@@ -904,7 +914,8 @@ textarea,
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); /* marge des iPhone sans bouton */
     background: var(--bleu-nuit);
   }
-  .icones-espace a {
+  /* « > a » : seulement les icônes de la barre, pas les liens du menu de l'avatar */
+  .icones-espace > a {
     width: 48px;
     height: 44px;
     padding: 0;
@@ -914,13 +925,13 @@ textarea,
     background: transparent;
     border: none;
   }
-  .icones-espace svg {
+  .icones-espace > a svg {
     transition: transform 0.25s ease;
   }
-  .icones-espace a.active {
+  .icones-espace > a.active {
     color: var(--cyan);
   }
-  .icones-espace a.active svg {
+  .icones-espace > a.active svg {
     animation: rebond 0.5s ease;
   }
 }
