@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
-  IconeEquipe, IconeFormations, IconeParametres, IconeTableauDeBord,
+  IconeEquipe, IconeFormations, IconeParametres, IconePlus, IconeTableauDeBord,
 } from '../../composants/IconesEspace.jsx'
 import MenuProfil from '../../composants/MenuProfil.jsx'
 
@@ -30,6 +30,20 @@ function EspaceLayout() {
       .then(setUtilisateur)
       .catch(() => setUtilisateur(null))
   }, [version])
+
+  // Onglet « Mes formations » (la liste), pour un admin : la barre du haut affiche
+  // le nombre de candidatures à traiter et le bouton « Nouvelle formation ».
+  // Le nombre est rechargé à chaque arrivée sur la page.
+  const surMesFormationsAdmin =
+    utilisateur?.role === 'admin' && utilisateur?.email_verifie === 1 && pathname === '/espace/formations'
+  const [aTraiter, setATraiter] = useState(null)
+  useEffect(() => {
+    if (!surMesFormationsAdmin) return
+    fetch('/api/admin/formations')
+      .then((reponse) => (reponse.ok ? reponse.json() : []))
+      .then((formations) => setATraiter(formations.reduce((total, f) => total + f.candidatures_en_attente, 0)))
+      .catch(() => {})
+  }, [surMesFormationsAdmin])
 
   async function seDeconnecter() {
     await fetch('/api/auth/deconnexion', { method: 'POST' })
@@ -68,6 +82,22 @@ function EspaceLayout() {
       <div className="zone-espace">
         <header className="barre-espace">
           <h2 className="titre-barre">{titreDeLaPage(pathname)}</h2>
+          {surMesFormationsAdmin && (
+            <div className="actions-barre">
+              {/* Le compteur seul, sans texte (choix de Kevin) : le sens est donné
+                  au survol (title) et aux lecteurs d'écran (aria-label). */}
+              <span
+                className={`compteur-barre${aTraiter > 0 ? ' actif' : ''}`}
+                title={`${aTraiter ?? 0} candidature(s) à traiter`}
+                aria-label={`${aTraiter ?? 0} candidature(s) à traiter`}
+              >
+                {aTraiter ?? '…'}
+              </span>
+              <Link to="/espace/formations/nouvelle" className="bouton-creer" aria-label="Nouvelle formation">
+                <IconePlus /> <span className="libelle">Nouvelle formation</span>
+              </Link>
+            </div>
+          )}
           {/* Téléphone seulement (la colonne y est cachée) : l'avatar et son menu. */}
         </header>
 

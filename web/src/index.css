@@ -691,17 +691,26 @@ textarea,
   margin: 0;
   font-size: 22px;
 }
-/* Titre de page avec un bouton d'action à droite (ex. Mes formations). */
-.entete-page {
+/* Barre du haut de « Mes formations » (admins) : compteur + bouton, tout à droite. */
+.actions-barre {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-left: auto;
 }
-.entete-page h1 {
-  margin: 0;
+.compteur-barre {
+  min-width: 28px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eef2f9;
+  color: var(--bleu);
+  font-weight: 700;
+  text-align: center;
+}
+/* Des candidatures attendent : pastille orange, pour attirer l'oeil. */
+.compteur-barre.actif {
+  background: #fef3c7;
+  color: #92400e;
 }
 .bouton-creer {
   display: inline-flex;
@@ -725,6 +734,13 @@ textarea,
 @media (max-width: 640px) {
   .titre-barre {
     font-size: 18px;
+  }
+  /* Téléphone : le bouton garde seulement le « + » pour tenir sur une ligne. */
+  .bouton-creer .libelle {
+    display: none;
+  }
+  .bouton-creer {
+    padding: 9px;
   }
 }
 .zone-profil {
