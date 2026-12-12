@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { IconeDeconnexion, IconeProfil, IconeSitePublic } from './IconesEspace.jsx'
+import Avatar from './Avatar.jsx'
 
 // Ici, un super admin est affiché « Admin » (choix de Kevin) : la différence se voit
 // dans le menu (onglet Paramètres) et sur la page Membres.
@@ -44,12 +45,10 @@ function MenuProfil({ utilisateur, variante, seDeconnecter }) {
     setOuvert(false)
   }
 
-  const initiales = `${utilisateur.prenom[0] ?? ''}${utilisateur.nom[0] ?? ''}`.toUpperCase()
-
   return (
     <div className={`zone-profil ${variante}`} ref={zone}>
       <button
-        className={variante === 'colonne' ? 'bouton-profil-colonne' : 'avatar'}
+        className={variante === 'colonne' ? 'bouton-profil-colonne' : 'bouton-avatar'}
         onClick={() => setOuvert(!ouvert)}
         aria-haspopup="menu"
         aria-expanded={ouvert}
@@ -57,7 +56,7 @@ function MenuProfil({ utilisateur, variante, seDeconnecter }) {
       >
         {variante === 'colonne' ? (
           <>
-            <span className="avatar" aria-hidden="true">{initiales}</span>
+            <Avatar personne={utilisateur} />
             {/* Prénom et rôle sur une seule ligne : « Kevin · Admin » */}
             <span className="identite">
               <strong>{utilisateur.prenom}</strong>
@@ -70,7 +69,7 @@ function MenuProfil({ utilisateur, variante, seDeconnecter }) {
             </svg>
           </>
         ) : (
-          initiales
+          <Avatar personne={utilisateur} />
         )}
       </button>
 

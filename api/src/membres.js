@@ -10,7 +10,7 @@ membres.use('*', exigerRole('admin'))
 // On ne renvoie JAMAIS le mot_de_passe_hash : on choisit les colonnes une par une.
 membres.get('/', async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT u.id, u.nom, u.prenom, u.email, u.role, u.super_admin, u.cree_le,
+    `SELECT u.id, u.nom, u.prenom, u.email, u.role, u.super_admin, u.cree_le, u.photo_version,
        (SELECT COUNT(*) FROM inscriptions i WHERE i.apprenant_id = u.id) AS nb_inscriptions,
        (SELECT COUNT(*) FROM sessions s WHERE s.formateur_id = u.id) AS nb_sessions_animees
      FROM utilisateurs u

@@ -23,5 +23,13 @@
       "database_id": "a75c6c15-6165-42e9-ac85-30e630a8ea7c",
       "migrations_dir": "migrations"
     }
+  ],
+  // Stockage des fichiers (photos de profil, plus tard les attestations).
+  // Espace PRIVÉ : aucun fichier n'est accessible directement, tout passe par l'API.
+  "r2_buckets": [
+    {
+      "binding": "FICHIERS",
+      "bucket_name": "station-ia-fichiers"
+    }
   ]
 }

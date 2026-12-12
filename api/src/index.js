@@ -8,7 +8,7 @@ import { catalogueAdmin } from './formations.js'
 import { candidaturesPubliques } from './candidatures.js'
 import { candidaturesAdmin, inscriptionPublique } from './candidaturesAdmin.js'
 import { membres } from './membres.js'
-import { moi } from './moi.js'
+import { moi, photos } from './moi.js'
 
 // On crée l'application Hono : c'est elle qui reçoit les requêtes HTTP.
 const app = new Hono()
@@ -32,6 +32,7 @@ app.route('/api/inscription', inscriptionPublique)
 // À monter AVANT '/api/admin' ci-dessous, sinon catalogueAdmin répondrait à leur place.
 app.route('/api/admin/membres', membres)
 app.route('/api/moi', moi)
+app.route('/api/photos', photos)
 
 app.route('/api/admin', catalogueAdmin)
 
