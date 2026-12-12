@@ -5,7 +5,8 @@ import SeancesSession from './SeancesSession.jsx'
 import CarteFormation from '../../composants/CarteFormation.jsx'
 import { useCouverture } from '../../composants/useCouverture.jsx'
 
-const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false, certifiante: false }
+// Nouvelle formation : « certifiante » cochée d'office (dès janvier 2027, toutes les formations le sont).
+const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false, certifiante: true }
 const SESSION_VIDE = {
   date_debut: '', date_fin: '', places_max: '', formateur_id: '',
   candidatures_ouvertes: false, date_limite_candidature: '',
