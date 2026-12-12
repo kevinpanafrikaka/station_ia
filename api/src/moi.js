@@ -27,6 +27,38 @@ moi.get('/formations', async (c) => {
   return c.json(results)
 })
 
+// GET /api/moi/resume : les chiffres clés affichés sur la page Profil, selon le rôle.
+// Réponse : { membre_depuis, chiffres: [{ valeur, libelle }] }
+moi.get('/resume', async (c) => {
+  const utilisateur = c.get('utilisateur')
+  const db = c.env.DB
+  const compte = await db.prepare('SELECT cree_le FROM utilisateurs WHERE id = ?').bind(utilisateur.id).first()
+  // Petite fonction : exécute une requête qui renvoie un seul nombre « n ».
+  const nombre = async (sql, ...valeurs) => (await db.prepare(sql).bind(...valeurs).first()).n
+
+  let chiffres
+  if (utilisateur.role === 'admin') {
+    chiffres = [
+      { valeur: await nombre('SELECT COUNT(*) AS n FROM formations'), libelle: 'formations' },
+      { valeur: await nombre("SELECT COUNT(*) AS n FROM candidatures WHERE statut != 'en_attente'"),
+        libelle: 'candidatures traitées' },
+      { valeur: await nombre('SELECT COUNT(*) AS n FROM sessions WHERE formateur_id = ?', utilisateur.id),
+        libelle: 'sessions animées' },
+    ]
+  } else if (utilisateur.role === 'formateur') {
+    chiffres = [
+      { valeur: await nombre('SELECT COUNT(*) AS n FROM sessions WHERE formateur_id = ?', utilisateur.id),
+        libelle: 'sessions animées' },
+    ]
+  } else {
+    chiffres = [
+      { valeur: await nombre('SELECT COUNT(*) AS n FROM inscriptions WHERE apprenant_id = ?', utilisateur.id),
+        libelle: 'sessions suivies' },
+    ]
+  }
+  return c.json({ membre_depuis: compte.cree_le, chiffres })
+})
+
 // PATCH /api/moi  { prenom, nom, prenom_usage }
 // La personne connectée modifie son nom, son prénom et son prénom d'usage (facultatif).
 // L'email et le rôle ne se modifient pas ici.
