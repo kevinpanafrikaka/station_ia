@@ -240,6 +240,13 @@ catalogueAdmin.put('/sessions/:id', async (c) => {
   if (horsDates.n > 0) {
     return c.json({ erreur: `${horsDates.n} séance(s) tomberaient en dehors des nouvelles dates : déplacez-les ou supprimez-les d'abord` }, 409)
   }
+  // Et les jours d'accès libre doivent rester après la fin de la session.
+  const accesAvant = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM jours_acces_libre WHERE session_id = ? AND date <= ?')
+    .bind(id, nouvelleFin)
+    .first()
+  if (accesAvant.n > 0) {
+    return c.json({ erreur: `${accesAvant.n} jour(s) d'accès libre tomberaient avant la nouvelle fin : déplacez-les d'abord` }, 409)
+  }
 
   const resultat = await c.env.DB.prepare(
     `UPDATE sessions
@@ -270,10 +277,11 @@ catalogueAdmin.delete('/sessions/:id', async (c) => {
     return c.json({ erreur: 'Impossible : cette session a déjà des candidatures ou des inscrits' }, 409)
   }
 
-  // On supprime d'abord ses séances, puis la session, dans une seule transaction.
+  // On supprime la session avec ses séances et ses jours d'accès libre, dans une seule transaction.
   const [, resultat] = await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM seances WHERE session_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(id),
+    c.env.DB.prepare('DELETE FROM jours_acces_libre WHERE session_id = ?').bind(id),
   ])
   if (resultat.meta.changes === 0) return c.json({ erreur: 'Session introuvable' }, 404)
   return c.json({ ok: true })

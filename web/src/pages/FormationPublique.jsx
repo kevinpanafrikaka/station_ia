@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 // Transforme "2027-01-12" en "12 janvier 2027".
-// Une séance : « mardi 12 janv. · 9 h – 13 h »
+// Une séance (ou un jour d'accès libre) : « mardi 12 janv. · 9 h – 13 h »
 function formaterSeance(se) {
   const jour = new Date(se.date + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })
   const heure = (t) => (t.endsWith(':00') ? `${Number(t.slice(0, 2))} h` : `${Number(t.slice(0, 2))} h ${t.slice(3)}`)
@@ -221,6 +221,11 @@ function FormationPublique() {
                     ))}
                   </ul>
                 </details>
+              )}
+              {session.acces_libre.length > 0 && (
+                <p className="detail acces-libre">
+                  Accès libre ensuite, ouvert à tous : {session.acces_libre.map(formaterSeance).join(' ; ')}
+                </p>
               )}
             </div>
             {session.candidatures_ouvertes === 1 ? (

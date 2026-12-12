@@ -80,6 +80,21 @@ app.get('/api/formations', async (c) => {
   return c.json(results)
 })
 
+// GET /api/acces-libre : les prochains jours d'accès libre (ouverts à tous), pour la page d'accueil.
+// Seulement ceux qui suivent une formation publiée.
+app.get('/api/acces-libre', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT a.date, a.heure_debut, a.heure_fin
+     FROM jours_acces_libre a
+     JOIN sessions s ON s.id = a.session_id
+     JOIN formations f ON f.id = s.formation_id
+     WHERE f.publiee = 1 AND a.date >= date('now')
+     ORDER BY a.date, a.heure_debut
+     LIMIT 10`
+  ).all()
+  return c.json(results)
+})
+
 // GET /api/formations/:id : le détail d'une formation et ses sessions à venir.
 app.get('/api/formations/:id', async (c) => {
   // c.req.param('id') lit le ":id" de l'adresse, par exemple 3 dans /api/formations/3.
@@ -128,8 +143,18 @@ app.get('/api/formations/:id', async (c) => {
   )
     .bind(id)
     .all()
+  // Les jours d'accès libre qui suivent ces sessions (ouverts à tous).
+  const { results: accesLibre } = await c.env.DB.prepare(
+    `SELECT a.session_id, a.date, a.heure_debut, a.heure_fin
+     FROM jours_acces_libre a JOIN sessions s ON s.id = a.session_id
+     WHERE s.formation_id = ? AND a.date >= date('now')
+     ORDER BY a.date, a.heure_debut`
+  )
+    .bind(id)
+    .all()
   for (const session of sessions) {
     session.seances = seances.filter((se) => se.session_id === session.id)
+    session.acces_libre = accesLibre.filter((a) => a.session_id === session.id)
   }
 
   return c.json({ ...formation, sessions })

@@ -16,3 +16,16 @@ CREATE INDEX idx_seances_session ON seances(session_id, date, heure_debut);
 -- Formation certifiante (oui = 1, non = 0), choix de Kevin : un vrai champ plutôt qu'une mention
 -- dans le texte, pour afficher un badge et, plus tard, générer les certificats.
 ALTER TABLE formations ADD COLUMN certifiante INTEGER NOT NULL DEFAULT 0 CHECK (certifiante IN (0, 1));
+
+-- Jours d'accès libre : après chaque formation, des jours où la Station est ouverte à TOUS
+-- (pas seulement aux participants). Les admins choisissent les dates, qui changent à chaque fois.
+-- Rattachés à la session qui vient de finir ; ils sont seulement affichés sur le site (pas de présences).
+CREATE TABLE jours_acces_libre (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL REFERENCES sessions(id),
+  date TEXT NOT NULL,
+  heure_debut TEXT NOT NULL,
+  heure_fin TEXT NOT NULL,
+  CHECK (heure_fin > heure_debut)
+);
+CREATE INDEX idx_acces_libre_date ON jours_acces_libre(date);

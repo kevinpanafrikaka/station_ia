@@ -1,4 +1,5 @@
-// Les séances d'une session (réservé aux admins), montées sous /api/admin (voir index.js).
+// Les séances d'une session et ses jours d'accès libre (réservé aux admins),
+// montés sous /api/admin (voir index.js).
 // Une séance = une date + une heure de début + une heure de fin.
 import { Hono } from 'hono'
 import { exigerRole } from './auth.js'
@@ -154,4 +155,56 @@ seancesAdmin.delete('/seances/:id', async (c) => {
   if (!seance) return c.json({ erreur: 'Séance introuvable' }, 404)
   await c.env.DB.prepare('DELETE FROM seances WHERE id = ?').bind(id).run()
   return c.json(await listeSeances(c.env, seance.session_id))
+})
+
+// ---------------------------------------------------------------------------
+// Jours d'accès libre : après la session, ouverts à tous, seulement affichés sur le site.
+// ---------------------------------------------------------------------------
+
+async function listeAccesLibre(env, sessionId) {
+  const { results } = await env.DB.prepare(
+    `SELECT id, date, heure_debut, heure_fin FROM jours_acces_libre
+     WHERE session_id = ? ORDER BY date, heure_debut`
+  )
+    .bind(sessionId)
+    .all()
+  return results
+}
+
+// GET /api/admin/sessions/:id/acces-libre
+seancesAdmin.get('/sessions/:id/acces-libre', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+  if (!(await lireSession(c.env, id))) return c.json({ erreur: 'Session introuvable' }, 404)
+  return c.json(await listeAccesLibre(c.env, id))
+})
+
+// POST /api/admin/sessions/:id/acces-libre  { date, heure_debut, heure_fin }
+// Le jour doit tomber APRÈS la fin de la session (c'est la règle de la Station IA).
+seancesAdmin.post('/sessions/:id/acces-libre', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+  const session = await lireSession(c.env, id)
+  if (!session) return c.json({ erreur: 'Session introuvable' }, 404)
+
+  const { date, heure_debut, heure_fin } = await c.req.json()
+  if (!DATE.test(date ?? '') || Number.isNaN(Date.parse(date))) return c.json({ erreur: 'Date invalide' }, 400)
+  if (date <= session.date_fin) return c.json({ erreur: "Un jour d'accès libre doit être après la fin de la session" }, 400)
+  const erreur = erreurHoraires(heure_debut, heure_fin)
+  if (erreur) return c.json({ erreur }, 400)
+
+  await c.env.DB.prepare('INSERT INTO jours_acces_libre (session_id, date, heure_debut, heure_fin) VALUES (?, ?, ?, ?)')
+    .bind(id, date, heure_debut, heure_fin)
+    .run()
+  return c.json(await listeAccesLibre(c.env, id), 201)
+})
+
+// DELETE /api/admin/acces-libre/:id
+seancesAdmin.delete('/acces-libre/:id', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+  const jour = await c.env.DB.prepare('SELECT session_id FROM jours_acces_libre WHERE id = ?').bind(id).first()
+  if (!jour) return c.json({ erreur: 'Jour introuvable' }, 404)
+  await c.env.DB.prepare('DELETE FROM jours_acces_libre WHERE id = ?').bind(id).run()
+  return c.json(await listeAccesLibre(c.env, jour.session_id))
 })

@@ -15,6 +15,13 @@ function dateLongue(dateIso) {
   })
 }
 
+// Le jour qui suit une date : "2027-01-28" → "2027-01-29" (sert de date minimum du champ).
+function lendemain(dateIso) {
+  const jour = new Date(dateIso + 'T00:00:00Z')
+  jour.setUTCDate(jour.getUTCDate() + 1)
+  return jour.toISOString().slice(0, 10)
+}
+
 // Durée en heures entre "09:00" et "13:00" → 4 (peut donner 3.5).
 function heures(debut, fin) {
   const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
@@ -65,11 +72,33 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
   const [seanceEditee, setSeanceEditee] = useState(null) // { id, date, heure_debut, heure_fin } ou null
   const [nouvelle, setNouvelle] = useState({ date: '', heure_debut: '09:00', heure_fin: '13:00' })
 
+  // Jours d'accès libre après la session (ouverts à tous, seulement affichés sur le site).
+  const [accesLibre, setAccesLibre] = useState([])
+  const [jourLibre, setJourLibre] = useState({ date: '', heure_debut: '09:00', heure_fin: '17:00' })
+
   useEffect(() => {
     fetch(`/api/admin/sessions/${session.id}/seances`)
       .then((r) => r.json())
       .then(setSeances)
+    fetch(`/api/admin/sessions/${session.id}/acces-libre`)
+      .then((r) => r.json())
+      .then(setAccesLibre)
   }, [session.id])
+
+  async function ajouterJourLibre(e) {
+    e.preventDefault()
+    const { ok, json } = await envoyer(`/api/admin/sessions/${session.id}/acces-libre`, 'POST', jourLibre)
+    if (!ok) return setErreur(json.erreur ?? 'Ajout impossible')
+    setErreur(null)
+    setAccesLibre(json)
+    setJourLibre({ ...jourLibre, date: '' })
+  }
+
+  async function supprimerJourLibre(id) {
+    const { ok, json } = await envoyer(`/api/admin/acces-libre/${id}`, 'DELETE')
+    if (!ok) return setErreur(json.erreur ?? 'Suppression impossible')
+    setAccesLibre(json)
+  }
 
   // Toutes les actions de l'API renvoient la liste à jour : on la remplace simplement.
   function appliquer({ ok, json }) {
@@ -218,6 +247,33 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
         <input type="time" value={nouvelle.heure_fin} onChange={(e) => setNouvelle({ ...nouvelle, heure_fin: e.target.value })} required />
         <button type="submit" className="bouton-secondaire">+ Ajouter une séance</button>
       </form>
+
+      {/* 4. Les jours d'accès libre, après la fin de la session. */}
+      <div className="bloc-acces-libre">
+        <h3>Jours d'accès libre après la session</h3>
+        <p className="detail">Ouverts à tous, affichés sur le site public. Choisissez des dates après le {dateLongue(session.date_fin)}.</p>
+        {accesLibre.length > 0 && (
+          <ul className="liste-seances">
+            {accesLibre.map((a) => (
+              <li key={a.id}>
+                <span className="date-seance">{dateLongue(a.date)}</span>
+                <span className="detail">{heureCourte(a.heure_debut)} – {heureCourte(a.heure_fin)}</span>
+                <span className="actions">
+                  <button type="button" className="bouton-secondaire" onClick={() => supprimerJourLibre(a.id)}>Supprimer</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form className="ligne-creneau" onSubmit={ajouterJourLibre}>
+          <input type="date" value={jourLibre.date} min={lendemain(session.date_fin)}
+            onChange={(e) => setJourLibre({ ...jourLibre, date: e.target.value })} required />
+          <input type="time" value={jourLibre.heure_debut} onChange={(e) => setJourLibre({ ...jourLibre, heure_debut: e.target.value })} required />
+          <span>à</span>
+          <input type="time" value={jourLibre.heure_fin} onChange={(e) => setJourLibre({ ...jourLibre, heure_fin: e.target.value })} required />
+          <button type="submit" className="bouton-secondaire">+ Ajouter un jour d'accès libre</button>
+        </form>
+      </div>
     </section>
   )
 }
