@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
+import { EditeurCouverture } from '../../composants/CouvertureFormation.jsx'
 
 const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false }
 const SESSION_VIDE = {
@@ -141,6 +142,12 @@ function FicheFormation() {
       <h1>{creation ? 'Nouvelle formation' : formation.titre}</h1>
       {message && <p className={message.type}>{message.texte}</p>}
       {!creation && <LienPublic id={id} />}
+      {!creation && (
+        <EditeurCouverture
+          formation={{ ...formation, id: Number(id) }}
+          surChangement={(v) => setFormation({ ...formation, couverture_version: v })}
+        />
+      )}
 
       <form className="formulaire formulaire-large" onSubmit={enregistrerFormation}>
         <label>

@@ -698,19 +698,20 @@ textarea,
   gap: 12px;
   margin-left: auto;
 }
+/* Compteur de candidatures à traiter : affiché seulement s'il y en a, en orange. */
 .compteur-barre {
-  min-width: 28px;
-  padding: 4px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: #eef2f9;
-  color: var(--bleu);
-  font-weight: 700;
-  text-align: center;
-}
-/* Des candidatures attendent : pastille orange, pour attirer l'oeil. */
-.compteur-barre.actif {
   background: #fef3c7;
   color: #92400e;
+  font-weight: 700;
+  text-decoration: none;
+}
+.compteur-barre:hover {
+  background: #fde68a;
 }
 .bouton-creer {
   display: inline-flex;
@@ -1380,4 +1381,89 @@ button.lien {
   .lignes-profil {
     grid-template-columns: 100px 1fr;
   }
+}
+
+/* Mes formations (admin) : cartes portrait */
+.grille-formations {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+}
+.carte-formation {
+  position: relative; /* pour le lien qui couvre la carte */
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  overflow: hidden;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.carte-formation:hover {
+  box-shadow: 0 8px 24px rgba(15, 30, 61, 0.12);
+  transform: translateY(-2px);
+}
+.couverture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.couverture-vide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: var(--police-titres);
+  font-size: 3rem;
+  font-weight: 700;
+}
+.corps-carte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+.corps-carte h3 {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+}
+.corps-carte p {
+  margin: 0;
+}
+.lien-carte {
+  color: inherit;
+  text-decoration: none;
+}
+/* Le lien du titre s'étend sur toute la carte : un clic n'importe où ouvre la fiche. */
+.lien-carte::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* Le badge « à traiter » reste cliquable au-dessus du grand lien. */
+.lien-dessus {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  text-decoration: none;
+}
+/* Fiche formation : aperçu et boutons de l'image de couverture */
+.editeur-couverture {
+  max-width: 480px;
+  margin-bottom: 20px;
+}
+.editeur-couverture .couverture {
+  border-radius: 12px;
+}
+.actions-couverture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
 }

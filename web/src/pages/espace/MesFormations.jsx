@@ -35,7 +35,6 @@ function MesSessions() {
 
   return (
     <>
-      <h1>Mes formations</h1>
       {sessions.length === 0 ? (
         <p>Vous n'êtes inscrit(e) à aucune formation pour le moment.</p>
       ) : (

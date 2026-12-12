@@ -7,7 +7,6 @@ import { contact } from '../../contact.js'
 function Parametres() {
   return (
     <>
-      <h1>Paramètres</h1>
       <h2>Coordonnées affichées sur le site</h2>
       <div className="carte fiche-infos">
         <dl>

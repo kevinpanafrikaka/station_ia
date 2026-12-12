@@ -2,6 +2,7 @@
 // Toutes ces routes sont montées sous /api/admin (voir index.js).
 import { Hono } from 'hono'
 import { exigerRole } from './auth.js'
+import { lireImage, reponseImage } from './images.js'
 
 export const catalogueAdmin = new Hono()
 
@@ -81,8 +82,9 @@ function lireId(c, nom = 'id') {
 // avec le nombre de sessions à venir et de candidatures en attente.
 catalogueAdmin.get('/formations', async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT f.id, f.titre, f.duree_heures, f.publiee,
+    `SELECT f.id, f.titre, f.duree_heures, f.publiee, f.couverture_version,
        COUNT(s.id) AS sessions_a_venir,
+       MIN(s.date_debut) AS prochaine_session,
        (SELECT COUNT(*) FROM candidatures ca JOIN sessions s2 ON s2.id = ca.session_id
         WHERE s2.formation_id = f.id AND ca.statut = 'en_attente') AS candidatures_en_attente
      FROM formations f
@@ -113,7 +115,7 @@ catalogueAdmin.get('/formations/:id', async (c) => {
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
 
   const formation = await c.env.DB.prepare(
-    `SELECT id, titre, description, public_vise, prerequis, duree_heures, publiee
+    `SELECT id, titre, description, public_vise, prerequis, duree_heures, publiee, couverture_version
      FROM formations WHERE id = ?`
   )
     .bind(id)
@@ -153,6 +155,47 @@ catalogueAdmin.put('/formations/:id', async (c) => {
   // changes = nombre de lignes modifiées : 0 veut dire que la formation n'existe pas.
   if (resultat.meta.changes === 0) return c.json({ erreur: 'Formation introuvable' }, 404)
   return c.json({ ok: true })
+})
+
+// ---------------------------------------------------------------------------
+// Image de couverture d'une formation (rangée dans R2, comme les photos de profil)
+// ---------------------------------------------------------------------------
+
+// Le navigateur réduit l'image à 1200 x 750 px avant l'envoi (environ 100 à 200 Ko).
+const TAILLE_MAX_COUVERTURE = 2 * 1024 * 1024 // 2 Mo
+
+// PUT /api/admin/formations/:id/couverture : le corps de la requête EST l'image.
+catalogueAdmin.put('/formations/:id/couverture', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+  const existe = await c.env.DB.prepare('SELECT id FROM formations WHERE id = ?').bind(id).first()
+  if (!existe) return c.json({ erreur: 'Formation introuvable' }, 404)
+
+  const { octets, type, erreur, statut } = await lireImage(c, TAILLE_MAX_COUVERTURE)
+  if (erreur) return c.json({ erreur }, statut)
+
+  await c.env.FICHIERS.put(`couvertures/${id}`, octets, { httpMetadata: { contentType: type } })
+  const version = Date.now()
+  await c.env.DB.prepare('UPDATE formations SET couverture_version = ? WHERE id = ?').bind(version, id).run()
+  return c.json({ couverture_version: version })
+})
+
+// DELETE /api/admin/formations/:id/couverture : retire l'image (retour au bandeau de couleur).
+catalogueAdmin.delete('/formations/:id/couverture', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+  await c.env.FICHIERS.delete(`couvertures/${id}`)
+  await c.env.DB.prepare('UPDATE formations SET couverture_version = NULL WHERE id = ?').bind(id).run()
+  return c.json({ ok: true })
+})
+
+// GET /api/admin/formations/:id/couverture : affiche l'image (réservé aux admins pour l'instant).
+catalogueAdmin.get('/formations/:id/couverture', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Image introuvable' }, 404)
+  const objet = await c.env.FICHIERS.get(`couvertures/${id}`)
+  if (!objet) return c.json({ erreur: 'Image introuvable' }, 404)
+  return reponseImage(objet)
 })
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
-  IconeEquipe, IconeFormations, IconeParametres, IconePlus, IconeTableauDeBord,
+  IconeEquipe, IconeFormations, IconeParametres, IconeEnveloppe, IconePlus, IconeTableauDeBord,
 } from '../../composants/IconesEspace.jsx'
 import MenuProfil from '../../composants/MenuProfil.jsx'
 
@@ -84,15 +84,20 @@ function EspaceLayout() {
           <h2 className="titre-barre">{titreDeLaPage(pathname)}</h2>
           {surMesFormationsAdmin && (
             <div className="actions-barre">
-              {/* Le compteur seul, sans texte (choix de Kevin) : le sens est donné
-                  au survol (title) et aux lecteurs d'écran (aria-label). */}
-              <span
-                className={`compteur-barre${aTraiter > 0 ? ' actif' : ''}`}
-                title={`${aTraiter ?? 0} candidature(s) à traiter`}
-                aria-label={`${aTraiter ?? 0} candidature(s) à traiter`}
-              >
-                {aTraiter ?? '…'}
-              </span>
+              {/* Le compteur n'apparaît que s'il y a des candidatures à traiter.
+                  Sans texte (choix de Kevin) : une enveloppe et le chiffre. Le sens est donné
+                  au survol (title) et aux lecteurs d'écran (aria-label).
+                  Un clic affiche directement les formations concernées (filtre « À traiter »). */}
+              {aTraiter > 0 && (
+                <Link
+                  to="/espace/formations?filtre=a_traiter"
+                  className="compteur-barre"
+                  title={`${aTraiter} candidature(s) à traiter`}
+                  aria-label={`${aTraiter} candidature(s) à traiter`}
+                >
+                  <IconeEnveloppe /> {aTraiter}
+                </Link>
+              )}
               <Link to="/espace/formations/nouvelle" className="bouton-creer" aria-label="Nouvelle formation">
                 <IconePlus /> <span className="libelle">Nouvelle formation</span>
               </Link>
