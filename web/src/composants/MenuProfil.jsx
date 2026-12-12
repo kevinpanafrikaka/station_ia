@@ -12,7 +12,7 @@ function libelleRole(utilisateur) {
 // Le bouton du profil et son menu (Profil, Voir le site, Se déconnecter).
 // Il existe en deux versions :
 // - « colonne » (ordinateur) : en bas du menu bleu, avec initiales + prénom + rôle ; le menu s'ouvre vers le HAUT ;
-// - « barre » (téléphone) : l'avatar seul dans la barre du haut ; le menu s'ouvre vers le bas.
+// - « mobile » (téléphone) : l'avatar seul, dernier élément de la barre du bas ; le menu s'ouvre vers le haut.
 // Le CSS affiche l'une ou l'autre selon la largeur de l'écran.
 function MenuProfil({ utilisateur, variante, seDeconnecter }) {
   const [ouvert, setOuvert] = useState(false)
