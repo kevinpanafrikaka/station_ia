@@ -1261,7 +1261,9 @@ button.lien {
   min-width: 200px;
 }
 .identite-profil {
-  padding-bottom: 6px;
+  /* Le nom se place juste sous la bannière (l'avatar la chevauche de 56 px) */
+  align-self: flex-start;
+  padding-top: 66px;
   min-width: 0;
 }
 .identite-profil h1 {
@@ -1359,6 +1361,10 @@ button.lien {
     width: 104px;
     height: 104px;
     font-size: 34px;
+  }
+  .identite-profil {
+    align-self: auto;
+    padding-top: 0;
   }
   .identite-profil h1 {
     font-size: 24px;
