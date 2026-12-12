@@ -161,7 +161,7 @@ catalogueAdmin.put('/formations/:id', async (c) => {
 // Image de couverture d'une formation (rangée dans R2, comme les photos de profil)
 // ---------------------------------------------------------------------------
 
-// Le navigateur réduit l'image à 1200 x 750 px avant l'envoi (environ 100 à 200 Ko).
+// Le navigateur réduit l'image à 1080 x 1350 px (format 4/5) avant l'envoi (environ 150 à 300 Ko).
 const TAILLE_MAX_COUVERTURE = 2 * 1024 * 1024 // 2 Mo
 
 // PUT /api/admin/formations/:id/couverture : le corps de la requête EST l'image.

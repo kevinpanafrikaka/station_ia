@@ -1440,7 +1440,7 @@ button.lien {
 .couverture {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
 }
 .couverture-vide {
@@ -1578,9 +1578,6 @@ fieldset.panneau legend {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.colonne-apercu .carte-formation {
-  max-width: 280px;
-}
 .colonne-apercu .carte-formation:hover {
   transform: none;
   box-shadow: none;
@@ -1612,7 +1609,7 @@ fieldset.panneau legend {
   cursor: pointer;
 }
 .zone-image.vide {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 5;
   border: 2px dashed #d1d5db;
   color: #6b7280;
   font-size: 14px;
@@ -1629,6 +1626,13 @@ fieldset.panneau legend {
 }
 .editeur-couverture .detail {
   margin: 6px 0 0;
+}
+/* En 4:5, l'image est haute : on limite sa largeur dans le formulaire. */
+.editeur-couverture .zone-image {
+  max-width: 220px;
+}
+.colonne-apercu .carte-formation {
+  max-width: 220px;
 }
 @media (max-width: 900px) {
   .grille-fiche {

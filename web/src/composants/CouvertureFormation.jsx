@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 
-// Taille de l'image enregistrée : format 16/10, assez grand pour un écran d'ordinateur.
-const LARGEUR = 1200
-const HAUTEUR = 750
+// Taille de l'image enregistrée : format 4/5 (portrait, celui des posts Instagram), choix de Kevin :
+// les affiches de formation déjà faites pour les réseaux sociaux passent sans être coupées.
+const LARGEUR = 1080
+const HAUTEUR = 1350
 
 // Couleurs des bandeaux quand une formation n'a pas d'image.
 // La couleur dépend de l'id : une formation garde toujours la même.
@@ -31,11 +32,11 @@ export function Couverture({ formation, src = null }) {
   )
 }
 
-// Recadre l'image choisie au format 16/10 (au centre) et la réduit à 1200 x 750 px,
+// Recadre l'image choisie au format 4/5 (au centre) et la réduit à 1080 x 1350 px,
 // dans le navigateur, avant l'envoi. Même principe que la photo de profil.
 async function preparerImage(fichier) {
   const image = await createImageBitmap(fichier)
-  // On garde la plus grande zone au format 16/10 qui tient dans l'image d'origine.
+  // On garde la plus grande zone au format 4/5 qui tient dans l'image d'origine.
   const ratio = LARGEUR / HAUTEUR
   let largeurSource = image.width
   let hauteurSource = largeurSource / ratio
@@ -120,7 +121,7 @@ export function EditeurCouverture({ formation, apercu, surFichier, surChangement
         </button>
         {aUneImage && <button type="button" className="bouton-secondaire" onClick={retirer}>Retirer</button>}
       </div>
-      <p className="detail">Format paysage conseillé. L'image est recadrée au centre.</p>
+      <p className="detail">Format portrait 4:5 conseillé (comme un post Instagram). L'image est recadrée au centre.</p>
       {erreur && <p className="erreur">{erreur}</p>}
       <input ref={champ} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choisir} />
     </div>
