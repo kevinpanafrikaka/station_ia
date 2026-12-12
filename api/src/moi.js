@@ -56,6 +56,11 @@ moi.get('/resume', async (c) => {
         libelle: 'sessions suivies' },
     ]
   }
+  // En français, 0 et 1 se mettent au singulier : « 1 session suivie ».
+  // Tous nos libellés forment leur pluriel avec un « s » à la fin de chaque mot.
+  for (const ch of chiffres) {
+    if (ch.valeur <= 1) ch.libelle = ch.libelle.replace(/s\b/g, '')
+  }
   return c.json({ membre_depuis: compte.cree_le, chiffres })
 })
 
