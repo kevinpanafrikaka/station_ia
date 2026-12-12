@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
-  IconeDeconnexion, IconeEquipe, IconeFormations, IconeParametres, IconeProfil,
-  IconePlus, IconeSitePublic, IconeTableauDeBord,
+  IconeEquipe, IconeFormations, IconeParametres, IconePlus, IconeTableauDeBord,
 } from '../../composants/IconesEspace.jsx'
+import MenuProfil from '../../composants/MenuProfil.jsx'
 
 // Titre affiché dans la barre du haut, selon l'adresse.
 function titreDeLaPage(pathname) {
@@ -16,42 +16,14 @@ function titreDeLaPage(pathname) {
 
 // Mise en page de l'espace connecté (remplace la navbar et le pied de page publics) :
 // - à gauche, le menu bleu nuit sur toute la hauteur de l'écran ;
-// - à droite, une barre du haut (titre + personne connectée) puis le contenu (<Outlet />).
+// - à droite, une barre du haut (titre + actions rapides) puis le contenu (<Outlet />).
 // C'est ici, et seulement ici, qu'on vérifie qui est connecté.
 function EspaceLayout() {
   const [utilisateur, setUtilisateur] = useState(undefined) // undefined = on ne sait pas encore
   const [version, setVersion] = useState(0) // version + 1 = recharger l'utilisateur
-  const [menuProfil, setMenuProfil] = useState(false) // menu déroulant de l'avatar ouvert ?
-  const zoneProfil = useRef(null) // l'élément qui contient l'avatar et son menu
   const { pathname } = useLocation()
   const naviguer = useNavigate()
   const [aTraiter, setATraiter] = useState(null) // nombre de candidatures en attente (admins)
-
-  // Quand le menu est ouvert : un clic en dehors, ou la touche Échap, le referme.
-  // On n'écoute ces événements QUE pendant que le menu est ouvert,
-  // et la fonction renvoyée (« nettoyage ») retire les écouteurs à la fermeture.
-  useEffect(() => {
-    if (!menuProfil) return
-    function clicDehors(evenement) {
-      if (zoneProfil.current && !zoneProfil.current.contains(evenement.target)) setMenuProfil(false)
-    }
-    function touche(evenement) {
-      if (evenement.key === 'Escape') setMenuProfil(false)
-    }
-    document.addEventListener('mousedown', clicDehors)
-    document.addEventListener('keydown', touche)
-    return () => {
-      document.removeEventListener('mousedown', clicDehors)
-      document.removeEventListener('keydown', touche)
-    }
-  }, [menuProfil])
-
-  // Quand on change de page (par exemple après un clic sur « Profil »), le menu se referme.
-  const [pageMenu, setPageMenu] = useState(pathname)
-  if (pageMenu !== pathname) {
-    setPageMenu(pathname)
-    setMenuProfil(false)
-  }
 
   useEffect(() => {
     fetch('/api/auth/moi')
@@ -83,7 +55,6 @@ function EspaceLayout() {
 
   const admin = utilisateur.role === 'admin'
   const superAdmin = admin && utilisateur.super_admin === 1
-  const initiales = `${utilisateur.prenom[0] ?? ''}${utilisateur.nom[0] ?? ''}`.toUpperCase()
 
   return (
     <div className="espace">
@@ -101,16 +72,15 @@ function EspaceLayout() {
           {superAdmin && <NavLink to="/espace/parametres"><IconeParametres /> Paramètres</NavLink>}
         </nav>
 
-        {/* margin-top: auto (voir index.css) pousse ce bouton tout en bas de la colonne. */}
-        <button className="deconnexion-colonne" onClick={seDeconnecter}>
-          <IconeDeconnexion /> Se déconnecter
-        </button>
+        {/* Tout en bas de la colonne : la personne connectée (prénom + rôle).
+            Un clic ouvre le menu Profil / Voir le site / Se déconnecter. */}
+        <MenuProfil utilisateur={utilisateur} variante="colonne" seDeconnecter={seDeconnecter} />
       </aside>
 
       <div className="zone-espace">
         <header className="barre-espace">
           <h2 className="titre-barre">{titreDeLaPage(pathname)}</h2>
-          {/* Actions rapides des admins, juste avant l'avatar. */}
+          {/* Actions rapides des admins. */}
           {admin && (
             <div className="actions-barre">
               <Link to="/espace/formations" className="a-traiter-barre" title="Candidatures en attente">
@@ -122,28 +92,8 @@ function EspaceLayout() {
               </Link>
             </div>
           )}
-          {/* L'avatar est un bouton : il ouvre le menu déroulant du profil. */}
-          <div className="zone-profil" ref={zoneProfil}>
-            <button
-              className="avatar"
-              onClick={() => setMenuProfil(!menuProfil)}
-              aria-haspopup="menu"
-              aria-expanded={menuProfil}
-              aria-label={`Menu de ${utilisateur.prenom} ${utilisateur.nom}`}
-            >
-              {initiales}
-            </button>
-
-            {menuProfil && (
-              <div className="menu-profil" role="menu">
-                <Link to="/espace/profil" role="menuitem"><IconeProfil /> Profil</Link>
-                <Link to="/" role="menuitem"><IconeSitePublic /> Voir le site</Link>
-                <button className="deconnexion" onClick={seDeconnecter} role="menuitem">
-                  <IconeDeconnexion /> Se déconnecter
-                </button>
-              </div>
-            )}
-          </div>
+          {/* Téléphone seulement (la colonne y est cachée) : l'avatar et son menu. */}
+          <MenuProfil utilisateur={utilisateur} variante="barre" seDeconnecter={seDeconnecter} />
         </header>
 
         <main className="contenu-espace">
@@ -153,7 +103,7 @@ function EspaceLayout() {
         </main>
 
         {/* Téléphone seulement (voir index.css) : barre fixée en BAS de l'écran, avec les pages en icônes.
-            « Voir le site » et « Se déconnecter » sont dans le menu de l'avatar.
+            « Profil », « Voir le site » et « Se déconnecter » sont dans le menu de l'avatar, en haut.
             title = bulle d'aide, aria-label = nom lu par les lecteurs d'écran. */}
         <nav className="icones-espace">
           <NavLink to="/espace" end title="Tableau de bord" aria-label="Tableau de bord"><IconeTableauDeBord /></NavLink>

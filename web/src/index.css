@@ -616,23 +616,72 @@ textarea,
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
 }
-.deconnexion-colonne {
-  margin-top: auto; /* pousse le bouton tout en bas de la colonne */
+/* Bas de la colonne : la personne connectée. margin-top: auto la pousse tout en bas. */
+.zone-profil.colonne {
+  margin-top: auto;
+  margin-left: 0; /* annule le margin-left: auto de .zone-profil (pensé pour la barre du haut) */
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.bouton-profil-colonne {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  background: transparent;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0;
-  color: #fecaca;
+  border-radius: 10px;
+  background: transparent;
+  color: white;
   font: inherit;
-  font-size: 15px;
+  text-align: left;
   cursor: pointer;
 }
-.deconnexion-colonne:hover svg {
-  transform: translateX(3px);
+.bouton-profil-colonne:hover,
+.bouton-profil-colonne[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.08);
+}
+.bouton-profil-colonne .avatar {
+  flex-shrink: 0;
+  background: var(--bleu);
+}
+.bouton-profil-colonne .identite {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.bouton-profil-colonne .identite strong {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bouton-profil-colonne .identite span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.65);
+}
+.bouton-profil-colonne .chevron {
+  margin-left: auto;
+  flex-shrink: 0;
+  opacity: 0.7;
+  transform: rotate(180deg); /* flèche vers le bas, fermé */
+  transition: transform 0.15s;
+}
+.bouton-profil-colonne[aria-expanded='true'] .chevron {
+  transform: none; /* flèche vers le haut : le menu est ouvert au-dessus */
+}
+/* Dans la colonne, le menu s'ouvre AU-DESSUS du bouton, sur toute la largeur. */
+.zone-profil.colonne .menu-profil {
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  min-width: 0;
+}
+/* Ordinateur : pas d'avatar dans la barre du haut (il est en bas de la colonne). */
+.zone-profil.barre {
+  display: none;
 }
 .zone-espace {
   min-width: 0; /* évite qu'un large tableau élargisse la colonne */
@@ -842,6 +891,10 @@ textarea,
   }
   .menu-espace {
     display: none;
+  }
+  /* Téléphone : la colonne est cachée, l'avatar revient dans la barre du haut. */
+  .zone-profil.barre {
+    display: block;
   }
   .contenu-espace {
     padding-bottom: 96px; /* pour que la barre du bas ne cache pas la fin de la page */
