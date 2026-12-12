@@ -1585,10 +1585,20 @@ fieldset.panneau legend {
 .pied-fiche {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  border-top: 1px solid #e5e7eb;
-  padding-top: 16px;
+  /* Collée en bas de l'écran tant que le formulaire n'est pas fini de défiler. */
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px); /* floute légèrement ce qui passe dessous */
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 -4px 16px rgba(15, 30, 61, 0.06);
 }
 .pied-fiche .bouton-secondaire {
   display: inline-flex;
@@ -1599,6 +1609,7 @@ fieldset.panneau legend {
 }
 /* Zone de l'image : tout le cadre est cliquable */
 .zone-image {
+  position: relative; /* pour poser le bandeau « Changer l'image » dessus */
   display: block;
   width: 100%;
   padding: 0;
@@ -1608,38 +1619,202 @@ fieldset.panneau legend {
   overflow: hidden;
   cursor: pointer;
 }
-.zone-image.vide {
-  aspect-ratio: 4 / 5;
-  border: 2px dashed #d1d5db;
-  color: #6b7280;
-  font-size: 14px;
-}
-.zone-image.vide:hover {
-  border-color: var(--bleu);
-  color: var(--bleu);
-}
 .actions-couverture {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
-}
-.editeur-couverture .detail {
-  margin: 6px 0 0;
-}
-/* En 4:5, l'image est haute : on limite sa largeur dans le formulaire. */
-.editeur-couverture .zone-image {
-  max-width: 220px;
 }
 .colonne-apercu .carte-formation {
-  max-width: 220px;
+  max-width: 200px;
+  margin: 0 auto; /* carte centrée dans son panneau */
+}
+/* La colonne de droite suit le défilement (sur ordinateur seulement). */
+.colonne-apercu {
+  position: sticky;
+  top: 72px; /* sous la barre du haut, elle aussi collée en haut */
+}
+/* Numéro rond devant le titre de chaque bloc */
+.panneau .numero {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--bleu);
+  color: white;
+  font-size: 12px;
+}
+.facultatif {
+  color: #9ca3af;
+  font-size: 12px;
+}
+/* Le titre se tape dans un champ plus grand, dans la police des titres */
+.panneau input.champ-titre {
+  font-family: var(--police-titres);
+  font-size: 1.25rem;
+  padding: 10px 12px;
+}
+.compteur {
+  align-self: flex-end;
+  color: #9ca3af;
+  font-size: 12px;
+}
+/* Champ avec son unité écrite à droite, à l'intérieur du cadre */
+.champ-unite {
+  position: relative;
+  display: block;
+}
+.champ-unite input {
+  padding-right: 64px;
+}
+.champ-unite span {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6b7280;
+  font-size: 14px;
+  pointer-events: none; /* un clic sur « heures » arrive dans le champ */
+}
+/* Bandeau posé en bas de l'image de la carte d'aperçu */
+.voile-image {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px;
+  background: linear-gradient(transparent, rgba(15, 30, 61, 0.85));
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.zone-image:hover .voile-image,
+.zone-image:focus-visible .voile-image,
+.voile-image.toujours {
+  opacity: 1;
+}
+/* Écrans tactiles : pas de survol, le bandeau reste donc visible. */
+@media (hover: none) {
+  .voile-image {
+    opacity: 1;
+  }
+}
+/* Interrupteur Publiée / Masquée : la vraie case est invisible, on dessine une glissière. */
+/* L'interrupteur est à gauche de la barre d'actions, les boutons à droite. */
+.interrupteur {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto; /* pousse les boutons vers la droite */
+  cursor: pointer;
+  font-size: 14px;
+}
+.interrupteur > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.interrupteur .detail {
+  margin: 0;
+  font-size: 12px;
+}
+.interrupteur input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.glissiere {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #d1d5db;
+  transition: background 0.2s;
+}
+.glissiere::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.interrupteur input:checked + .glissiere {
+  background: #16a34a;
+}
+.interrupteur input:checked + .glissiere::after {
+  transform: translateX(20px);
+}
+.interrupteur input:focus-visible + .glissiere {
+  outline: 2px solid var(--bleu);
+  outline-offset: 2px;
+}
+/* Étapes de la création : 1 Informations, 2 Sessions */
+.etapes-creation {
+  display: flex;
+  gap: 24px;
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  color: #9ca3af;
+  font-size: 14px;
+}
+.etapes-creation li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.etapes-creation li span {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  font-size: 12px;
+  font-weight: 700;
+}
+.etapes-creation li.active {
+  color: var(--bleu);
+  font-weight: 600;
+}
+.etapes-creation li.active span {
+  background: var(--bleu);
+  border-color: var(--bleu);
+  color: white;
 }
 @media (max-width: 900px) {
   .grille-fiche {
     grid-template-columns: 1fr;
   }
+  /* Une seule colonne : l'aperçu ne doit plus rester collé en haut. */
+  .colonne-apercu {
+    position: static;
+  }
   .colonne-apercu .carte-formation {
-    max-width: 240px;
+    max-width: 200px;
+  }
+}
+@media (max-width: 640px) {
+  /* Au-dessus de la barre d'icônes fixée en bas de l'écran (environ 56 px de haut). */
+  .pied-fiche {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  /* Téléphone : l'interrupteur sur sa propre ligne, les deux boutons dessous. */
+  .pied-fiche .interrupteur {
+    flex-basis: 100%;
+  }
+  .pied-fiche button[type='submit'] {
+    flex: 1;
   }
 }
 @media (max-width: 480px) {
