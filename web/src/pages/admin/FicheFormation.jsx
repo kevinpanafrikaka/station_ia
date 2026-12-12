@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
+import SeancesSession from './SeancesSession.jsx'
 import CarteFormation from '../../composants/CarteFormation.jsx'
-import { EditeurCouverture } from '../../composants/CouvertureFormation.jsx'
+import { useCouverture } from '../../composants/useCouverture.jsx'
 
-const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false }
+// Nouvelle formation : « certifiante » cochée d'office (dès janvier 2027, toutes les formations le sont).
+const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false, certifiante: true }
 const SESSION_VIDE = {
   date_debut: '', date_fin: '', places_max: '', formateur_id: '',
   candidatures_ouvertes: false, date_limite_candidature: '',
@@ -67,6 +69,8 @@ function ContenuFiche({ id }) {
   // Formulaire de session : sessionEditee = null (ajout) ou l'id de la session modifiée.
   const [session, setSession] = useState(SESSION_VIDE)
   const [sessionEditee, setSessionEditee] = useState(null)
+  // La session dont on affiche les séances (son id), ou null.
+  const [sessionOuverte, setSessionOuverte] = useState(null)
 
   // Passe à version + 1 pour recharger la formation et ses sessions.
   const [version, setVersion] = useState(0)
@@ -82,7 +86,7 @@ function ContenuFiche({ id }) {
         }
         const { sessions: liste, ...reste } = json
         // Les champs vides arrivent à null ; un <input> attend du texte, d'où le "?? ''".
-        setFormation({ ...reste, public_vise: reste.public_vise ?? '', prerequis: reste.prerequis ?? '', publiee: reste.publiee === 1 })
+        setFormation({ ...reste, public_vise: reste.public_vise ?? '', prerequis: reste.prerequis ?? '', publiee: reste.publiee === 1, certifiante: reste.certifiante === 1 })
         setSessions(liste)
       })
   }, [id, creation, version])
@@ -154,7 +158,9 @@ function ContenuFiche({ id }) {
       setMessage({ type: 'erreur', texte: json.erreur ?? 'Enregistrement impossible' })
       return
     }
-    setMessage({ type: 'info', texte: sessionEditee ? 'Session modifiée.' : 'Session ajoutée.' })
+    setMessage({ type: 'info', texte: sessionEditee ? 'Session modifiée.' : 'Session ajoutée. Planifiez maintenant ses séances.' })
+    // Une nouvelle session : on ouvre directement ses séances, c'est l'étape suivante.
+    if (!sessionEditee) setSessionOuverte(json.id)
     annulerSession()
     setVersion(version + 1)
   }
@@ -165,6 +171,16 @@ function ContenuFiche({ id }) {
     if (!ok) setMessage({ type: 'erreur', texte: json.erreur ?? 'Suppression impossible' })
     else setVersion(version + 1)
   }
+
+  // L'image de couverture (choix, envoi, retrait). Un hook doit être appelé à chaque affichage,
+  // avant tout « return » anticipé : d'où sa place ici, et le « ?? FORMATION_VIDE » tant que rien n'est chargé.
+  const formationAvecId = creation ? (formation ?? FORMATION_VIDE) : { ...(formation ?? FORMATION_VIDE), id: Number(id) }
+  const couverture = useCouverture({
+    formation: formationAvecId,
+    apercu: imageEnAttente?.url,
+    surFichier: choisirImageEnAttente,
+    surChangement: (v) => setFormation({ ...formation, couverture_version: v }),
+  })
 
   if (!formation) return message ? <p className="erreur">{message.texte}</p> : <p>Chargement…</p>
 
@@ -179,6 +195,14 @@ function ContenuFiche({ id }) {
           ? <span className="badge ouvert">Publiée</span>
           : <span className="badge">Masquée</span>)}
       </div>
+
+      {/* En création : on montre les deux étapes, la seconde (Sessions) vient après « Créer ». */}
+      {creation && (
+        <ol className="etapes-creation">
+          <li className="active"><span>1</span> Informations</li>
+          <li><span>2</span> Sessions</li>
+        </ol>
+      )}
 
       {!creation && (
         <nav className="onglets-fiche">
@@ -204,65 +228,99 @@ function ContenuFiche({ id }) {
         <form className="grille-fiche" onSubmit={enregistrerFormation}>
           <div className="colonne-champs">
             <fieldset className="panneau">
-              <legend>Présentation</legend>
+              <legend><span className="numero">1</span> Présentation</legend>
               <label>
                 Titre
-                <input name="titre" value={formation.titre} onChange={changerFormation} required />
+                <input
+                  name="titre"
+                  className="champ-titre"
+                  placeholder="Ex. : Initiation à l'IA générative"
+                  value={formation.titre}
+                  onChange={changerFormation}
+                  required
+                />
               </label>
               <label>
                 Description
-                <textarea name="description" rows="5" value={formation.description} onChange={changerFormation} required />
+                <textarea
+                  name="description"
+                  rows="6"
+                  placeholder="Ce que les participants vont apprendre, et comment."
+                  value={formation.description}
+                  onChange={changerFormation}
+                  required
+                />
+                <span className="compteur">{formation.description.length} caractères</span>
               </label>
             </fieldset>
 
             <fieldset className="panneau">
-              <legend>Public et organisation</legend>
+              <legend><span className="numero">2</span> Public et organisation</legend>
               <div className="deux-champs">
                 <label>
-                  Public visé (facultatif)
-                  <input name="public_vise" value={formation.public_vise} onChange={changerFormation} />
+                  <span>Public visé <span className="facultatif">(facultatif)</span></span>
+                  <input name="public_vise" placeholder="Ex. : étudiants, entrepreneurs" value={formation.public_vise} onChange={changerFormation} />
                 </label>
                 <label>
-                  Durée totale (heures)
-                  <input name="duree_heures" type="number" min="1" value={formation.duree_heures} onChange={changerFormation} required />
+                  Durée totale
+                  {/* L'unité est écrite dans le champ, à droite : plus besoin de « (heures) » dans le libellé. */}
+                  <span className="champ-unite">
+                    <input name="duree_heures" type="number" min="1" value={formation.duree_heures} onChange={changerFormation} required />
+                    <span>heures</span>
+                  </span>
                 </label>
               </div>
               <label>
-                Prérequis (facultatif)
-                <input name="prerequis" value={formation.prerequis} onChange={changerFormation} />
+                <span>Prérequis <span className="facultatif">(facultatif)</span></span>
+                <input name="prerequis" placeholder="Ex. : savoir utiliser un smartphone" value={formation.prerequis} onChange={changerFormation} />
               </label>
-            </fieldset>
-
-            <fieldset className="panneau">
-              <legend>Visibilité</legend>
               <label className="case">
-                <input name="publiee" type="checkbox" checked={formation.publiee} onChange={changerFormation} />
-                Publiée : visible dans le catalogue public
+                <input name="certifiante" type="checkbox" checked={formation.certifiante} onChange={changerFormation} />
+                <span>Formation certifiante <span className="facultatif">(un certificat sera délivré aux participants)</span></span>
               </label>
             </fieldset>
           </div>
 
-          <div className="colonne-apercu">
+          {/* Colonne de droite, qui reste visible quand on fait défiler (position: sticky). */}
+          <aside className="colonne-apercu">
             <section className="panneau">
-              <h3>Image de couverture</h3>
-              <EditeurCouverture
-                formation={creation ? formation : { ...formation, id: Number(id) }}
-                apercu={imageEnAttente?.url}
-                surFichier={choisirImageEnAttente}
-                surChangement={(v) => setFormation({ ...formation, couverture_version: v })}
-              />
-            </section>
-            <section className="panneau">
-              <h3>Aperçu de la carte</h3>
+              <h3>Aperçu dans la liste</h3>
+              {/* La carte sert aussi à choisir l'image : on clique directement dessus. */}
               <CarteFormation
-                formation={creation ? formation : { ...formation, id: Number(id) }}
+                formation={formationAvecId}
                 apercu
                 srcImage={imageEnAttente?.url}
+                surClicImage={couverture.ouvrir}
+                aUneImage={couverture.aUneImage}
               />
+              <div className="actions-couverture">
+                <button type="button" className="bouton-secondaire" onClick={couverture.ouvrir} disabled={couverture.envoi}>
+                  {couverture.envoi ? 'Envoi…' : couverture.aUneImage ? "Changer l'image" : 'Choisir une image'}
+                </button>
+                {couverture.aUneImage && (
+                  <button type="button" className="bouton-secondaire" onClick={couverture.retirer}>Retirer</button>
+                )}
+              </div>
+              <p className="detail">Image en portrait 4:5 conseillée (comme un post Instagram), recadrée au centre.</p>
+              {couverture.erreur && <p className="erreur">{couverture.erreur}</p>}
+              {couverture.champFichier}
             </section>
-          </div>
 
+          </aside>
+
+          {/* Barre d'actions collée en bas de l'écran : les boutons restent toujours à portée. */}
           <div className="pied-fiche">
+            {/* Publication : une case à cocher habillée en interrupteur (role="switch" le dit aux lecteurs d'écran). */}
+            <label className="interrupteur">
+              <input name="publiee" type="checkbox" role="switch" checked={formation.publiee} onChange={changerFormation} />
+              <span className="glissiere" aria-hidden="true" />
+              <span>
+                <strong>{formation.publiee ? 'Publiée' : 'Masquée'}</strong>
+                <span className="detail">
+                  {formation.publiee ? 'Visible dans le catalogue public' : 'Visible seulement par les admins'}
+                </span>
+              </span>
+            </label>
             <Link to="/espace/formations" className="bouton-secondaire">Annuler</Link>
             <button type="submit">{creation ? 'Créer la formation' : 'Enregistrer'}</button>
           </div>
@@ -279,13 +337,18 @@ function ContenuFiche({ id }) {
             <table className="tableau">
               <thead>
                 <tr>
-                  <th>Dates</th><th>Places</th><th>Formateur</th><th>Candidatures</th><th>Date limite</th><th></th>
+                  <th>Dates</th><th>Séances</th><th>Places</th><th>Formateur</th><th>Candidatures</th><th>Date limite</th><th></th>
                 </tr>
               </thead>
               <tbody>
                 {sessions.map((s) => (
                   <tr key={s.id}>
                     <td>{formaterDate(s.date_debut)} → {formaterDate(s.date_fin)}</td>
+                    <td>
+                      <button type="button" className="bouton-secondaire" onClick={() => setSessionOuverte(s.id)}>
+                        {s.nb_seances > 0 ? `${s.nb_seances} séance${s.nb_seances > 1 ? 's' : ''}` : 'Planifier'}
+                      </button>
+                    </td>
                     <td>{s.places_max}</td>
                     <td>{s.formateur ?? '—'}</td>
                     <td>
@@ -306,6 +369,18 @@ function ContenuFiche({ id }) {
               </tbody>
             </table>
           )}
+
+          {/* Les séances de la session choisie (bouton de la colonne Séances). */}
+          {sessions.filter((s) => s.id === sessionOuverte).map((s) => (
+            <SeancesSession
+              key={s.id}
+              session={s}
+              dureeFormation={formation.duree_heures}
+              // Met à jour le nombre affiché dans le tableau, sans tout recharger.
+              surChangement={(n) => setSessions(sessions.map((x) => (x.id === s.id ? { ...x, nb_seances: n } : x)))}
+              surFermer={() => setSessionOuverte(null)}
+            />
+          ))}
 
           <h2>{sessionEditee ? 'Modifier la session' : 'Ajouter une session'}</h2>
           <form className="formulaire formulaire-large panneau" onSubmit={enregistrerSession}>

@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 // Transforme "2027-01-12" en "12 janvier 2027".
+// Une séance : « mardi 12 janv. · 9 h – 13 h »
+function formaterSeance(se) {
+  const jour = new Date(se.date + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })
+  const heure = (t) => (t.endsWith(':00') ? `${Number(t.slice(0, 2))} h` : `${Number(t.slice(0, 2))} h ${t.slice(3)}`)
+  return `${jour} · ${heure(se.heure_debut)} – ${heure(se.heure_fin)}`
+}
+
 function formaterDate(dateIso) {
   return new Date(dateIso + 'T00:00:00').toLocaleDateString('fr-FR', {
     day: 'numeric',
@@ -166,6 +173,7 @@ function FormationPublique() {
         <Link to="/formations">← Toutes les formations</Link>
       </p>
       <h1>{formation.titre}</h1>
+      {formation.certifiante === 1 && <p className="badge certifiante">Formation certifiante</p>}
       <p>{formation.description}</p>
       <div className="fiche-infos">
         <dl>
@@ -201,6 +209,19 @@ function FormationPublique() {
                   ? ` · Candidatures jusqu'au ${formaterDate(session.date_limite_candidature)}`
                   : ''}
               </p>
+              {/* Le planning : une ligne par séance (ex. « Mar. 12 janv. · 9 h – 13 h »). */}
+              {session.seances.length > 0 && (
+                <details className="planning">
+                  <summary>{session.seances.length} séance{session.seances.length > 1 ? 's' : ''} : voir le planning</summary>
+                  <ul>
+                    {session.seances.map((se) => (
+                      <li key={se.date + se.heure_debut}>
+                        {formaterSeance(se)}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
             {session.candidatures_ouvertes === 1 ? (
               <button type="button" onClick={() => setSessionChoisie(session)} disabled={sessionChoisie?.id === session.id}>
