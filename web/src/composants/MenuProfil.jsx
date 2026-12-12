@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { IconeDeconnexion, IconeProfil, IconeSitePublic } from './IconesEspace.jsx'
 import Avatar from './Avatar.jsx'
+import { prenomAffiche } from '../nom.js'
 
 // Ici, un super admin est affiché « Admin » (choix de Kevin) : la différence se voit
 // dans le menu (onglet Paramètres) et sur la page Membres.
@@ -59,7 +60,7 @@ function MenuProfil({ utilisateur, variante, seDeconnecter }) {
             <Avatar personne={utilisateur} />
             {/* Prénom et rôle sur une seule ligne : « Kevin · Admin » */}
             <span className="identite">
-              <strong>{utilisateur.prenom}</strong>
+              <strong>{prenomAffiche(utilisateur)}</strong>
               <span className="role"> · {libelleRole(utilisateur)}</span>
             </span>
             {/* Petite flèche : tournée quand le menu est ouvert (voir index.css). */}

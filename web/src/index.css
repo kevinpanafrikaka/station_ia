@@ -803,7 +803,7 @@ img.avec-photo {
   font-size: 32px;
   cursor: default;
 }
-.bloc-photo .actions-photo {
+.actions-photo {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
@@ -1214,4 +1214,9 @@ button.lien {
 }
 .lien-public p {
   margin: 4px 0;
+}
+
+/* Page Profil : espace entre la fiche et le bouton « Modifier mon profil » */
+.fiche-infos + .bouton-secondaire {
+  margin-top: 16px;
 }

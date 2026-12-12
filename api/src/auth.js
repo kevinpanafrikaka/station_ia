@@ -47,7 +47,7 @@ export async function chargerUtilisateur(c, next) {
 
   if (jeton) {
     const utilisateur = await c.env.DB.prepare(
-      `SELECT u.id, u.nom, u.prenom, u.email, u.role, u.super_admin, u.email_verifie, u.photo_version
+      `SELECT u.id, u.nom, u.prenom, u.email, u.role, u.super_admin, u.email_verifie, u.photo_version, u.prenom_usage
        FROM connexions cx
        JOIN utilisateurs u ON u.id = cx.utilisateur_id
        WHERE cx.jeton_hash = ? AND cx.expire_le > datetime('now')`

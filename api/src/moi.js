@@ -27,6 +27,26 @@ moi.get('/formations', async (c) => {
   return c.json(results)
 })
 
+// PATCH /api/moi  { prenom, nom, prenom_usage }
+// La personne connectée modifie son nom, son prénom et son prénom d'usage (facultatif).
+// L'email et le rôle ne se modifient pas ici.
+moi.patch('/', async (c) => {
+  const utilisateur = c.get('utilisateur')
+  const corps = await c.req.json().catch(() => ({}))
+  const prenom = String(corps.prenom ?? '').trim()
+  const nom = String(corps.nom ?? '').trim()
+  // Vide = pas de prénom d'usage : on enregistre NULL, et l'app affiche le prénom complet.
+  const prenomUsage = String(corps.prenom_usage ?? '').trim() || null
+  if (!prenom || !nom) return c.json({ erreur: 'Le prénom et le nom sont obligatoires' }, 400)
+  if (prenom.length > 100 || nom.length > 100 || (prenomUsage && prenomUsage.length > 40)) {
+    return c.json({ erreur: 'Texte trop long' }, 400)
+  }
+  await c.env.DB.prepare('UPDATE utilisateurs SET prenom = ?, nom = ?, prenom_usage = ? WHERE id = ?')
+    .bind(prenom, nom, prenomUsage, utilisateur.id)
+    .run()
+  return c.json({ ok: true })
+})
+
 // ---------------------------------------------------------------------------
 // Photo de profil
 // ---------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
+import { prenomAffiche } from '../nom.js'
 
 // Tableau de bord : la première page de l'espace connecté (/espace).
 // L'utilisateur vient de EspaceLayout grâce à useOutletContext().
@@ -10,7 +11,7 @@ function Espace() {
 
   return (
     <>
-      <h1>Bonjour {utilisateur.prenom}</h1>
+      <h1>Bonjour {prenomAffiche(utilisateur)}</h1>
 
       {/* Même page, contenu différent selon le rôle. */}
       {admin ? <ChiffresAdmin /> : <ProchaineSession />}
