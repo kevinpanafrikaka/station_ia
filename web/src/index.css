@@ -646,19 +646,13 @@ textarea,
   background: var(--bleu);
 }
 .bouton-profil-colonne .identite {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  line-height: 1.25;
-}
-.bouton-profil-colonne .identite strong {
-  font-size: 15px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: ellipsis; /* un prénom très long se termine par « … » au lieu de déborder */
   white-space: nowrap;
+  font-size: 15px;
 }
-.bouton-profil-colonne .identite span {
-  font-size: 13px;
+.bouton-profil-colonne .identite .role {
   color: rgba(255, 255, 255, 0.65);
 }
 .bouton-profil-colonne .chevron {

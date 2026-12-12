@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { IconeDeconnexion, IconeProfil, IconeSitePublic } from './IconesEspace.jsx'
 
+// Ici, un super admin est affiché « Admin » (choix de Kevin) : la différence se voit
+// dans le menu (onglet Paramètres) et sur la page Membres.
 function libelleRole(utilisateur) {
-  if (utilisateur.role === 'admin' && utilisateur.super_admin === 1) return 'Super admin'
   return { admin: 'Admin', formateur: 'Formateur', apprenant: 'Apprenant' }[utilisateur.role]
 }
 
@@ -57,9 +58,10 @@ function MenuProfil({ utilisateur, variante, seDeconnecter }) {
         {variante === 'colonne' ? (
           <>
             <span className="avatar" aria-hidden="true">{initiales}</span>
+            {/* Prénom et rôle sur une seule ligne : « Kevin · Admin » */}
             <span className="identite">
               <strong>{utilisateur.prenom}</strong>
-              <span>{libelleRole(utilisateur)}</span>
+              <span className="role"> · {libelleRole(utilisateur)}</span>
             </span>
             {/* Petite flèche : tournée quand le menu est ouvert (voir index.css). */}
             <svg className="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
