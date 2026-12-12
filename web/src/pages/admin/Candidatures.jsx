@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router'
 
 const LIBELLES = { en_attente: 'En attente', retenue: 'Retenue', refusee: 'Refusée' }
 
@@ -7,7 +6,7 @@ function formaterDate(iso) {
   return new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-// Les candidatures d'UNE formation (affichées en bas de sa fiche), avec un filtre par statut.
+// Les candidatures d'UNE formation (onglet Candidatures de sa fiche), avec un filtre par statut.
 // Un clic sur une ligne ouvre le détail (motivation, téléphone) et les boutons Retenir / Refuser.
 // « formationId » vient de la page FicheFormation.
 function Candidatures({ formationId }) {
@@ -16,16 +15,6 @@ function Candidatures({ formationId }) {
   const [ouverte, setOuverte] = useState(null) // id de la candidature dont on voit le détail
   const [message, setMessage] = useState(null) // { type: 'info' | 'erreur', texte, lien? }
   const [version, setVersion] = useState(0) // +1 = recharger la liste
-  const { hash } = useLocation()
-
-  // Arrivée par le lien « X en attente » (adresse terminée par #candidatures) :
-  // une fois la liste chargée, on fait défiler la page jusqu'à cette section.
-  const charge = liste !== null
-  useEffect(() => {
-    if (charge && hash === '#candidatures') {
-      document.getElementById('candidatures')?.scrollIntoView({ behavior: 'smooth' })
-    }
-  }, [charge, hash])
 
   useEffect(() => {
     fetch(`/api/admin/candidatures?formation=${formationId}`)
@@ -94,8 +83,6 @@ function Candidatures({ formationId }) {
 
   return (
     <>
-      <h2 id="candidatures">Candidatures</h2>
-
       <div className="filtres">
         {['en_attente', 'retenue', 'refusee'].map((s) => (
           <button key={s} type="button" className={filtre === s ? 'actif' : ''} onClick={() => setFiltre(s)}>

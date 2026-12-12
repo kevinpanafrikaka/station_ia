@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { Couverture } from '../../composants/CouvertureFormation.jsx'
+import { useSearchParams } from 'react-router'
+import CarteFormation from '../../composants/CarteFormation.jsx'
 
 // Les filtres au-dessus des cartes. « garder » dit si une formation passe le filtre.
 const FILTRES = [
@@ -10,22 +10,6 @@ const FILTRES = [
   { valeur: 'a_traiter', libelle: 'À traiter', garder: (f) => f.candidatures_en_attente > 0 },
   { valeur: 'sans_session', libelle: 'Sans session à venir', garder: (f) => f.sessions_a_venir === 0 },
 ]
-
-// Date du jour au format AAAA-MM-JJ, pour la comparer aux dates des sessions.
-const aujourdhui = () => new Date().toISOString().slice(0, 10)
-
-// "2027-01-12" → "12 janv. 2027"
-function formaterDate(dateIso) {
-  return new Date(dateIso + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
-// La ligne « session » de la carte.
-// Sur téléphone, la partie « Prochaine session : » est cachée (classe texte-long) pour gagner de la place.
-function texteSession(f) {
-  if (!f.prochaine_session) return 'Aucune session à venir'
-  if (f.prochaine_session <= aujourdhui()) return 'Session en cours'
-  return <><span className="texte-long">Prochaine session : </span>{formaterDate(f.prochaine_session)}</>
-}
 
 // Page admin : toutes les formations, publiées ou non, sous forme de cartes.
 function Formations() {
@@ -69,23 +53,8 @@ function Formations() {
       ) : (
         <ul className="grille-formations">
           {visibles.map((f) => (
-            <li key={f.id} className="carte-formation">
-              <Couverture formation={f} />
-              <div className="corps-carte">
-                {f.publiee === 1
-                  ? <span className="badge ouvert">Publiée</span>
-                  : <span className="badge">Masquée</span>}
-                {/* Le lien du titre couvre toute la carte (voir .lien-carte::after dans index.css). */}
-                <h3><Link to={`/espace/formations/${f.id}`} className="lien-carte">{f.titre}</Link></h3>
-                <p className="detail">{texteSession(f)}</p>
-                <p className="detail"><span className="texte-long">Durée : </span>{f.duree_heures} h</p>
-                {f.candidatures_en_attente > 0 && (
-                  // Le « #candidatures » emmène directement à la section Candidatures de la fiche.
-                  <Link to={`/espace/formations/${f.id}#candidatures`} className="badge en_attente lien-dessus">
-                    {f.candidatures_en_attente} <span className="texte-long">{f.candidatures_en_attente === 1 ? 'candidature' : 'candidatures'}</span> à traiter
-                  </Link>
-                )}
-              </div>
+            <li key={f.id}>
+              <CarteFormation formation={f} />
             </li>
           ))}
         </ul>

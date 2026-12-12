@@ -10,7 +10,9 @@ const COULEURS = ['#3359a2', '#0f1e3d', '#1f7a8c', '#5b4b8a', '#2f6f4f']
 
 // Affiche la couverture d'une formation : son image si elle en a une,
 // sinon un bandeau de couleur avec l'initiale du titre.
-export function Couverture({ formation }) {
+// « src » (facultatif) montre une image choisie mais pas encore envoyée (aperçu du formulaire).
+export function Couverture({ formation, src = null }) {
+  if (src) return <img className="couverture" src={src} alt="" />
   if (formation.couverture_version) {
     return (
       <img
@@ -21,7 +23,7 @@ export function Couverture({ formation }) {
       />
     )
   }
-  const couleur = COULEURS[formation.id % COULEURS.length]
+  const couleur = COULEURS[(formation.id ?? 0) % COULEURS.length]
   return (
     <div className="couverture couverture-vide" style={{ background: couleur }} aria-hidden="true">
       {formation.titre.trim().charAt(0).toUpperCase()}
@@ -53,14 +55,20 @@ async function preparerImage(fichier) {
   return new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.85))
 }
 
-// Bloc de la fiche formation : aperçu de la couverture + boutons Ajouter/Changer et Retirer.
-// « surChangement(version) » prévient la page parente de la nouvelle version (ou null).
-export function EditeurCouverture({ formation, surChangement }) {
+// Bloc « Image de couverture » du formulaire : zone cliquable + boutons.
+// Deux cas :
+// - création (pas encore d'id) : l'image est seulement préparée, et confiée à la page avec
+//   « surFichier(blob) ». La page l'enverra juste après avoir créé la formation ;
+// - modification : l'image est envoyée tout de suite, puis « surChangement(version) ».
+// « apercu » : adresse d'une image choisie mais pas encore envoyée (création).
+export function EditeurCouverture({ formation, apercu, surFichier, surChangement }) {
   const champ = useRef(null)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(null)
+  const creation = !formation.id
+  const aUneImage = creation ? Boolean(apercu) : Boolean(formation.couverture_version)
 
-  async function envoyer(evenement) {
+  async function choisir(evenement) {
     const fichier = evenement.target.files[0]
     evenement.target.value = '' // pour pouvoir rechoisir le même fichier ensuite
     if (!fichier) return
@@ -70,6 +78,10 @@ export function EditeurCouverture({ formation, surChangement }) {
       image = await preparerImage(fichier)
     } catch {
       setErreur("Ce fichier n'est pas une image lisible. Choisissez une image JPEG, PNG ou WebP.")
+      return
+    }
+    if (creation) {
+      surFichier(image)
       return
     }
     setEnvoi(true)
@@ -82,6 +94,10 @@ export function EditeurCouverture({ formation, surChangement }) {
 
   async function retirer() {
     setErreur(null)
+    if (creation) {
+      surFichier(null)
+      return
+    }
     const reponse = await fetch(`/api/admin/formations/${formation.id}/couverture`, { method: 'DELETE' })
     if (!reponse.ok) setErreur('Suppression impossible')
     else surChangement(null)
@@ -89,18 +105,24 @@ export function EditeurCouverture({ formation, surChangement }) {
 
   return (
     <div className="editeur-couverture">
-      <Couverture formation={formation} />
-      <div className="actions-couverture">
-        <button type="button" onClick={() => champ.current.click()} disabled={envoi}>
-          {envoi ? 'Envoi…' : formation.couverture_version ? "Changer l'image" : 'Ajouter une image'}
+      {aUneImage ? (
+        <button type="button" className="zone-image" onClick={() => champ.current.click()} title="Changer l'image">
+          <Couverture formation={formation} src={apercu} />
         </button>
-        {formation.couverture_version && (
-          <button type="button" className="bouton-secondaire" onClick={retirer}>Retirer</button>
-        )}
-        <span className="detail">Format paysage conseillé. L'image est recadrée au centre.</span>
+      ) : (
+        <button type="button" className="zone-image vide" onClick={() => champ.current.click()}>
+          Cliquer pour choisir une image
+        </button>
+      )}
+      <div className="actions-couverture">
+        <button type="button" className="bouton-secondaire" onClick={() => champ.current.click()} disabled={envoi}>
+          {envoi ? 'Envoi…' : aUneImage ? "Changer l'image" : 'Choisir une image'}
+        </button>
+        {aUneImage && <button type="button" className="bouton-secondaire" onClick={retirer}>Retirer</button>}
       </div>
+      <p className="detail">Format paysage conseillé. L'image est recadrée au centre.</p>
       {erreur && <p className="erreur">{erreur}</p>}
-      <input ref={champ} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={envoyer} />
+      <input ref={champ} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choisir} />
     </div>
   )
 }

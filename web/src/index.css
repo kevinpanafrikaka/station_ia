@@ -1483,18 +1483,167 @@ button.lien {
   margin-top: 4px;
   text-decoration: none;
 }
-/* Fiche formation : aperçu et boutons de l'image de couverture */
-.editeur-couverture {
-  max-width: 480px;
-  margin-bottom: 20px;
+/* Fiche formation */
+.grille-formations > li {
+  display: flex; /* la carte prend toute la hauteur de sa ligne */
 }
-.editeur-couverture .couverture {
+.grille-formations .carte-formation {
+  flex: 1;
+}
+.fil-ariane {
+  margin: 0 0 8px;
+}
+.entete-fiche {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.entete-fiche h1 {
+  margin: 0;
+}
+/* Onglets de la fiche : soulignement de l'onglet actif */
+.onglets-fiche {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid #e5e7eb;
+  margin: 16px 0 20px;
+  overflow-x: auto;
+}
+.onglets-fiche button {
+  background: none;
+  color: #6b7280;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 8px 0;
+  white-space: nowrap;
+}
+.onglets-fiche button.actif {
+  color: var(--bleu);
+  border-bottom-color: var(--bleu);
+  font-weight: 600;
+}
+/* Formulaire en deux colonnes : champs à gauche, image et aperçu à droite */
+.grille-fiche {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 16px;
+}
+.panneau {
+  background: white;
+  border: 1px solid #e5e7eb;
   border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.panneau legend,
+.panneau h3 {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+}
+/* legend se place sur la bordure d'un fieldset : on le remet à l'intérieur */
+fieldset.panneau legend {
+  float: left;
+  width: 100%;
+}
+.panneau label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.panneau label.case {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.panneau input:not([type='checkbox']),
+.panneau select,
+.panneau textarea {
+  box-sizing: border-box;
+  width: 100%;
+}
+.deux-champs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.colonne-apercu .carte-formation {
+  max-width: 280px;
+}
+.colonne-apercu .carte-formation:hover {
+  transform: none;
+  box-shadow: none;
+}
+.pied-fiche {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 16px;
+}
+.pied-fiche .bouton-secondaire {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+/* Zone de l'image : tout le cadre est cliquable */
+.zone-image {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.zone-image.vide {
+  aspect-ratio: 16 / 10;
+  border: 2px dashed #d1d5db;
+  color: #6b7280;
+  font-size: 14px;
+}
+.zone-image.vide:hover {
+  border-color: var(--bleu);
+  color: var(--bleu);
 }
 .actions-couverture {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: 10px;
+}
+.editeur-couverture .detail {
+  margin: 6px 0 0;
+}
+@media (max-width: 900px) {
+  .grille-fiche {
+    grid-template-columns: 1fr;
+  }
+  .colonne-apercu .carte-formation {
+    max-width: 240px;
+  }
+}
+@media (max-width: 480px) {
+  .deux-champs {
+    grid-template-columns: 1fr;
+  }
+  .onglets-fiche {
+    gap: 16px;
+    font-size: 0.9rem;
+  }
 }
