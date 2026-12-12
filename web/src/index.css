@@ -698,19 +698,20 @@ textarea,
   gap: 12px;
   margin-left: auto;
 }
+/* Compteur de candidatures à traiter : affiché seulement s'il y en a, en orange. */
 .compteur-barre {
-  min-width: 28px;
-  padding: 4px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: #eef2f9;
-  color: var(--bleu);
-  font-weight: 700;
-  text-align: center;
-}
-/* Des candidatures attendent : pastille orange, pour attirer l'oeil. */
-.compteur-barre.actif {
   background: #fef3c7;
   color: #92400e;
+  font-weight: 700;
+  text-decoration: none;
+}
+.compteur-barre:hover {
+  background: #fde68a;
 }
 .bouton-creer {
   display: inline-flex;
@@ -1379,5 +1380,270 @@ button.lien {
   }
   .lignes-profil {
     grid-template-columns: 100px 1fr;
+  }
+}
+
+/* Mes formations (admin) : cartes portrait */
+.grille-formations {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  /* Nombre de cartes par ligne selon la largeur de l'écran (choix de Kevin) :
+     2 sur téléphone, 3 sur tablette et petit portable, 4 sur portable, 5 sur grand écran. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+@media (min-width: 1100px) {
+  .grille-formations { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1600px) {
+  .grille-formations { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+/* Téléphone : 2 cartes par ligne, carte plus compacte. */
+@media (max-width: 640px) {
+  .grille-formations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .corps-carte {
+    padding: 10px 10px 12px;
+    gap: 4px;
+  }
+  .corps-carte h3 {
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+  .corps-carte .detail,
+  .corps-carte .badge {
+    font-size: 0.75rem;
+  }
+  .couverture-vide {
+    font-size: 2rem;
+  }
+  .texte-long { display: none; }
+}
+.carte-formation {
+  position: relative; /* pour le lien qui couvre la carte */
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  overflow: hidden;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.carte-formation:hover {
+  box-shadow: 0 8px 24px rgba(15, 30, 61, 0.12);
+  transform: translateY(-2px);
+}
+.couverture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.couverture-vide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: var(--police-titres);
+  font-size: 3rem;
+  font-weight: 700;
+}
+.corps-carte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+.corps-carte h3 {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+}
+.corps-carte p {
+  margin: 0;
+}
+.lien-carte {
+  color: inherit;
+  text-decoration: none;
+}
+/* Le lien du titre s'étend sur toute la carte : un clic n'importe où ouvre la fiche. */
+.lien-carte::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* Le badge « à traiter » reste cliquable au-dessus du grand lien. */
+.lien-dessus {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  text-decoration: none;
+}
+/* Fiche formation */
+.grille-formations > li {
+  display: flex; /* la carte prend toute la hauteur de sa ligne */
+}
+.grille-formations .carte-formation {
+  flex: 1;
+}
+.fil-ariane {
+  margin: 0 0 8px;
+}
+.entete-fiche {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.entete-fiche h1 {
+  margin: 0;
+}
+/* Onglets de la fiche : soulignement de l'onglet actif */
+.onglets-fiche {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid #e5e7eb;
+  margin: 16px 0 20px;
+  overflow-x: auto;
+}
+.onglets-fiche button {
+  background: none;
+  color: #6b7280;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 8px 0;
+  white-space: nowrap;
+}
+.onglets-fiche button.actif {
+  color: var(--bleu);
+  border-bottom-color: var(--bleu);
+  font-weight: 600;
+}
+/* Formulaire en deux colonnes : champs à gauche, image et aperçu à droite */
+.grille-fiche {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 16px;
+}
+.panneau {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.panneau legend,
+.panneau h3 {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+}
+/* legend se place sur la bordure d'un fieldset : on le remet à l'intérieur */
+fieldset.panneau legend {
+  float: left;
+  width: 100%;
+}
+.panneau label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.panneau label.case {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.panneau input:not([type='checkbox']),
+.panneau select,
+.panneau textarea {
+  box-sizing: border-box;
+  width: 100%;
+}
+.deux-champs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.colonne-apercu .carte-formation {
+  max-width: 280px;
+}
+.colonne-apercu .carte-formation:hover {
+  transform: none;
+  box-shadow: none;
+}
+.pied-fiche {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 16px;
+}
+.pied-fiche .bouton-secondaire {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+/* Zone de l'image : tout le cadre est cliquable */
+.zone-image {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.zone-image.vide {
+  aspect-ratio: 16 / 10;
+  border: 2px dashed #d1d5db;
+  color: #6b7280;
+  font-size: 14px;
+}
+.zone-image.vide:hover {
+  border-color: var(--bleu);
+  color: var(--bleu);
+}
+.actions-couverture {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.editeur-couverture .detail {
+  margin: 6px 0 0;
+}
+@media (max-width: 900px) {
+  .grille-fiche {
+    grid-template-columns: 1fr;
+  }
+  .colonne-apercu .carte-formation {
+    max-width: 240px;
+  }
+}
+@media (max-width: 480px) {
+  .deux-champs {
+    grid-template-columns: 1fr;
+  }
+  .onglets-fiche {
+    gap: 16px;
+    font-size: 0.9rem;
   }
 }

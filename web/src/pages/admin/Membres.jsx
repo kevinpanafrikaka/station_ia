@@ -47,8 +47,6 @@ function Membres() {
 
   return (
     <>
-      <h1>Membres</h1>
-
       <div className="filtres">
         {FILTRES.map((f) => (
           <button key={f.valeur} type="button" className={filtre === f.valeur ? 'actif' : ''} onClick={() => setFiltre(f.valeur)}>

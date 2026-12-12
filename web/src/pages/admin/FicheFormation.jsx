@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
+import CarteFormation from '../../composants/CarteFormation.jsx'
+import { EditeurCouverture } from '../../composants/CouvertureFormation.jsx'
 
 const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false }
 const SESSION_VIDE = {
@@ -23,12 +25,39 @@ async function envoyer(url, methode, donnees) {
   return { ok: reponse.ok, json: await reponse.json() }
 }
 
+const ONGLETS = [
+  { valeur: 'informations', libelle: 'Informations' },
+  { valeur: 'sessions', libelle: 'Sessions' },
+  { valeur: 'candidatures', libelle: 'Candidatures' },
+]
+
 // Page admin d'une formation : /espace/formations/:id
-// Avec id = "nouvelle", la page sert à CRÉER une formation.
+// Avec id = "nouvelle", la page sert à CRÉER une formation (formulaire seul, sans onglets).
+// En modification, trois onglets. L'onglet affiché est lu dans l'adresse (#sessions, #candidatures) :
+// le badge « N à traiter » d'une carte peut ainsi ouvrir directement l'onglet Candidatures.
 function FicheFormation() {
   const { id } = useParams()
+  // « key » : quand l'id change (par exemple après la création, « nouvelle » devient 4),
+  // React repart d'une page neuve, sans garder l'état de l'ancienne (image en attente, messages…).
+  return <ContenuFiche key={id} id={id} />
+}
+
+function ContenuFiche({ id }) {
   const creation = id === 'nouvelle'
   const naviguer = useNavigate()
+  const { hash } = useLocation()
+  const onglet = ONGLETS.some((o) => '#' + o.valeur === hash) ? hash.slice(1) : 'informations'
+
+  // Création : image choisie avant que la formation existe. On garde le fichier préparé
+  // et une adresse locale (blob:) pour l'aperçu ; il sera envoyé juste après la création.
+  const [imageEnAttente, setImageEnAttente] = useState(null) // { fichier, url } ou null
+  useEffect(() => {
+    // Quand l'image change ou que la page se ferme, on libère l'adresse locale de l'ancienne.
+    return () => { if (imageEnAttente) URL.revokeObjectURL(imageEnAttente.url) }
+  }, [imageEnAttente])
+  function choisirImageEnAttente(fichier) {
+    setImageEnAttente(fichier ? { fichier, url: URL.createObjectURL(fichier) } : null)
+  }
 
   const [formation, setFormation] = useState(creation ? FORMATION_VIDE : null)
   const [sessions, setSessions] = useState([])
@@ -87,8 +116,12 @@ function FicheFormation() {
       return
     }
     if (creation) {
-      // On bascule sur la fiche de la nouvelle formation, pour y ajouter des sessions.
-      naviguer(`/espace/formations/${json.id}`)
+      // La formation existe maintenant : on peut envoyer l'image choisie (elle a besoin de l'id).
+      if (imageEnAttente) {
+        await fetch(`/api/admin/formations/${json.id}/couverture`, { method: 'PUT', body: imageEnAttente.fichier })
+      }
+      // Puis on ouvre la fiche, directement sur l'onglet Sessions : c'est l'étape suivante.
+      naviguer(`/espace/formations/${json.id}#sessions`)
     } else {
       setMessage({ type: 'info', texte: 'Formation enregistrée.' })
     }
@@ -135,45 +168,111 @@ function FicheFormation() {
 
   if (!formation) return message ? <p className="erreur">{message.texte}</p> : <p>Chargement…</p>
 
+  const nbCandidatures = sessions.reduce((total, s) => total + s.nb_candidatures, 0)
+
   return (
     <>
-      <p><Link to="/espace/formations">← Mes formations</Link></p>
-      <h1>{creation ? 'Nouvelle formation' : formation.titre}</h1>
-      {message && <p className={message.type}>{message.texte}</p>}
-      {!creation && <LienPublic id={id} />}
+      <p className="fil-ariane"><Link to="/espace/formations">← Mes formations</Link></p>
+      <div className="entete-fiche">
+        <h1>{creation ? 'Nouvelle formation' : formation.titre}</h1>
+        {!creation && (formation.publiee
+          ? <span className="badge ouvert">Publiée</span>
+          : <span className="badge">Masquée</span>)}
+      </div>
 
-      <form className="formulaire formulaire-large" onSubmit={enregistrerFormation}>
-        <label>
-          Titre
-          <input name="titre" value={formation.titre} onChange={changerFormation} required />
-        </label>
-        <label>
-          Description
-          <textarea name="description" rows="4" value={formation.description} onChange={changerFormation} required />
-        </label>
-        <label>
-          Public visé (facultatif)
-          <input name="public_vise" value={formation.public_vise} onChange={changerFormation} />
-        </label>
-        <label>
-          Prérequis (facultatif)
-          <input name="prerequis" value={formation.prerequis} onChange={changerFormation} />
-        </label>
-        <label>
-          Durée totale (heures)
-          <input name="duree_heures" type="number" min="1" value={formation.duree_heures} onChange={changerFormation} required />
-        </label>
-        <label className="case">
-          <input name="publiee" type="checkbox" checked={formation.publiee} onChange={changerFormation} />
-          Publiée : visible dans la partie publique
-        </label>
-        <button type="submit">{creation ? 'Créer la formation' : 'Enregistrer'}</button>
-      </form>
-
-      {/* Les sessions n'existent qu'une fois la formation créée. */}
       {!creation && (
+        <nav className="onglets-fiche">
+          {ONGLETS.map((o) => (
+            <button
+              key={o.valeur}
+              type="button"
+              className={onglet === o.valeur ? 'actif' : ''}
+              // On change seulement la fin de l'adresse (#sessions…), sans recharger la page.
+              onClick={() => { setMessage(null); naviguer({ hash: o.valeur === 'informations' ? '' : o.valeur }, { replace: true }) }}
+            >
+              {o.libelle}
+              {o.valeur === 'sessions' && ` (${sessions.length})`}
+              {o.valeur === 'candidatures' && ` (${nbCandidatures})`}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {message && <p className={message.type}>{message.texte}</p>}
+
+      {onglet === 'informations' && (
+        <form className="grille-fiche" onSubmit={enregistrerFormation}>
+          <div className="colonne-champs">
+            <fieldset className="panneau">
+              <legend>Présentation</legend>
+              <label>
+                Titre
+                <input name="titre" value={formation.titre} onChange={changerFormation} required />
+              </label>
+              <label>
+                Description
+                <textarea name="description" rows="5" value={formation.description} onChange={changerFormation} required />
+              </label>
+            </fieldset>
+
+            <fieldset className="panneau">
+              <legend>Public et organisation</legend>
+              <div className="deux-champs">
+                <label>
+                  Public visé (facultatif)
+                  <input name="public_vise" value={formation.public_vise} onChange={changerFormation} />
+                </label>
+                <label>
+                  Durée totale (heures)
+                  <input name="duree_heures" type="number" min="1" value={formation.duree_heures} onChange={changerFormation} required />
+                </label>
+              </div>
+              <label>
+                Prérequis (facultatif)
+                <input name="prerequis" value={formation.prerequis} onChange={changerFormation} />
+              </label>
+            </fieldset>
+
+            <fieldset className="panneau">
+              <legend>Visibilité</legend>
+              <label className="case">
+                <input name="publiee" type="checkbox" checked={formation.publiee} onChange={changerFormation} />
+                Publiée : visible dans le catalogue public
+              </label>
+            </fieldset>
+          </div>
+
+          <div className="colonne-apercu">
+            <section className="panneau">
+              <h3>Image de couverture</h3>
+              <EditeurCouverture
+                formation={creation ? formation : { ...formation, id: Number(id) }}
+                apercu={imageEnAttente?.url}
+                surFichier={choisirImageEnAttente}
+                surChangement={(v) => setFormation({ ...formation, couverture_version: v })}
+              />
+            </section>
+            <section className="panneau">
+              <h3>Aperçu de la carte</h3>
+              <CarteFormation
+                formation={creation ? formation : { ...formation, id: Number(id) }}
+                apercu
+                srcImage={imageEnAttente?.url}
+              />
+            </section>
+          </div>
+
+          <div className="pied-fiche">
+            <Link to="/espace/formations" className="bouton-secondaire">Annuler</Link>
+            <button type="submit">{creation ? 'Créer la formation' : 'Enregistrer'}</button>
+          </div>
+        </form>
+      )}
+
+      {onglet === 'sessions' && (
         <>
-          <h2>Sessions</h2>
+          <LienPublic id={id} />
+
           {sessions.length === 0 ? (
             <p>Aucune session pour cette formation.</p>
           ) : (
@@ -209,7 +308,7 @@ function FicheFormation() {
           )}
 
           <h2>{sessionEditee ? 'Modifier la session' : 'Ajouter une session'}</h2>
-          <form className="formulaire formulaire-large" onSubmit={enregistrerSession}>
+          <form className="formulaire formulaire-large panneau" onSubmit={enregistrerSession}>
             <div className="ligne">
               <label>
                 Début
@@ -246,11 +345,11 @@ function FicheFormation() {
               {sessionEditee && <button type="button" className="bouton-secondaire" onClick={annulerSession}>Annuler</button>}
             </div>
           </form>
-
-          {/* Les candidatures de cette formation, toutes sessions confondues. */}
-          <Candidatures formationId={id} />
         </>
       )}
+
+      {/* Les candidatures de cette formation, toutes sessions confondues. */}
+      {onglet === 'candidatures' && <Candidatures formationId={id} />}
     </>
   )
 }
