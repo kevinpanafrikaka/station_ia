@@ -189,7 +189,6 @@ function Profil() {
               <label>Comment souhaitez-vous qu'on vous appelle ?
                 <input name="prenom_usage" value={edition.prenom_usage} onChange={modifierChamp} maxLength={40}
                   placeholder={edition.prenom} autoFocus />
-                <span className="detail">Facultatif. Affiché dans le menu et sur le tableau de bord.</span>
               </label>
               <label>Prénom
                 <input name="prenom" value={edition.prenom} onChange={modifierChamp} required maxLength={100}
