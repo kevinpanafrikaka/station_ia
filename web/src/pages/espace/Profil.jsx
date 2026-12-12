@@ -162,11 +162,7 @@ function Profil() {
           <input ref={champFichier} type="file" accept="image/jpeg,image/png,image/webp" onChange={envoyer} hidden />
         </div>
         <div className="identite-profil">
-          <h1>{prenomAffiche(utilisateur)}</h1>
-          <p>
-            {utilisateur.prenom} {utilisateur.nom}
-            <span className="role-profil">{LIBELLES_ROLES[utilisateur.role]}</span>
-          </p>
+          <h1>{utilisateur.prenom} {utilisateur.nom}</h1>
         </div>
       </div>
       {enCours && <p className="detail centre-mobile">Envoi de la photo…</p>}

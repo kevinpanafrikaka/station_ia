@@ -1269,19 +1269,6 @@ button.lien {
   font-size: 30px;
   overflow-wrap: anywhere;
 }
-.identite-profil p {
-  margin: 4px 0 0;
-  color: #6b7280;
-}
-.role-profil {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 1px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--bleu);
-  color: var(--bleu);
-  font-size: 13px;
-}
 .chiffres-profil {
   display: flex;
   flex-wrap: wrap;
