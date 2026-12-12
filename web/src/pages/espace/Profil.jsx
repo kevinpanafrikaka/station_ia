@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import Avatar from '../../composants/Avatar.jsx'
+import { prenomAffiche } from '../../nom.js'
 
 const LIBELLES_ROLES = { admin: 'Admin', formateur: 'Formateur', apprenant: 'Apprenant' }
 const COTE_PHOTO = 256 // la photo est enregistrée en carré de 256 x 256 pixels
@@ -31,6 +32,35 @@ function Profil() {
   const champFichier = useRef(null)
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState(null)
+  // Formulaire « Modifier mon profil » : null = fermé, sinon les valeurs en cours de saisie.
+  const [edition, setEdition] = useState(null)
+  const [erreurEdition, setErreurEdition] = useState(null)
+
+  function ouvrirEdition() {
+    setErreurEdition(null)
+    setEdition({ prenom: utilisateur.prenom, nom: utilisateur.nom, prenom_usage: utilisateur.prenom_usage ?? '' })
+  }
+
+  function modifierChamp(evenement) {
+    setEdition({ ...edition, [evenement.target.name]: evenement.target.value })
+  }
+
+  async function enregistrer(evenement) {
+    evenement.preventDefault()
+    setErreurEdition(null)
+    const reponse = await fetch('/api/moi', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(edition),
+    })
+    if (reponse.ok) {
+      setEdition(null)
+      recharger() // le nouveau prénom s'affiche aussitôt dans la colonne et le « Bonjour »
+    } else {
+      const donnees = await reponse.json().catch(() => ({}))
+      setErreurEdition(donnees.erreur ?? "Le profil n'a pas pu être enregistré.")
+    }
+  }
 
   async function envoyer(evenement) {
     const fichier = evenement.target.files[0]
@@ -90,22 +120,49 @@ function Profil() {
           <input ref={champFichier} type="file" accept="image/jpeg,image/png,image/webp"
             onChange={envoyer} hidden />
         </div>
-        <div className="fiche-infos">
-        <dl>
-          <dt>Prénom</dt><dd>{utilisateur.prenom}</dd>
-          <dt>Nom</dt><dd>{utilisateur.nom}</dd>
-          <dt>Email</dt>
-          <dd>
-            {utilisateur.email}{' '}
-            {utilisateur.email_verifie === 1
-              ? <span className="badge ouvert">vérifié</span>
-              : <span className="badge">non vérifié</span>}
-          </dd>
-          <dt>Rôle</dt><dd>{LIBELLES_ROLES[utilisateur.role]}</dd>
-        </dl>
-        </div>
+        {edition ? (
+          <form className="formulaire formulaire-profil" onSubmit={enregistrer}>
+            <label>Prénom
+              <input name="prenom" value={edition.prenom} onChange={modifierChamp} required maxLength={100}
+                autoComplete="given-name" />
+            </label>
+            <label>Nom
+              <input name="nom" value={edition.nom} onChange={modifierChamp} required maxLength={100}
+                autoComplete="family-name" />
+            </label>
+            <label>Comment souhaitez-vous qu'on vous appelle ?
+              <input name="prenom_usage" value={edition.prenom_usage} onChange={modifierChamp} maxLength={40}
+                placeholder={edition.prenom} />
+              <span className="detail">Facultatif. Affiché dans le menu et sur le tableau de bord à la place du prénom.</span>
+            </label>
+            {erreurEdition && <p className="erreur">{erreurEdition}</p>}
+            <div className="actions-photo">
+              <button type="submit">Enregistrer</button>
+              <button type="button" className="bouton-secondaire" onClick={() => setEdition(null)}>Annuler</button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div className="fiche-infos">
+            <dl>
+              <dt>Prénom</dt><dd>{utilisateur.prenom}</dd>
+              <dt>Nom</dt><dd>{utilisateur.nom}</dd>
+              <dt>Appelé(e)</dt><dd>{prenomAffiche(utilisateur)}</dd>
+              <dt>Email</dt>
+              <dd>
+                {utilisateur.email}{' '}
+                {utilisateur.email_verifie === 1
+                  ? <span className="badge ouvert">vérifié</span>
+                  : <span className="badge">non vérifié</span>}
+              </dd>
+              <dt>Rôle</dt><dd>{LIBELLES_ROLES[utilisateur.role]}</dd>
+            </dl>
+            </div>
+            <button type="button" className="bouton-secondaire" onClick={ouvrirEdition}>Modifier mon profil</button>
+          </>
+        )}
       </div>
-      <p className="detail">La modification du nom et le changement de mot de passe arrivent bientôt sur cette page.</p>
+      <p className="detail">Le changement de mot de passe arrive bientôt sur cette page.</p>
     </>
   )
 }
