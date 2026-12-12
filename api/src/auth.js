@@ -39,6 +39,12 @@ export function emailValide(email) {
 // Middlewares : des fonctions qui s'exécutent AVANT les routes.
 // ---------------------------------------------------------------------------
 
+// Le jeton de session de la requête en cours (cookie), ou undefined.
+// Sert par exemple à fermer toutes les AUTRES sessions d'une personne.
+export function jetonDeSession(c) {
+  return getCookie(c, NOM_COOKIE)
+}
+
 // Lit le cookie et, s'il correspond à une session valide, retrouve l'utilisateur.
 // Le résultat est rangé dans c.get('utilisateur') (ou null si personne n'est connecté).
 export async function chargerUtilisateur(c, next) {
