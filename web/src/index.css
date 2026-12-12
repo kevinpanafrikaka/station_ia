@@ -775,6 +775,39 @@ textarea,
 .avatar:hover {
   filter: brightness(1.1);
 }
+/* Le bouton qui contient l'avatar (barre du haut, téléphone) : invisible, seul le rond se voit */
+.bouton-avatar {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 50%;
+  display: block;
+}
+/* Une photo prend exactement la place du rond d'initiales, recadrée sans être déformée */
+img.avec-photo {
+  object-fit: cover;
+  display: block;
+}
+/* Page Profil : la photo en grand et ses boutons */
+.bloc-photo {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.bloc-photo .avatar {
+  width: 96px;
+  height: 96px;
+  font-size: 32px;
+  cursor: default;
+}
+.bloc-photo .actions-photo {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 /* Menu déroulant de l'avatar : une carte posée sous l'avatar, alignée à droite */
 .menu-profil {
   position: absolute;

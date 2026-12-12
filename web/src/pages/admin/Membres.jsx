@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import Invitations from './Invitations.jsx'
+import Avatar from '../../composants/Avatar.jsx'
 
 const FILTRES = [
   { valeur: 'tous', libelle: 'Tous' },
@@ -62,8 +63,8 @@ function Membres() {
         <ul className="cartes-membres">
           {visibles.map((m) => (
             <li key={m.id} className="carte carte-membre">
-              {/* Les initiales, comme l'avatar de la barre du haut. */}
-              <span className="avatar-membre" aria-hidden="true">{`${m.prenom[0] ?? ''}${m.nom[0] ?? ''}`.toUpperCase()}</span>
+              {/* La photo, ou à défaut les initiales. */}
+              <Avatar personne={m} className="avatar-membre" />
               <div>
                 <strong>{m.prenom} {m.nom}</strong>
                 <span className={`badge role-${m.super_admin === 1 ? 'super' : m.role}`}>{libelleRole(m)}</span>
