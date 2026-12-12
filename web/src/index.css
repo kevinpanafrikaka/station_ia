@@ -832,6 +832,7 @@ img.avec-photo {
   align-items: center;
   gap: 10px;
   width: 100%;
+  box-sizing: border-box; /* la marge intérieure est comptée DANS les 100 % : le lien ne déborde plus */
   padding: 9px 12px;
   border: none;
   border-radius: 8px;
