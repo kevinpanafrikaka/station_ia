@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
-  IconeEquipe, IconeFormations, IconeParametres, IconePlus, IconeTableauDeBord,
+  IconeEquipe, IconeFormations, IconeParametres, IconeTableauDeBord,
 } from '../../composants/IconesEspace.jsx'
 import MenuProfil from '../../composants/MenuProfil.jsx'
 
@@ -23,7 +23,6 @@ function EspaceLayout() {
   const [version, setVersion] = useState(0) // version + 1 = recharger l'utilisateur
   const { pathname } = useLocation()
   const naviguer = useNavigate()
-  const [aTraiter, setATraiter] = useState(null) // nombre de candidatures en attente (admins)
 
   useEffect(() => {
     fetch('/api/auth/moi')
@@ -31,17 +30,6 @@ function EspaceLayout() {
       .then(setUtilisateur)
       .catch(() => setUtilisateur(null))
   }, [version])
-
-  // Admins : nombre de candidatures en attente, affiché dans la barre du haut.
-  // Recalculé à chaque changement de page, pour suivre les candidatures qu'on vient de traiter.
-  const estAdmin = utilisateur?.role === 'admin' && utilisateur?.email_verifie === 1
-  useEffect(() => {
-    if (!estAdmin) return
-    fetch('/api/admin/formations')
-      .then((reponse) => (reponse.ok ? reponse.json() : []))
-      .then((formations) => setATraiter(formations.reduce((total, f) => total + f.candidatures_en_attente, 0)))
-      .catch(() => {})
-  }, [estAdmin, pathname])
 
   async function seDeconnecter() {
     await fetch('/api/auth/deconnexion', { method: 'POST' })
@@ -72,7 +60,7 @@ function EspaceLayout() {
           {superAdmin && <NavLink to="/espace/parametres"><IconeParametres /> Paramètres</NavLink>}
         </nav>
 
-        {/* Tout en bas de la colonne : la personne connectée (prénom + rôle).
+        {/* Tout en bas de la colonne : la personne connectée (photo + prénom).
             Un clic ouvre le menu Profil / Voir le site / Se déconnecter. */}
         <MenuProfil utilisateur={utilisateur} variante="colonne" seDeconnecter={seDeconnecter} />
       </aside>
@@ -80,18 +68,6 @@ function EspaceLayout() {
       <div className="zone-espace">
         <header className="barre-espace">
           <h2 className="titre-barre">{titreDeLaPage(pathname)}</h2>
-          {/* Actions rapides des admins. */}
-          {admin && (
-            <div className="actions-barre">
-              <Link to="/espace/formations" className="a-traiter-barre" title="Candidatures en attente">
-                <span className="libelle">À traiter</span>
-                <span className={`compteur${aTraiter > 0 ? ' actif' : ''}`}>{aTraiter ?? '…'}</span>
-              </Link>
-              <Link to="/espace/formations/nouvelle" className="bouton-creer" title="Nouvelle formation">
-                <IconePlus /> <span className="libelle">Nouvelle formation</span>
-              </Link>
-            </div>
-          )}
           {/* Téléphone seulement (la colonne y est cachée) : l'avatar et son menu. */}
         </header>
 

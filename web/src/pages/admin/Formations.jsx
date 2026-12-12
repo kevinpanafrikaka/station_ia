@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { IconePlus } from '../../composants/IconesEspace.jsx'
 
 // Page admin : la liste de toutes les formations, publiées ou non,
 // avec le nombre de candidatures à traiter pour chacune.
@@ -22,8 +23,13 @@ function Formations() {
 
   return (
     <>
-      <h1>Mes formations</h1>
-      <p><Link to="/espace/formations/nouvelle" className="bouton-lien">Nouvelle formation</Link></p>
+      {/* Le titre à gauche, le bouton de création à droite (seul endroit où il apparaît). */}
+      <div className="entete-page">
+        <h1>Mes formations</h1>
+        <Link to="/espace/formations/nouvelle" className="bouton-creer">
+          <IconePlus /> Nouvelle formation
+        </Link>
+      </div>
 
       {formations.length === 0 ? (
         <p>Aucune formation pour le moment. Commencez par en créer une.</p>
