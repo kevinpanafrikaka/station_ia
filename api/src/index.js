@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { auth, chargerUtilisateur, exigerRole } from './auth.js'
 import { equipe, invitationsPubliques } from './invitations.js'
 import { catalogueAdmin } from './formations.js'
+import { seancesAdmin } from './seances.js'
 import { candidaturesPubliques } from './candidatures.js'
 import { candidaturesAdmin, inscriptionPublique } from './candidaturesAdmin.js'
 import { membres } from './membres.js'
@@ -35,6 +36,8 @@ app.route('/api/moi', moi)
 app.route('/api/photos', photos)
 
 app.route('/api/admin', catalogueAdmin)
+// Les séances des sessions (dates et horaires de chaque cours) : seances.js, réservé aux admins.
+app.route('/api/admin', seancesAdmin)
 
 // Les candidatures envoyées depuis la partie publique (voir candidatures.js).
 app.route('/api/candidatures', candidaturesPubliques)
@@ -61,7 +64,7 @@ app.get('/api/formations', async (c) => {
   // prepare() prépare la requête SQL, all() l'exécute et renvoie toutes les lignes.
   const { results } = await c.env.DB.prepare(
     `SELECT
-       f.id, f.titre, f.description, f.duree_heures,
+       f.id, f.titre, f.description, f.duree_heures, f.certifiante,
        MIN(s.date_debut) AS prochaine_session,
        MAX(CASE WHEN s.candidatures_ouvertes = 1
                  AND (s.date_limite_candidature IS NULL OR s.date_limite_candidature >= date('now'))
@@ -89,7 +92,7 @@ app.get('/api/formations/:id', async (c) => {
   // On ne colle JAMAIS une valeur venant de l'utilisateur directement dans le SQL :
   // c'est ce qui protège contre l'injection SQL.
   const formation = await c.env.DB.prepare(
-    `SELECT id, titre, description, public_vise, prerequis, duree_heures
+    `SELECT id, titre, description, public_vise, prerequis, duree_heures, certifiante
      FROM formations
      WHERE id = ? AND publiee = 1`
   )
@@ -114,6 +117,20 @@ app.get('/api/formations/:id', async (c) => {
   )
     .bind(id)
     .all()
+
+  // Les séances (jours et horaires) de ces sessions, pour que les candidats connaissent le planning.
+  // Une seule requête pour toutes les sessions, puis on range chaque séance dans sa session.
+  const { results: seances } = await c.env.DB.prepare(
+    `SELECT se.session_id, se.date, se.heure_debut, se.heure_fin
+     FROM seances se JOIN sessions s ON s.id = se.session_id
+     WHERE s.formation_id = ? AND s.date_debut >= date('now')
+     ORDER BY se.date, se.heure_debut`
+  )
+    .bind(id)
+    .all()
+  for (const session of sessions) {
+    session.seances = seances.filter((se) => se.session_id === session.id)
+  }
 
   return c.json({ ...formation, sessions })
 })

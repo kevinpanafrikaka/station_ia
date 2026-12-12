@@ -19,6 +19,7 @@ function CarteFormation({ formation }) {
         {/* Le titre est un lien vers la page de la formation, où l'on peut candidater. */}
         <Link to={`/formations/${formation.id}`}>{formation.titre}</Link>
       </h3>
+      {formation.certifiante === 1 && <p className="badge certifiante">Certifiante</p>}
       <p>{formation.description}</p>
       <p className="detail">
         Durée : {formation.duree_heures} h

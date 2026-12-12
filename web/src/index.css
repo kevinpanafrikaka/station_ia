@@ -1826,3 +1826,144 @@ fieldset.panneau legend {
     font-size: 0.9rem;
   }
 }
+
+/* Badges de la carte (Publiée / Masquée, Certifiante) côte à côte */
+.badges-carte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.badge.certifiante {
+  background: #fef3c7;
+  color: #92400e;
+}
+/* Panneau des séances d'une session */
+.panneau-seances {
+  margin-top: 16px;
+}
+.entete-seances {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.generateur {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f3f6fb;
+}
+.generateur .detail {
+  margin: 0;
+}
+.ligne-creneau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.resume-seances {
+  margin: 4px 0 0;
+}
+.alerte-duree {
+  color: #b45309;
+}
+.liste-seances {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.liste-seances li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f1f3;
+}
+.numero-seance {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #eef2f9;
+  color: var(--bleu);
+  font-size: 13px;
+  font-weight: 700;
+}
+.date-seance {
+  display: inline-block; /* nécessaire pour ::first-letter */
+  min-width: 200px;
+  font-weight: 600;
+}
+.date-seance::first-letter {
+  text-transform: uppercase; /* « mardi » → « Mardi » */
+}
+.liste-seances .actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+/* Planning d'une session, page publique : repliable (details / summary, sans JavaScript) */
+.planning {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.planning summary {
+  cursor: pointer;
+  color: var(--bleu);
+}
+.planning ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+/* Dans une ligne de créneau, les champs gardent leur taille naturelle (pas 100 % de large). */
+.panneau .ligne-creneau input,
+.panneau .ligne-creneau select {
+  width: auto;
+}
+.bloc-generateur summary {
+  cursor: pointer;
+  color: var(--bleu);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+/* Petits boutons dans la liste des séances */
+.liste-seances .actions button {
+  padding: 6px 10px;
+  font-size: 14px;
+}
+/* Téléphone : numéro à gauche, date et horaire l'un sous l'autre, boutons empilés à droite. */
+@media (max-width: 640px) {
+  .liste-seances li {
+    display: grid;
+    grid-template-columns: 26px 1fr auto;
+    column-gap: 10px;
+    row-gap: 2px;
+  }
+  .liste-seances li > form {
+    grid-column: 1 / -1; /* le formulaire de modification prend toute la ligne */
+  }
+  .numero-seance {
+    grid-row: span 2;
+  }
+  .date-seance {
+    min-width: 0;
+    grid-column: 2;
+  }
+  .liste-seances li > .detail {
+    grid-column: 2;
+  }
+  .liste-seances .actions {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    margin-left: 0;
+    flex-direction: column;
+  }
+}

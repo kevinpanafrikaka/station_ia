@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
+import SeancesSession from './SeancesSession.jsx'
 import CarteFormation from '../../composants/CarteFormation.jsx'
 import { useCouverture } from '../../composants/useCouverture.jsx'
 
-const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false }
+const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false, certifiante: false }
 const SESSION_VIDE = {
   date_debut: '', date_fin: '', places_max: '', formateur_id: '',
   candidatures_ouvertes: false, date_limite_candidature: '',
@@ -67,6 +68,8 @@ function ContenuFiche({ id }) {
   // Formulaire de session : sessionEditee = null (ajout) ou l'id de la session modifiée.
   const [session, setSession] = useState(SESSION_VIDE)
   const [sessionEditee, setSessionEditee] = useState(null)
+  // La session dont on affiche les séances (son id), ou null.
+  const [sessionOuverte, setSessionOuverte] = useState(null)
 
   // Passe à version + 1 pour recharger la formation et ses sessions.
   const [version, setVersion] = useState(0)
@@ -82,7 +85,7 @@ function ContenuFiche({ id }) {
         }
         const { sessions: liste, ...reste } = json
         // Les champs vides arrivent à null ; un <input> attend du texte, d'où le "?? ''".
-        setFormation({ ...reste, public_vise: reste.public_vise ?? '', prerequis: reste.prerequis ?? '', publiee: reste.publiee === 1 })
+        setFormation({ ...reste, public_vise: reste.public_vise ?? '', prerequis: reste.prerequis ?? '', publiee: reste.publiee === 1, certifiante: reste.certifiante === 1 })
         setSessions(liste)
       })
   }, [id, creation, version])
@@ -154,7 +157,9 @@ function ContenuFiche({ id }) {
       setMessage({ type: 'erreur', texte: json.erreur ?? 'Enregistrement impossible' })
       return
     }
-    setMessage({ type: 'info', texte: sessionEditee ? 'Session modifiée.' : 'Session ajoutée.' })
+    setMessage({ type: 'info', texte: sessionEditee ? 'Session modifiée.' : 'Session ajoutée. Planifiez maintenant ses séances.' })
+    // Une nouvelle session : on ouvre directement ses séances, c'est l'étape suivante.
+    if (!sessionEditee) setSessionOuverte(json.id)
     annulerSession()
     setVersion(version + 1)
   }
@@ -268,6 +273,10 @@ function ContenuFiche({ id }) {
                 <span>Prérequis <span className="facultatif">(facultatif)</span></span>
                 <input name="prerequis" placeholder="Ex. : savoir utiliser un smartphone" value={formation.prerequis} onChange={changerFormation} />
               </label>
+              <label className="case">
+                <input name="certifiante" type="checkbox" checked={formation.certifiante} onChange={changerFormation} />
+                <span>Formation certifiante <span className="facultatif">(un certificat sera délivré aux participants)</span></span>
+              </label>
             </fieldset>
           </div>
 
@@ -327,13 +336,18 @@ function ContenuFiche({ id }) {
             <table className="tableau">
               <thead>
                 <tr>
-                  <th>Dates</th><th>Places</th><th>Formateur</th><th>Candidatures</th><th>Date limite</th><th></th>
+                  <th>Dates</th><th>Séances</th><th>Places</th><th>Formateur</th><th>Candidatures</th><th>Date limite</th><th></th>
                 </tr>
               </thead>
               <tbody>
                 {sessions.map((s) => (
                   <tr key={s.id}>
                     <td>{formaterDate(s.date_debut)} → {formaterDate(s.date_fin)}</td>
+                    <td>
+                      <button type="button" className="bouton-secondaire" onClick={() => setSessionOuverte(s.id)}>
+                        {s.nb_seances > 0 ? `${s.nb_seances} séance${s.nb_seances > 1 ? 's' : ''}` : 'Planifier'}
+                      </button>
+                    </td>
                     <td>{s.places_max}</td>
                     <td>{s.formateur ?? '—'}</td>
                     <td>
@@ -354,6 +368,18 @@ function ContenuFiche({ id }) {
               </tbody>
             </table>
           )}
+
+          {/* Les séances de la session choisie (bouton de la colonne Séances). */}
+          {sessions.filter((s) => s.id === sessionOuverte).map((s) => (
+            <SeancesSession
+              key={s.id}
+              session={s}
+              dureeFormation={formation.duree_heures}
+              // Met à jour le nombre affiché dans le tableau, sans tout recharger.
+              surChangement={(n) => setSessions(sessions.map((x) => (x.id === s.id ? { ...x, nb_seances: n } : x)))}
+              surFermer={() => setSessionOuverte(null)}
+            />
+          ))}
 
           <h2>{sessionEditee ? 'Modifier la session' : 'Ajouter une session'}</h2>
           <form className="formulaire formulaire-large panneau" onSubmit={enregistrerSession}>

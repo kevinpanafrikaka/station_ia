@@ -35,7 +35,7 @@ function verifierFormation(corps) {
   if (!description) return { erreur: 'La description est obligatoire' }
   if (!Number.isInteger(duree) || duree <= 0) return { erreur: 'La durée doit être un nombre d\'heures positif' }
   return {
-    valeurs: [titre, description, texte(corps.public_vise), texte(corps.prerequis), duree, corps.publiee ? 1 : 0],
+    valeurs: [titre, description, texte(corps.public_vise), texte(corps.prerequis), duree, corps.publiee ? 1 : 0, corps.certifiante ? 1 : 0],
   }
 }
 
@@ -82,7 +82,7 @@ function lireId(c, nom = 'id') {
 // avec le nombre de sessions à venir et de candidatures en attente.
 catalogueAdmin.get('/formations', async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT f.id, f.titre, f.duree_heures, f.publiee, f.couverture_version,
+    `SELECT f.id, f.titre, f.duree_heures, f.publiee, f.certifiante, f.couverture_version,
        COUNT(s.id) AS sessions_a_venir,
        MIN(s.date_debut) AS prochaine_session,
        (SELECT COUNT(*) FROM candidatures ca JOIN sessions s2 ON s2.id = ca.session_id
@@ -100,8 +100,8 @@ catalogueAdmin.post('/formations', async (c) => {
   const { erreur, valeurs } = verifierFormation(await c.req.json())
   if (erreur) return c.json({ erreur }, 400)
   const resultat = await c.env.DB.prepare(
-    `INSERT INTO formations (titre, description, public_vise, prerequis, duree_heures, publiee)
-     VALUES (?, ?, ?, ?, ?, ?)`
+    `INSERT INTO formations (titre, description, public_vise, prerequis, duree_heures, publiee, certifiante)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(...valeurs)
     .run()
@@ -115,7 +115,7 @@ catalogueAdmin.get('/formations/:id', async (c) => {
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
 
   const formation = await c.env.DB.prepare(
-    `SELECT id, titre, description, public_vise, prerequis, duree_heures, publiee, couverture_version
+    `SELECT id, titre, description, public_vise, prerequis, duree_heures, publiee, certifiante, couverture_version
      FROM formations WHERE id = ?`
   )
     .bind(id)
@@ -126,7 +126,8 @@ catalogueAdmin.get('/formations/:id', async (c) => {
     `SELECT s.id, s.formateur_id, s.date_debut, s.date_fin, s.places_max,
        s.candidatures_ouvertes, s.date_limite_candidature,
        u.prenom || ' ' || u.nom AS formateur,
-       (SELECT COUNT(*) FROM candidatures ca WHERE ca.session_id = s.id) AS nb_candidatures
+       (SELECT COUNT(*) FROM candidatures ca WHERE ca.session_id = s.id) AS nb_candidatures,
+       (SELECT COUNT(*) FROM seances se WHERE se.session_id = s.id) AS nb_seances
      FROM sessions s
      LEFT JOIN utilisateurs u ON u.id = s.formateur_id
      WHERE s.formation_id = ?
@@ -147,7 +148,7 @@ catalogueAdmin.put('/formations/:id', async (c) => {
 
   const resultat = await c.env.DB.prepare(
     `UPDATE formations
-     SET titre = ?, description = ?, public_vise = ?, prerequis = ?, duree_heures = ?, publiee = ?
+     SET titre = ?, description = ?, public_vise = ?, prerequis = ?, duree_heures = ?, publiee = ?, certifiante = ?
      WHERE id = ?`
   )
     .bind(...valeurs, id)
@@ -229,6 +230,17 @@ catalogueAdmin.put('/sessions/:id', async (c) => {
   const { erreur, valeurs } = await verifierSession(c.env, await c.req.json())
   if (erreur) return c.json({ erreur }, 400)
 
+  // Si on raccourcit la session, aucune séance ne doit se retrouver en dehors des nouvelles dates.
+  const [, nouveauDebut, nouvelleFin] = valeurs
+  const horsDates = await c.env.DB.prepare(
+    'SELECT COUNT(*) AS n FROM seances WHERE session_id = ? AND (date < ? OR date > ?)'
+  )
+    .bind(id, nouveauDebut, nouvelleFin)
+    .first()
+  if (horsDates.n > 0) {
+    return c.json({ erreur: `${horsDates.n} séance(s) tomberaient en dehors des nouvelles dates : déplacez-les ou supprimez-les d'abord` }, 409)
+  }
+
   const resultat = await c.env.DB.prepare(
     `UPDATE sessions
      SET formateur_id = ?, date_debut = ?, date_fin = ?, places_max = ?,
@@ -258,7 +270,11 @@ catalogueAdmin.delete('/sessions/:id', async (c) => {
     return c.json({ erreur: 'Impossible : cette session a déjà des candidatures ou des inscrits' }, 409)
   }
 
-  const resultat = await c.env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(id).run()
+  // On supprime d'abord ses séances, puis la session, dans une seule transaction.
+  const [, resultat] = await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM seances WHERE session_id = ?').bind(id),
+    c.env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(id),
+  ])
   if (resultat.meta.changes === 0) return c.json({ erreur: 'Session introuvable' }, 404)
   return c.json({ ok: true })
 })
