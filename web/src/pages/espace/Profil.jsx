@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import Avatar from '../../composants/Avatar.jsx'
 import { prenomAffiche } from '../../nom.js'
+import ChangerMotDePasse from './ChangerMotDePasse.jsx'
 
 const LIBELLES_ROLES = { admin: 'Admin', formateur: 'Formateur', apprenant: 'Apprenant' }
 const COTE_PHOTO = 256 // la photo est enregistrée en carré de 256 x 256 pixels
@@ -55,6 +56,9 @@ function Profil() {
   // Carte « Identité » : null = lecture, sinon les valeurs en cours de saisie.
   const [edition, setEdition] = useState(null)
   const [erreurEdition, setErreurEdition] = useState(null)
+  // Carte « Compte et sécurité » : formulaire du mot de passe ouvert ou non, et message de réussite.
+  const [motDePasseOuvert, setMotDePasseOuvert] = useState(false)
+  const [messageSecurite, setMessageSecurite] = useState(null)
 
   useEffect(() => {
     fetch('/api/moi/resume')
@@ -215,7 +219,22 @@ function Profil() {
         </section>
 
         <section className="carte carte-profil">
-          <h2>Compte et sécurité</h2>
+          <h2>
+            Compte et sécurité
+            {!motDePasseOuvert && (
+              <button type="button" className="lien-action"
+                onClick={() => { setMessageSecurite(null); setMotDePasseOuvert(true) }}>
+                Changer le mot de passe
+              </button>
+            )}
+          </h2>
+          {messageSecurite && <p className="info">{messageSecurite}</p>}
+          {motDePasseOuvert ? (
+            <ChangerMotDePasse
+              fermer={() => setMotDePasseOuvert(false)}
+              surSucces={() => setMessageSecurite('Mot de passe changé. Vos autres appareils ont été déconnectés.')}
+            />
+          ) : (
           <dl className="lignes-profil">
             <dt>Email</dt>
             <dd>
@@ -225,8 +244,9 @@ function Profil() {
                 : <span className="badge">non vérifié</span>}
             </dd>
             <dt>Rôle</dt><dd>{LIBELLES_ROLES[utilisateur.role]}</dd>
-            <dt>Mot de passe</dt><dd><span className="detail">Changement bientôt disponible</span></dd>
+            <dt>Mot de passe</dt><dd>••••••••</dd>
           </dl>
+          )}
         </section>
       </div>
     </div>

@@ -1,6 +1,7 @@
 // Routes de l'utilisateur connecté, quel que soit son rôle : /api/moi/...
 import { Hono } from 'hono'
-import { exigerRole } from './auth.js'
+import { exigerRole, jetonDeSession, LONGUEUR_MIN_MOT_DE_PASSE } from './auth.js'
+import { hacherJeton, hacherMotDePasse, verifierMotDePasse } from './securite.js'
 
 export const moi = new Hono()
 moi.use('*', exigerRole('admin', 'formateur', 'apprenant'))
@@ -145,4 +146,42 @@ photos.get('/:id', async (c) => {
       'X-Content-Type-Options': 'nosniff',
     },
   })
+})
+
+// PUT /api/moi/mot-de-passe  { actuel, nouveau }
+// La personne connectée change son mot de passe.
+// 1. On redemande le mot de passe ACTUEL : sans lui, quelqu'un qui trouve un ordinateur
+//    resté connecté pourrait changer le mot de passe et voler le compte.
+// 2. On enregistre l'empreinte du nouveau (jamais le mot de passe en clair).
+// 3. On ferme toutes les AUTRES sessions : si le compte était utilisé ailleurs à l'insu
+//    de la personne, cet appareil est déconnecté. La session en cours reste ouverte.
+moi.put('/mot-de-passe', async (c) => {
+  const utilisateur = c.get('utilisateur')
+  const corps = await c.req.json().catch(() => ({}))
+  const actuel = typeof corps.actuel === 'string' ? corps.actuel : ''
+  const nouveau = typeof corps.nouveau === 'string' ? corps.nouveau : ''
+
+  if (nouveau.length < LONGUEUR_MIN_MOT_DE_PASSE) {
+    return c.json({ erreur: `Nouveau mot de passe : ${LONGUEUR_MIN_MOT_DE_PASSE} caractères minimum` }, 400)
+  }
+  if (nouveau === actuel) {
+    return c.json({ erreur: "Le nouveau mot de passe doit être différent de l'actuel" }, 400)
+  }
+
+  const compte = await c.env.DB.prepare('SELECT mot_de_passe_hash FROM utilisateurs WHERE id = ?')
+    .bind(utilisateur.id)
+    .first()
+  if (!(await verifierMotDePasse(actuel, compte.mot_de_passe_hash))) {
+    // 403 et non 401 : la personne EST connectée, c'est la preuve demandée qui est fausse.
+    return c.json({ erreur: 'Mot de passe actuel incorrect' }, 403)
+  }
+
+  // batch : les deux requêtes réussissent ensemble ou pas du tout.
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE utilisateurs SET mot_de_passe_hash = ? WHERE id = ?')
+      .bind(await hacherMotDePasse(nouveau), utilisateur.id),
+    c.env.DB.prepare('DELETE FROM connexions WHERE utilisateur_id = ? AND jeton_hash != ?')
+      .bind(utilisateur.id, await hacherJeton(jetonDeSession(c))),
+  ])
+  return c.json({ ok: true })
 })
