@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { auth, chargerUtilisateur, exigerRole } from './auth.js'
 import { equipe, invitationsPubliques } from './invitations.js'
 import { catalogueAdmin } from './formations.js'
+import { seancesAdmin } from './seances.js'
 import { candidaturesPubliques } from './candidatures.js'
 import { candidaturesAdmin, inscriptionPublique } from './candidaturesAdmin.js'
 import { membres } from './membres.js'
@@ -35,6 +36,8 @@ app.route('/api/moi', moi)
 app.route('/api/photos', photos)
 
 app.route('/api/admin', catalogueAdmin)
+// Les séances des sessions (dates et horaires de chaque cours) : seances.js, réservé aux admins.
+app.route('/api/admin', seancesAdmin)
 
 // Les candidatures envoyées depuis la partie publique (voir candidatures.js).
 app.route('/api/candidatures', candidaturesPubliques)
@@ -61,7 +64,7 @@ app.get('/api/formations', async (c) => {
   // prepare() prépare la requête SQL, all() l'exécute et renvoie toutes les lignes.
   const { results } = await c.env.DB.prepare(
     `SELECT
-       f.id, f.titre, f.description, f.duree_heures,
+       f.id, f.titre, f.description, f.duree_heures, f.certifiante,
        MIN(s.date_debut) AS prochaine_session,
        MAX(CASE WHEN s.candidatures_ouvertes = 1
                  AND (s.date_limite_candidature IS NULL OR s.date_limite_candidature >= date('now'))
@@ -77,6 +80,21 @@ app.get('/api/formations', async (c) => {
   return c.json(results)
 })
 
+// GET /api/acces-libre : les prochains jours d'accès libre (ouverts à tous), pour la page d'accueil.
+// Seulement ceux qui suivent une formation publiée.
+app.get('/api/acces-libre', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT a.date, a.heure_debut, a.heure_fin
+     FROM jours_acces_libre a
+     JOIN sessions s ON s.id = a.session_id
+     JOIN formations f ON f.id = s.formation_id
+     WHERE f.publiee = 1 AND a.date >= date('now')
+     ORDER BY a.date, a.heure_debut
+     LIMIT 10`
+  ).all()
+  return c.json(results)
+})
+
 // GET /api/formations/:id : le détail d'une formation et ses sessions à venir.
 app.get('/api/formations/:id', async (c) => {
   // c.req.param('id') lit le ":id" de l'adresse, par exemple 3 dans /api/formations/3.
@@ -89,7 +107,7 @@ app.get('/api/formations/:id', async (c) => {
   // On ne colle JAMAIS une valeur venant de l'utilisateur directement dans le SQL :
   // c'est ce qui protège contre l'injection SQL.
   const formation = await c.env.DB.prepare(
-    `SELECT id, titre, description, public_vise, prerequis, duree_heures
+    `SELECT id, titre, description, public_vise, prerequis, duree_heures, certifiante
      FROM formations
      WHERE id = ? AND publiee = 1`
   )
@@ -114,6 +132,30 @@ app.get('/api/formations/:id', async (c) => {
   )
     .bind(id)
     .all()
+
+  // Les séances (jours et horaires) de ces sessions, pour que les candidats connaissent le planning.
+  // Une seule requête pour toutes les sessions, puis on range chaque séance dans sa session.
+  const { results: seances } = await c.env.DB.prepare(
+    `SELECT se.session_id, se.date, se.heure_debut, se.heure_fin
+     FROM seances se JOIN sessions s ON s.id = se.session_id
+     WHERE s.formation_id = ? AND s.date_debut >= date('now')
+     ORDER BY se.date, se.heure_debut`
+  )
+    .bind(id)
+    .all()
+  // Les jours d'accès libre qui suivent ces sessions (ouverts à tous).
+  const { results: accesLibre } = await c.env.DB.prepare(
+    `SELECT a.session_id, a.date, a.heure_debut, a.heure_fin
+     FROM jours_acces_libre a JOIN sessions s ON s.id = a.session_id
+     WHERE s.formation_id = ? AND a.date >= date('now')
+     ORDER BY a.date, a.heure_debut`
+  )
+    .bind(id)
+    .all()
+  for (const session of sessions) {
+    session.seances = seances.filter((se) => se.session_id === session.id)
+    session.acces_libre = accesLibre.filter((a) => a.session_id === session.id)
+  }
 
   return c.json({ ...formation, sessions })
 })

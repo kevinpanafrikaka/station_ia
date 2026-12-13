@@ -37,9 +37,12 @@ function CarteFormation({ formation: f, apercu = false, srcImage = null, surClic
         </button>
       ) : couverture}
       <div className="corps-carte">
-        {f.publiee === 1 || f.publiee === true
-          ? <span className="badge ouvert">Publiée</span>
-          : <span className="badge">Masquée</span>}
+        <div className="badges-carte">
+          {f.publiee === 1 || f.publiee === true
+            ? <span className="badge ouvert">Publiée</span>
+            : <span className="badge">Masquée</span>}
+          {(f.certifiante === 1 || f.certifiante === true) && <span className="badge certifiante">Certifiante</span>}
+        </div>
         {apercu
           ? <h3>{titre}</h3>
           // Le lien du titre couvre toute la carte (voir .lien-carte::after dans index.css).
