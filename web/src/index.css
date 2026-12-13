@@ -1951,7 +1951,42 @@ fieldset.panneau legend {
 .badges-carte {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
+}
+/* Pastilles de la carte : icône + texte, bordure fine de la même teinte */
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.pastille.publiee {
+  background: #ecfdf3;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+/* Point vert avec un halo, comme un voyant « en ligne » */
+.pastille .point {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+}
+.pastille.masquee {
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  color: #4b5563;
+}
+.pastille.certifiante {
+  background: linear-gradient(135deg, #fffaeb, #fdefc8);
+  border-color: #f3d37a;
+  color: #8a5300;
 }
 .badge.certifiante {
   background: #fef3c7;
