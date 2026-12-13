@@ -58,15 +58,15 @@ candidaturesPubliques.post('/', async (c) => {
   const { erreur, valeurs } = verifierCandidature(corps)
   if (erreur) return c.json({ erreur }, 400)
 
-  // La session doit exister, appartenir à une formation publiée, avoir les candidatures
-  // ouvertes, ne pas avoir commencé, et sa date limite (s'il y en a une) ne doit pas être passée.
+  // La session doit exister, appartenir à une formation publiée, avoir atteint sa date d'ouverture
+  // des candidatures, ne pas avoir commencé, et sa date limite (s'il y en a une) ne doit pas être passée.
   const session = await c.env.DB.prepare(
     `SELECT s.id, s.date_debut, f.titre
      FROM sessions s
      JOIN formations f ON f.id = s.formation_id
      WHERE s.id = ?
        AND f.publiee = 1
-       AND s.candidatures_ouvertes = 1
+       AND s.date_ouverture_candidature <= date('now')
        AND s.date_debut > date('now')
        AND (s.date_limite_candidature IS NULL OR s.date_limite_candidature >= date('now'))`
   )

@@ -2878,16 +2878,10 @@ fieldset.panneau legend {
 .bloc-candidatures-session {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  align-items: end;
+  align-items: start;
   gap: 14px;
   padding-top: 16px;
   border-top: 1px solid #eef0f4;
-}
-.panneau .bloc-candidatures-session .interrupteur {
-  flex-direction: row; /* .panneau label met les libellés en colonne : on remet l'interrupteur en ligne */
-  align-items: center;
-  margin-right: 0;
-  align-self: center;
 }
 .actions-session {
   display: flex;

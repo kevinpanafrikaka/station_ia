@@ -68,7 +68,7 @@ app.get('/api/formations', async (c) => {
        -- Pas de f.id : le public ne voit que le slug (le lien lisible).
        f.slug, f.titre, f.description, f.duree_heures, f.certifiante,
        MIN(s.date_debut) AS prochaine_session,
-       MAX(CASE WHEN s.candidatures_ouvertes = 1
+       MAX(CASE WHEN s.date_ouverture_candidature <= date('now')
                  AND (s.date_limite_candidature IS NULL OR s.date_limite_candidature >= date('now'))
                 THEN 1 ELSE 0 END) AS candidatures_ouvertes
      FROM formations f
@@ -125,7 +125,7 @@ app.get('/api/formations/:slug', async (c) => {
     `SELECT id, date_debut, date_fin, places_max, date_limite_candidature,
             -- "ouverte" = 1 seulement si on peut VRAIMENT candidater aujourd'hui
             -- (mêmes règles que dans candidatures.js).
-            CASE WHEN candidatures_ouvertes = 1
+            CASE WHEN date_ouverture_candidature <= date('now')
                   AND date_debut > date('now')
                   AND (date_limite_candidature IS NULL OR date_limite_candidature >= date('now'))
                  THEN 1 ELSE 0 END AS candidatures_ouvertes

@@ -53,6 +53,12 @@ async function verifierSession(env, corps) {
   if (limite && !dateValide(limite)) return { erreur: 'Date limite de candidature invalide' }
   if (limite && limite > date_debut) return { erreur: 'La date limite de candidature doit être avant le début' }
 
+  // Date d'ouverture des candidatures : obligatoire. Les candidatures s'ouvrent toutes seules ce jour-là.
+  const ouverture = corps.date_ouverture_candidature
+  if (!dateValide(ouverture)) return { erreur: "La date d'ouverture des candidatures est obligatoire" }
+  if (ouverture >= date_debut) return { erreur: "L'ouverture des candidatures doit être avant le début de la session" }
+  if (limite && ouverture > limite) return { erreur: "L'ouverture des candidatures doit être avant la date limite" }
+
   // Le formateur est facultatif ; s'il est indiqué, il doit exister avec le rôle formateur ou admin
   // (à la Station IA, la plupart des formateurs sont aussi admins).
   let formateurId = null
@@ -65,7 +71,7 @@ async function verifierSession(env, corps) {
   }
 
   return {
-    valeurs: [formateurId, date_debut, date_fin, places, corps.candidatures_ouvertes ? 1 : 0, limite],
+    valeurs: [formateurId, date_debut, date_fin, places, ouverture, limite],
   }
 }
 
@@ -94,7 +100,7 @@ catalogueAdmin.get('/formations', async (c) => {
        -- Sessions où le public peut candidater en ce moment (mêmes règles que le formulaire public).
        (SELECT COUNT(*) FROM sessions s3
         WHERE s3.formation_id = f.id AND f.publiee = 1
-          AND s3.candidatures_ouvertes = 1
+          AND s3.date_ouverture_candidature <= date('now')
           AND s3.date_debut > date('now')
           AND (s3.date_limite_candidature IS NULL OR s3.date_limite_candidature >= date('now'))) AS sessions_ouvertes,
        -- Pour les filtres « En cours » et « Terminées ».
@@ -140,7 +146,11 @@ catalogueAdmin.get('/formations/:id', async (c) => {
 
   const { results: sessions } = await c.env.DB.prepare(
     `SELECT s.id, s.formateur_id, s.date_debut, s.date_fin, s.places_max,
-       s.candidatures_ouvertes, s.date_limite_candidature,
+       s.date_ouverture_candidature, s.date_limite_candidature,
+       -- 1 si on peut candidater aujourd'hui (mêmes règles que le formulaire public).
+       CASE WHEN s.date_ouverture_candidature <= date('now') AND s.date_debut > date('now')
+             AND (s.date_limite_candidature IS NULL OR s.date_limite_candidature >= date('now'))
+            THEN 1 ELSE 0 END AS candidatures_ouvertes,
        u.prenom || ' ' || u.nom AS formateur,
        (SELECT COUNT(*) FROM candidatures ca WHERE ca.session_id = s.id) AS nb_candidatures,
        (SELECT COUNT(*) FROM seances se WHERE se.session_id = s.id) AS nb_seances
@@ -230,7 +240,7 @@ catalogueAdmin.post('/formations/:id/sessions', async (c) => {
   if (erreur) return c.json({ erreur }, 400)
 
   const resultat = await c.env.DB.prepare(
-    `INSERT INTO sessions (formateur_id, date_debut, date_fin, places_max, candidatures_ouvertes,
+    `INSERT INTO sessions (formateur_id, date_debut, date_fin, places_max, date_ouverture_candidature,
        date_limite_candidature, formation_id)
      VALUES (?, ?, ?, ?, ?, ?, ?)`
   )
@@ -239,7 +249,7 @@ catalogueAdmin.post('/formations/:id/sessions', async (c) => {
   return c.json({ id: resultat.meta.last_row_id }, 201)
 })
 
-// PUT /api/admin/sessions/:id : modifier une session (dates, places, ouvrir les candidatures…).
+// PUT /api/admin/sessions/:id : modifier une session (dates, places, dates des candidatures…).
 catalogueAdmin.put('/sessions/:id', async (c) => {
   const id = lireId(c)
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
@@ -267,7 +277,7 @@ catalogueAdmin.put('/sessions/:id', async (c) => {
   const resultat = await c.env.DB.prepare(
     `UPDATE sessions
      SET formateur_id = ?, date_debut = ?, date_fin = ?, places_max = ?,
-         candidatures_ouvertes = ?, date_limite_candidature = ?
+         date_ouverture_candidature = ?, date_limite_candidature = ?
      WHERE id = ?`
   )
     .bind(...valeurs, id)
