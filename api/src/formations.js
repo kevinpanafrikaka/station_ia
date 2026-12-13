@@ -89,7 +89,13 @@ catalogueAdmin.get('/formations', async (c) => {
        MIN(s.date_debut) AS prochaine_session,
        (SELECT COUNT(*) FROM candidatures ca JOIN sessions s2 ON s2.id = ca.session_id
         WHERE s2.formation_id = f.id AND ca.statut = 'en_attente'
-          AND s2.date_debut > date('now')) AS candidatures_en_attente
+          AND s2.date_debut > date('now')) AS candidatures_en_attente,
+       -- Sessions où le public peut candidater en ce moment (mêmes règles que le formulaire public).
+       (SELECT COUNT(*) FROM sessions s3
+        WHERE s3.formation_id = f.id AND f.publiee = 1
+          AND s3.candidatures_ouvertes = 1
+          AND s3.date_debut > date('now')
+          AND (s3.date_limite_candidature IS NULL OR s3.date_limite_candidature >= date('now'))) AS sessions_ouvertes
      FROM formations f
      LEFT JOIN sessions s ON s.formation_id = f.id AND s.date_fin >= date('now')
      GROUP BY f.id

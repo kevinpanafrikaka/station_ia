@@ -2146,34 +2146,72 @@ fieldset.panneau legend {
   text-transform: uppercase;
 }
 
-/* Point rouge clignotant : candidatures à traiter avant le début de la session. */
-.badge.alerte {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.pastille.non-certifiante {
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  color: #6b7280;
 }
-.point-alerte {
+/* Titre de la carte : 2 lignes au maximum, puis « … » (le titre complet est dans la fiche). */
+.corps-carte h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Voyant clignotant au bout de la 1re ligne de la carte.
+   Rouge : candidatures à traiter. Vert : candidatures ouvertes au public. */
+.voyant {
   position: relative;
-  width: 8px;
-  height: 8px;
+  align-self: center;
+  margin-left: auto; /* poussé à droite de la ligne */
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: #dc2626;
   flex-shrink: 0;
 }
+.voyant.rouge { background: #dc2626; color: #dc2626; }
+.voyant.vert { background: #16a34a; color: #16a34a; }
 /* Onde qui s'agrandit et s'efface autour du point, en boucle. */
-.point-alerte::after {
+.voyant::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: #dc2626;
-  animation: onde-alerte 1.4s ease-out infinite;
+  background: currentColor;
+  animation: onde-voyant 1.4s ease-out infinite;
 }
-@keyframes onde-alerte {
+@keyframes onde-voyant {
   from { transform: scale(1); opacity: 0.7; }
   to { transform: scale(2.6); opacity: 0; }
 }
 /* Les personnes qui ont demandé moins d'animations à leur système voient un point fixe. */
 @media (prefers-reduced-motion: reduce) {
-  .point-alerte::after { animation: none; }
+  .voyant::after { animation: none; }
+}
+/* La 1re ligne de la carte tient sur une seule ligne : pastilles compactes. */
+.badges-carte {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.badges-carte .pastille {
+  font-size: 11px;
+  padding: 2px 7px 2px 6px;
+  gap: 4px;
+  white-space: nowrap;
+}
+/* Sur téléphone (carte étroite), seules les icônes restent ;
+   le texte reste disponible au survol (title) et pour les lecteurs d'écran. */
+@media (max-width: 640px) {
+  .badges-carte .libelle-pastille {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .badges-carte .pastille { padding: 4px; }
 }
