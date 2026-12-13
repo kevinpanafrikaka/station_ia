@@ -96,24 +96,24 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
 
   async function generer(e) {
     e.preventDefault()
-    appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances/generer`, 'POST', { creneaux }), 'Séances générées.')
+    appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances/generer`, 'POST', { creneaux }), 'Sessions générées.')
   }
 
   async function enregistrerSeance(e) {
     e.preventDefault()
     const { id, ...valeurs } = seanceEditee
-    if (appliquer(await envoyer(`/api/admin/seances/${id}`, 'PUT', valeurs), 'Séance modifiée.')) setSeanceEditee(null)
+    if (appliquer(await envoyer(`/api/admin/seances/${id}`, 'PUT', valeurs), 'Session modifiée.')) setSeanceEditee(null)
   }
 
   async function ajouterSeance(e) {
     e.preventDefault()
-    if (!nouvelle.date) return notifier.erreur('Choisissez la date de la séance.')
-    if (appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances`, 'POST', nouvelle), 'Séance ajoutée.')) {
+    if (!nouvelle.date) return notifier.erreur('Choisissez la date de la session.')
+    if (appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances`, 'POST', nouvelle), 'Session ajoutée.')) {
       setNouvelle({ ...nouvelle, date: '' })
     }
   }
 
-  if (!seances) return <section className="panneau panneau-seances"><p>Chargement des séances…</p></section>
+  if (!seances) return <section className="panneau panneau-seances"><p>Chargement des sessions…</p></section>
 
   const prevision = simuler(session, creneaux)
   const totalHeures = seances.reduce((t, s) => t + heures(s.heure_debut, s.heure_fin), 0)
@@ -121,7 +121,7 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
   return (
     <section className="panneau panneau-seances">
       <div className="entete-seances">
-        <h3>Séances du {dateLongue(session.date_debut)} au {dateLongue(session.date_fin)}</h3>
+        <h3>Sessions du {dateLongue(session.date_debut)} au {dateLongue(session.date_fin)}</h3>
         {/* « Fermer » seulement quand le panneau est replié dans autre chose (surFermer fourni). */}
         {surFermer && <button type="button" className="bouton-secondaire" onClick={surFermer}>Fermer</button>}
       </div>
@@ -158,25 +158,25 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
             + Ajouter un jour
           </button>
           <button type="submit" disabled={prevision.nombre === 0}>
-            {seances.length > 0 ? 'Regénérer les séances' : 'Générer les séances'}
+            {seances.length > 0 ? 'Regénérer les sessions' : 'Générer les sessions'}
           </button>
         </div>
         <p className="detail">
           {prevision.nombre === 0
             ? 'Aucun de ces jours ne tombe pendant la session.'
-            : `Cela fera ${prevision.nombre} séance${prevision.nombre > 1 ? 's' : ''} (${prevision.total} h).`}
-          {seances.length > 0 && ` Les ${seances.length} séances actuelles seront remplacées.`}
+            : `Cela fera ${prevision.nombre} session${prevision.nombre > 1 ? 's' : ''} (${prevision.total} h).`}
+          {seances.length > 0 && ` Les ${seances.length} sessions actuelles seront remplacées.`}
         </p>
       </form>
       </details>
 
       {/* 2. La liste, à ajuster séance par séance (jour férié, report…). */}
       {seances.length === 0 ? (
-        <p>Aucune séance pour l'instant.</p>
+        <p>Aucune session pour l'instant.</p>
       ) : (
         <>
           <p className="resume-seances">
-            <strong>{seances.length} séance{seances.length > 1 ? 's' : ''}</strong>, {totalHeures} h au total
+            <strong>{seances.length} session{seances.length > 1 ? 's' : ''}</strong>, {totalHeures} h au total
             {dureeFormation && Number(dureeFormation) !== totalHeures && (
               <span className="alerte-duree"> (la formation indique {dureeFormation} h)</span>
             )}
@@ -186,7 +186,7 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
               <li key={s.id}>
                 {seanceEditee?.id === s.id ? (
                   <form className="ligne-creneau" onSubmit={enregistrerSeance}>
-                    <ChampDate etiquette="Date de la séance" valeur={seanceEditee.date} min={session.date_debut} max={session.date_fin}
+                    <ChampDate etiquette="Date de la session" valeur={seanceEditee.date} min={session.date_debut} max={session.date_fin}
                       surChangement={(v) => setSeanceEditee({ ...seanceEditee, date: v })} />
                     <ChampHeure etiquette="Heure de début" valeur={seanceEditee.heure_debut}
                       surChangement={(v) => setSeanceEditee({ ...seanceEditee, heure_debut: v })} />
@@ -204,7 +204,7 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
                     <span className="actions">
                       <button type="button" className="bouton-secondaire" onClick={() => setSeanceEditee(s)}>Modifier</button>
                       <button type="button" className="bouton-secondaire"
-                        onClick={async () => appliquer(await envoyer(`/api/admin/seances/${s.id}`, 'DELETE'), 'Séance supprimée.')}>
+                        onClick={async () => appliquer(await envoyer(`/api/admin/seances/${s.id}`, 'DELETE'), 'Session supprimée.')}>
                         Supprimer
                       </button>
                     </span>
@@ -218,12 +218,12 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
 
       {/* 3. Une séance en plus (rattrapage). */}
       <form className="ligne-creneau" onSubmit={ajouterSeance}>
-        <ChampDate etiquette="Date de la nouvelle séance" valeur={nouvelle.date} min={session.date_debut} max={session.date_fin}
+        <ChampDate etiquette="Date de la nouvelle session" valeur={nouvelle.date} min={session.date_debut} max={session.date_fin}
           surChangement={(v) => setNouvelle({ ...nouvelle, date: v })} />
         <ChampHeure etiquette="Heure de début" valeur={nouvelle.heure_debut} surChangement={(v) => setNouvelle({ ...nouvelle, heure_debut: v })} />
         <span>à</span>
         <ChampHeure etiquette="Heure de fin" valeur={nouvelle.heure_fin} surChangement={(v) => setNouvelle({ ...nouvelle, heure_fin: v })} />
-        <button type="submit" className="bouton-secondaire">+ Ajouter une séance</button>
+        <button type="submit" className="bouton-secondaire">+ Ajouter une session</button>
       </form>
     </section>
   )

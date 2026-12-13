@@ -166,11 +166,11 @@ function ContenuFiche({ id }) {
       }
       // Puis on ouvre la fiche de la formation. Le toast survit au changement de page.
       // replace: true : le bouton « Précédent » du navigateur ne ramène pas au formulaire vide.
-      notifier.succes('Formation créée. Planifiez maintenant ses séances, en bas de la page.')
+      notifier.succes('Formation créée. Planifiez maintenant ses sessions, en bas de la page.')
       naviguer(`/espace/formations/${json.id}`, { replace: true })
     } else {
       notifier.succes('Formation enregistrée.')
-      setVersion(version + 1) // recharge les dates (et fait apparaître les séances d'une copie)
+      setVersion(version + 1) // recharge les dates (et fait apparaître les sessions d'une copie)
     }
   }
 
@@ -234,7 +234,7 @@ function ContenuFiche({ id }) {
           <ol className="etapes-creation" aria-label="Étapes de la création">
             <li className="active" aria-current="step"><span>1</span> Informations</li>
             <li className="trait" aria-hidden="true" />
-            <li><span>2</span> Séances</li>
+            <li><span>2</span> Sessions</li>
           </ol>
         )}
         {/* En modification : les trois onglets, avec le même style que les étapes de création. */}
@@ -455,8 +455,8 @@ function ContenuFiche({ id }) {
             />
           ) : (
             <section className="panneau panneau-seances">
-              <h3>Séances</h3>
-              <p className="detail">Choisissez les dates de la formation et enregistrez : vous pourrez ensuite planifier ses séances ici.</p>
+              <h3>Sessions</h3>
+              <p className="detail">Choisissez les dates de la formation et enregistrez : vous pourrez ensuite planifier ses sessions ici.</p>
             </section>
           )}
         </div>
