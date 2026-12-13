@@ -33,8 +33,6 @@ export default function ConseilImage({ surContinuer, surFermer }) {
         aria-labelledby="titre-conseil-image"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Petit cadre portrait pour illustrer le format 4:5 */}
-        <div className="illustration-4-5" aria-hidden="true"><span>4:5</span></div>
         <h2 id="titre-conseil-image">Une image en portrait</h2>
         <p>
           Pour un meilleur rendu, choisissez une image au format <strong>4:5</strong>, comme un post
