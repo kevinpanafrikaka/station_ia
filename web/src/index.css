@@ -1654,13 +1654,31 @@ fieldset.panneau legend {
   gap: 8px;
 }
 .colonne-apercu .carte-formation {
+  width: 100%; /* dans la scène en flex, sinon la carte rétrécit */
   max-width: 200px;
   margin: 0 auto; /* carte centrée dans son panneau */
 }
-/* La colonne de droite suit le défilement (sur ordinateur seulement). */
+/* La colonne de droite prend toute la hauteur de la colonne des champs :
+   le bas de l'aperçu s'aligne sur le bas du bloc « Public et organisation ». */
 .colonne-apercu {
-  position: sticky;
-  top: 72px; /* sous la barre du haut, elle aussi collée en haut */
+  align-self: stretch; /* la grille a align-items: start ; ici on étire */
+  display: flex;
+  flex-direction: column;
+}
+.colonne-apercu > .panneau {
+  flex: 1;
+  margin-bottom: 0;
+}
+/* La « scène » grise prend la place restante, la carte reste centrée dedans. */
+.colonne-apercu .scene-apercu {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Pas de marge sous le dernier bloc de gauche, sinon les deux bas ne s'alignent pas. */
+.colonne-champs > .panneau:last-child {
+  margin-bottom: 0;
 }
 /* Numéro rond devant le titre de chaque bloc */
 .panneau .numero {
@@ -1902,10 +1920,6 @@ fieldset.panneau legend {
 @media (max-width: 900px) {
   .grille-fiche {
     grid-template-columns: 1fr;
-  }
-  /* Une seule colonne : l'aperçu ne doit plus rester collé en haut. */
-  .colonne-apercu {
-    position: static;
   }
   .colonne-apercu .carte-formation {
     max-width: 200px;
