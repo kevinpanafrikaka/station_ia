@@ -474,14 +474,11 @@ function ContenuFiche({ id }) {
               <li key={s.id} className={`carte-session${s.id === sessionEditee ? ' en-edition' : ''}`}>
                 <div className="haut-carte-session">
                   <p className="dates-session">{dateLongue(s.date_debut)} <span>au</span> {dateLongue(s.date_fin)}</p>
-                  {s.candidatures_ouvertes === 1
-                    ? <span className="pastille-session ouverte">Candidatures ouvertes</span>
-                    : <span className="pastille-session">Candidatures fermées</span>}
                 </div>
                 <dl className="infos-session">
                   <div><dt>Places</dt><dd>{s.places_max}</dd></div>
                   <div><dt>Formateur</dt><dd>{s.formateur ?? 'Pas encore choisi'}</dd></div>
-                  <div><dt>Candidatures</dt><dd>{s.nb_candidatures}</dd></div>
+                  <div><dt>Candidatures</dt><dd>{s.nb_candidatures} · {s.candidatures_ouvertes === 1 ? 'ouvertes' : 'fermées'}</dd></div>
                   <div><dt>Date limite</dt><dd>{s.date_limite_candidature ? formaterDate(s.date_limite_candidature) : 'Aucune'}</dd></div>
                 </dl>
                 <div className="actions-carte-session">
@@ -532,11 +529,11 @@ function LienPublic({ slug, titre, publiee, sessions }) {
     && s.date_debut > aujourdhui
     && (!s.date_limite_candidature || s.date_limite_candidature >= aujourdhui))
 
-  let statut
-  if (!publiee) statut = { visible: false, texte: 'Pas encore visible : la formation est masquée.' }
-  else if (sessions.length === 0) statut = { visible: false, texte: "Pas encore visible : ajoutez d'abord une session." }
-  else if (ouvertes.length === 0) statut = { visible: false, texte: "Pas encore visible : aucune session n'a ses candidatures ouvertes." }
-  else statut = { visible: true, texte: `Visible : les candidatures sont ouvertes (${ouvertes.length} session${ouvertes.length > 1 ? 's' : ''}).` }
+  // Avertissement en texte simple, seulement quand le lien ne mène pas encore à un formulaire ouvert.
+  let avertissement = null
+  if (!publiee) avertissement = 'Pas encore visible : la formation est masquée.'
+  else if (sessions.length === 0) avertissement = "Pas encore visible : ajoutez d'abord une session."
+  else if (ouvertes.length === 0) avertissement = "Pas encore visible : aucune session n'a ses candidatures ouvertes."
 
   async function copier() {
     await navigator.clipboard.writeText(lien)
@@ -548,13 +545,8 @@ function LienPublic({ slug, titre, publiee, sessions }) {
 
   return (
     <section className="carte lien-public">
-      <div className="haut-lien-public">
-        <h2>Lien de candidature</h2>
-        <span className={`statut-lien${statut.visible ? ' visible' : ''}`}>
-          <span className="point-statut" aria-hidden="true" />
-          {statut.texte}
-        </span>
-      </div>
+      <h2>Lien de candidature</h2>
+      {avertissement && <p className="avertissement-lien">{avertissement}</p>}
       <div className="ligne-lien">
         <code className="adresse-lien">{lien}</code>
         <button type="button" onClick={copier}>Copier</button>

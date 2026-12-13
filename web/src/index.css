@@ -1194,39 +1194,14 @@ button.lien {
   padding: 16px;
   border-radius: 12px;
 }
-.haut-lien-public {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-.haut-lien-public h2 {
+.lien-public h2 {
   margin: 0;
   font-size: 1.05rem;
 }
-.statut-lien {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #475569;
-  font-size: 13px;
-}
-.statut-lien.visible {
-  background: #dcfce7;
-  color: #15803d;
-}
-.point-statut {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #94a3b8;
-}
-.statut-lien.visible .point-statut {
-  background: #16a34a;
+.avertissement-lien {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
 }
 .lien-public .ligne-lien {
   display: flex;
@@ -2954,18 +2929,6 @@ fieldset.panneau legend {
   font-family: system-ui, sans-serif;
   font-weight: 400;
   color: #6b7280;
-}
-.pastille-session {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 600;
-}
-.pastille-session.ouverte {
-  background: #dcfce7;
-  color: #15803d;
 }
 .infos-session {
   display: grid;
