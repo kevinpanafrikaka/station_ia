@@ -7,22 +7,21 @@ import { hacherJeton, hacherMotDePasse, verifierMotDePasse } from './securite.js
 export const moi = new Hono()
 moi.use('*', exigerRole('admin', 'formateur', 'apprenant'))
 
-// GET /api/moi/formations : les sessions qui concernent la personne connectée.
-// - apprenant : les sessions où il est inscrit ;
-// - formateur : les sessions qu'il anime.
+// GET /api/moi/formations : les formations qui concernent la personne connectée.
+// - apprenant : celles où il est inscrit ;
+// - formateur : celles qu'il anime.
 // (Les admins voient toutes les formations sur une autre page.)
 moi.get('/formations', async (c) => {
   const utilisateur = c.get('utilisateur')
   const { results } = await c.env.DB.prepare(
-    `SELECT s.id AS session_id, s.date_debut, s.date_fin, f.id AS formation_id, f.titre, f.duree_heures,
+    `SELECT f.id AS formation_id, f.date_debut, f.date_fin, f.titre, f.duree_heures,
        fo.prenom AS formateur_prenom, fo.nom AS formateur_nom,
-       CASE WHEN s.formateur_id = ? THEN 'formateur' ELSE 'apprenant' END AS mon_role
-     FROM sessions s
-     JOIN formations f ON f.id = s.formation_id
-     LEFT JOIN utilisateurs fo ON fo.id = s.formateur_id
-     WHERE s.formateur_id = ?
-        OR EXISTS (SELECT 1 FROM inscriptions i WHERE i.session_id = s.id AND i.apprenant_id = ?)
-     ORDER BY s.date_debut`
+       CASE WHEN f.formateur_id = ? THEN 'formateur' ELSE 'apprenant' END AS mon_role
+     FROM formations f
+     LEFT JOIN utilisateurs fo ON fo.id = f.formateur_id
+     WHERE f.formateur_id = ?
+        OR EXISTS (SELECT 1 FROM inscriptions i WHERE i.formation_id = f.id AND i.apprenant_id = ?)
+     ORDER BY f.date_debut`
   )
     .bind(utilisateur.id, utilisateur.id, utilisateur.id)
     .all()
@@ -44,21 +43,21 @@ moi.get('/resume', async (c) => {
       { valeur: await nombre('SELECT COUNT(*) AS n FROM formations'), libelle: 'formations' },
       { valeur: await nombre("SELECT COUNT(*) AS n FROM candidatures WHERE statut != 'en_attente'"),
         libelle: 'candidatures traitées' },
-      { valeur: await nombre('SELECT COUNT(*) AS n FROM sessions WHERE formateur_id = ?', utilisateur.id),
-        libelle: 'sessions animées' },
+      { valeur: await nombre('SELECT COUNT(*) AS n FROM formations WHERE formateur_id = ?', utilisateur.id),
+        libelle: 'formations animées' },
     ]
   } else if (utilisateur.role === 'formateur') {
     chiffres = [
-      { valeur: await nombre('SELECT COUNT(*) AS n FROM sessions WHERE formateur_id = ?', utilisateur.id),
-        libelle: 'sessions animées' },
+      { valeur: await nombre('SELECT COUNT(*) AS n FROM formations WHERE formateur_id = ?', utilisateur.id),
+        libelle: 'formations animées' },
     ]
   } else {
     chiffres = [
       { valeur: await nombre('SELECT COUNT(*) AS n FROM inscriptions WHERE apprenant_id = ?', utilisateur.id),
-        libelle: 'sessions suivies' },
+        libelle: 'formations suivies' },
     ]
   }
-  // En français, 0 et 1 se mettent au singulier : « 1 session suivie ».
+  // En français, 0 et 1 se mettent au singulier : « 1 formation suivie ».
   // Tous nos libellés forment leur pluriel avec un « s » à la fin de chaque mot.
   for (const ch of chiffres) {
     if (ch.valeur <= 1) ch.libelle = ch.libelle.replace(/s\b/g, '')

@@ -26,8 +26,8 @@ function CarteFormation({ formation }) {
       <p className="detail">
         Durée : {formation.duree_heures} h
         {formation.prochaine_session
-          ? ` · Prochaine session : ${formaterDate(formation.prochaine_session)}`
-          : ' · Aucune session prévue'}
+          ? ` · Début : ${formaterDate(formation.prochaine_session)}`
+          : ' · Dates à venir'}
       </p>
       {formation.candidatures_ouvertes === 1 ? (
         <p className="badge ouvert">Candidatures ouvertes</p>

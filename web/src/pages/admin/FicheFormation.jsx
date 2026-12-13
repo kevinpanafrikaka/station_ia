@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
-import SeancesSession from './SeancesSession.jsx'
+import SeancesFormation from './SeancesFormation.jsx'
 import CarteFormation from '../../composants/CarteFormation.jsx'
 import ChampDate from '../../composants/ChampDate.jsx'
 import MenuDeroulant from '../../composants/MenuDeroulant.jsx'
@@ -18,7 +18,8 @@ const TYPES = [
   { valeur: 'formation', libelle: 'Formation' },
   { valeur: 'acces_libre', libelle: 'Accès libre' },
 ]
-const SESSION_VIDE = {
+// Les dates de la formation (rangées dans la table formations depuis la suppression des sessions).
+const DATES_VIDES = {
   date_debut: '', date_fin: '', places_max: '', formateur_id: '',
   date_ouverture_candidature: '', date_limite_candidature: '',
 }
@@ -80,15 +81,14 @@ function ContenuFiche({ id }) {
   }
 
   const [formation, setFormation] = useState(creation ? FORMATION_VIDE : null)
-  const [sessions, setSessions] = useState([])
   const [formateurs, setFormateurs] = useState([])
   const [erreurChargement, setErreurChargement] = useState(null)
   const notifier = useNotifier()
 
-  // Les dates de la formation (sa session unique). En création, les candidatures ouvrent aujourd'hui par défaut.
-  const [session, setSession] = useState(() => (creation ? { ...SESSION_VIDE, date_ouverture_candidature: aujourdhuiIso() } : SESSION_VIDE))
+  // Les dates de la formation. En création, les candidatures ouvrent aujourd'hui par défaut.
+  const [dates, setDates] = useState(() => (creation ? { ...DATES_VIDES, date_ouverture_candidature: aujourdhuiIso() } : DATES_VIDES))
 
-  // Passe à version + 1 pour recharger la formation et ses sessions.
+  // Passe à version + 1 pour recharger la formation.
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
@@ -100,24 +100,20 @@ function ContenuFiche({ id }) {
           setErreurChargement(json.erreur ?? 'Chargement impossible')
           return
         }
-        const { sessions: liste, ...reste } = json
         // Les champs vides arrivent à null ; un <input> attend du texte, d'où le "?? ''".
-        setFormation({ ...reste, public_vise: reste.public_vise ?? '', prerequis: reste.prerequis ?? '', publiee: reste.publiee === 1, certifiante: reste.certifiante === 1 })
-        setSessions(liste)
-        // liste[0] = la session la plus récente : c'est elle qu'on modifie dans le formulaire.
-        const s = liste[0]
-        if (s) {
-          setSession({
-            date_debut: s.date_debut,
-            date_fin: s.date_fin,
-            places_max: String(s.places_max),
-            formateur_id: s.formateur_id ? String(s.formateur_id) : '',
-            date_ouverture_candidature: s.date_ouverture_candidature ?? '',
-            date_limite_candidature: s.date_limite_candidature ?? '',
+        setFormation({ ...json, public_vise: json.public_vise ?? '', prerequis: json.prerequis ?? '', publiee: json.publiee === 1, certifiante: json.certifiante === 1 })
+        if (json.date_debut) {
+          setDates({
+            date_debut: json.date_debut,
+            date_fin: json.date_fin,
+            places_max: String(json.places_max),
+            formateur_id: json.formateur_id ? String(json.formateur_id) : '',
+            date_ouverture_candidature: json.date_ouverture_candidature ?? '',
+            date_limite_candidature: json.date_limite_candidature ?? '',
           })
         } else {
           // Formation sans dates (ex. une copie) : on propose d'ouvrir les candidatures aujourd'hui.
-          setSession({ ...SESSION_VIDE, date_ouverture_candidature: aujourdhuiIso() })
+          setDates({ ...DATES_VIDES, date_ouverture_candidature: aujourdhuiIso() })
         }
       })
   }, [id, creation, version])
@@ -138,20 +134,20 @@ function ContenuFiche({ id }) {
   async function enregistrerFormation(e) {
     e.preventDefault()
     // Nos champs de date ne sont pas des <input required> : on vérifie nous-mêmes avant d'envoyer.
-    if (!session.date_debut || !session.date_fin) {
+    if (!dates.date_debut || !dates.date_fin) {
       notifier.erreur('Choisissez la date de début et la date de fin.')
       return
     }
-    if (!(Number(session.places_max) >= 1)) {
+    if (!(Number(dates.places_max) >= 1)) {
       notifier.erreur('Indiquez le nombre de places (au moins 1).')
       return
     }
-    if (!session.date_ouverture_candidature) {
+    if (!dates.date_ouverture_candidature) {
       notifier.erreur("Choisissez la date d'ouverture des candidatures.")
       return
     }
-    // Formation et dates partent ensemble : le serveur enregistre les deux d'un coup.
-    const donnees = { ...formation, session }
+    // Formation et dates partent ensemble, dans un seul objet.
+    const donnees = { ...formation, ...dates }
     const { ok, json } = creation
       ? await envoyer('/api/admin/formations', 'POST', donnees)
       : await envoyer(`/api/admin/formations/${id}`, 'PUT', donnees)
@@ -170,7 +166,7 @@ function ContenuFiche({ id }) {
       naviguer(`/espace/formations/${json.id}`, { replace: true })
     } else {
       notifier.succes('Formation enregistrée.')
-      setVersion(version + 1) // recharge les dates (et fait apparaître les sessions d'une copie)
+      setVersion(version + 1) // recharge les dates (et fait apparaître le planning d'une copie)
     }
   }
 
@@ -202,8 +198,6 @@ function ContenuFiche({ id }) {
   }
 
   if (!formation) return erreurChargement ? <p className="erreur">{erreurChargement}</p> : <p>Chargement…</p>
-
-  const nbCandidatures = sessions.reduce((total, s) => total + s.nb_candidatures, 0)
 
   return (
     <>
@@ -248,13 +242,12 @@ function ContenuFiche({ id }) {
                   className={onglet === o.valeur ? 'active' : ''}
                   aria-current={onglet === o.valeur ? 'page' : undefined}
                   title={o.libelle}
-                  // On change seulement la fin de l'adresse (#sessions…), sans recharger la page.
+                  // On change seulement la fin de l'adresse (#candidatures), sans recharger la page.
                   onClick={() => { naviguer({ hash: o.valeur === 'informations' ? '' : o.valeur }, { replace: true }) }}
                 >
                   <span className="numero">{i + 1}</span>
                   <span className="libelle">{o.libelle}</span>
-                  {o.valeur === 'sessions' && <span className="compte">{sessions.length}</span>}
-                  {o.valeur === 'candidatures' && <span className="compte">{nbCandidatures}</span>}
+                  {o.valeur === 'candidatures' && <span className="compte">{formation.nb_candidatures ?? 0}</span>}
                 </button>
               </Fragment>
             ))}
@@ -371,32 +364,32 @@ function ContenuFiche({ id }) {
 
           </aside>
 
-          {/* Les dates de la formation (en base : sa session unique), sur toute la largeur. */}
+          {/* Les dates de la formation, sur toute la largeur. */}
           <fieldset className="panneau dates-fiche">
             <legend><span className="numero">3</span> Dates et candidatures</legend>
             <div className="grille-session">
               <div className="champ">
                 <span className="libelle">Début</span>
-                <ChampDate etiquette="Début" valeur={session.date_debut}
-                  surChangement={(v) => setSession({ ...session, date_debut: v })} />
+                <ChampDate etiquette="Début" valeur={dates.date_debut}
+                  surChangement={(v) => setDates({ ...dates, date_debut: v })} />
               </div>
               <div className="champ">
                 <span className="libelle">Fin</span>
                 {/* La fin ne peut pas être avant le début. */}
-                <ChampDate etiquette="Fin" valeur={session.date_fin} min={session.date_debut || undefined}
-                  surChangement={(v) => setSession({ ...session, date_fin: v })} />
+                <ChampDate etiquette="Fin" valeur={dates.date_fin} min={dates.date_debut || undefined}
+                  surChangement={(v) => setDates({ ...dates, date_fin: v })} />
               </div>
               <label className="champ">
                 <span className="libelle">Places</span>
                 <input name="places_max" type="number" min="1" inputMode="numeric" placeholder="Ex. : 25"
-                  value={session.places_max} onChange={(e) => setSession({ ...session, places_max: e.target.value })} />
+                  value={dates.places_max} onChange={(e) => setDates({ ...dates, places_max: e.target.value })} />
               </label>
               <div className="champ">
                 <span className="libelle">Formateur <span className="facultatif">(facultatif)</span></span>
                 <MenuDeroulant
                   etiquette="Formateur"
-                  valeur={session.formateur_id}
-                  surChangement={(v) => setSession({ ...session, formateur_id: v })}
+                  valeur={dates.formateur_id}
+                  surChangement={(v) => setDates({ ...dates, formateur_id: v })}
                   options={[
                     { valeur: '', libelle: 'Pas encore choisi' },
                     ...formateurs.map((f) => ({ valeur: String(f.id), libelle: f.nom })),
@@ -409,15 +402,15 @@ function ContenuFiche({ id }) {
               <div className="champ">
                 <span className="libelle">Ouverture des candidatures</span>
                 <ChampDate etiquette="Ouverture des candidatures"
-                  valeur={session.date_ouverture_candidature} max={session.date_debut || undefined}
-                  surChangement={(v) => setSession({ ...session, date_ouverture_candidature: v })} />
+                  valeur={dates.date_ouverture_candidature} max={dates.date_debut || undefined}
+                  surChangement={(v) => setDates({ ...dates, date_ouverture_candidature: v })} />
               </div>
               <div className="champ">
                 <span className="libelle">Date limite de candidature <span className="facultatif">(facultatif)</span></span>
                 <ChampDate etiquette="Date limite de candidature" facultatif texteVide="Jusqu'à la veille du début"
-                  valeur={session.date_limite_candidature}
-                  min={session.date_ouverture_candidature || undefined} max={session.date_debut || undefined}
-                  surChangement={(v) => setSession({ ...session, date_limite_candidature: v })} />
+                  valeur={dates.date_limite_candidature}
+                  min={dates.date_ouverture_candidature || undefined} max={dates.date_debut || undefined}
+                  surChangement={(v) => setDates({ ...dates, date_limite_candidature: v })} />
               </div>
             </div>
           </fieldset>
@@ -444,14 +437,13 @@ function ContenuFiche({ id }) {
       {/* Sous le formulaire (en modification) : le lien à partager, puis les séances. */}
       {onglet === 'informations' && !creation && (
         <div className="suite-fiche">
-          <LienPublic slug={formation.slug} titre={formation.titre} publiee={Boolean(formation.publiee)} sessions={sessions} />
-          {sessions[0] ? (
-            <SeancesSession
-              key={sessions[0].id}
-              session={sessions[0]}
-              dureeFormation={formation.duree_heures}
+          <LienPublic formation={formation} />
+          {formation.date_debut ? (
+            <SeancesFormation
+              key={`${formation.date_debut}-${formation.date_fin}`}
+              formation={formation}
               // Met à jour le nombre de séances, sans tout recharger.
-              surChangement={(n) => setSessions(sessions.map((x, i) => (i === 0 ? { ...x, nb_seances: n } : x)))}
+              surChangement={(n) => setFormation({ ...formation, nb_seances: n })}
             />
           ) : (
             <section className="panneau panneau-seances">
@@ -470,28 +462,25 @@ function ContenuFiche({ id }) {
 
 // La carte du lien de candidature, à envoyer aux futurs participants (WhatsApp, email, réseaux sociaux).
 // Au lieu d'un texte d'explication fixe, elle dit EN DIRECT si le formulaire est visible ou pourquoi il ne l'est pas.
-function LienPublic({ slug, titre, publiee, sessions }) {
+function LienPublic({ formation }) {
+  const { slug, titre } = formation
   const notifier = useNotifier()
   // window.location.origin = l'adresse du site (ex. https://station-ia.stationia.workers.dev).
   // Le lien utilise le slug (tiré du titre), pas le numéro de la formation.
   const lien = `${window.location.origin}/formations/${slug}`
 
   // « candidatures_ouvertes » est calculé par le serveur à partir des dates (ouverture, début, limite).
-  const ouvertes = sessions.filter((s) => s.candidatures_ouvertes === 1)
-  // Prochaine ouverture programmée (date à venir), pour l'annoncer dans l'avertissement.
   // useState(() => ...) : la date du jour est lue une seule fois, à l'affichage de la carte.
   const [aujourdhui] = useState(aujourdhuiIso)
-  const prochaine = sessions
-    .map((s) => s.date_ouverture_candidature)
-    .filter((d) => d && d > aujourdhui)
-    .sort()[0]
+  const ouverture = formation.date_ouverture_candidature
 
   // Avertissement en texte simple, seulement quand le lien ne mène pas encore à un formulaire ouvert.
+  // On lit la version ENREGISTRÉE (formation), pas le formulaire en cours de saisie.
   let avertissement = null
-  if (!publiee) avertissement = 'Pas encore visible : la formation est masquée.'
-  else if (sessions.length === 0) avertissement = "Pas encore visible : choisissez d'abord les dates de la formation."
-  else if (ouvertes.length === 0 && prochaine) avertissement = `Pas encore visible : les candidatures ouvrent le ${formaterDate(prochaine)}.`
-  else if (ouvertes.length === 0) avertissement = 'Pas encore visible : les candidatures sont fermées.'
+  if (!formation.publiee) avertissement = 'Pas encore visible : la formation est masquée.'
+  else if (!formation.date_debut) avertissement = "Pas encore visible : choisissez d'abord les dates de la formation."
+  else if (formation.candidatures_ouvertes !== 1 && ouverture && ouverture > aujourdhui) avertissement = `Pas encore visible : les candidatures ouvrent le ${formaterDate(ouverture)}.`
+  else if (formation.candidatures_ouvertes !== 1) avertissement = 'Pas encore visible : les candidatures sont fermées.'
 
   async function copier() {
     await navigator.clipboard.writeText(lien)
