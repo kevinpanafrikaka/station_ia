@@ -66,8 +66,10 @@ function CarteFormation({ formation: f, apercu = false, srcImage = null, surClic
         <p className="detail"><span className="texte-long">Durée : </span>{f.duree_heures || '?'} h</p>
         {!apercu && f.candidatures_en_attente > 0 && (
           // Le « #candidatures » ouvre directement l'onglet Candidatures de la fiche.
-          <Link to={`/espace/formations/${f.id}#candidatures`} className="badge en_attente lien-dessus">
-            {f.candidatures_en_attente} <span className="texte-long">{f.candidatures_en_attente === 1 ? 'candidature' : 'candidatures'}</span> à traiter
+          <Link to={`/espace/formations/${f.id}#candidatures`} className="badge en_attente lien-dessus alerte">
+            {/* Point rouge qui clignote : des candidatures attendent une réponse avant le début. */}
+            <span className="point-alerte" aria-hidden="true" />
+            <span>{f.candidatures_en_attente} <span className="texte-long">{f.candidatures_en_attente === 1 ? 'candidature' : 'candidatures'}</span> à traiter</span>
           </Link>
         )}
       </div>

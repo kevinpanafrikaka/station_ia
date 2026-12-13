@@ -80,13 +80,16 @@ function lireId(c, nom = 'id') {
 
 // GET /api/admin/formations : toutes les formations, publiées ou non,
 // avec le nombre de sessions à venir et de candidatures en attente.
+// Seules comptent les candidatures des sessions PAS ENCORE COMMENCÉES :
+// une fois la session commencée, il est trop tard pour les traiter.
 catalogueAdmin.get('/formations', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT f.id, f.titre, f.duree_heures, f.publiee, f.certifiante, f.couverture_version,
        COUNT(s.id) AS sessions_a_venir,
        MIN(s.date_debut) AS prochaine_session,
        (SELECT COUNT(*) FROM candidatures ca JOIN sessions s2 ON s2.id = ca.session_id
-        WHERE s2.formation_id = f.id AND ca.statut = 'en_attente') AS candidatures_en_attente
+        WHERE s2.formation_id = f.id AND ca.statut = 'en_attente'
+          AND s2.date_debut > date('now')) AS candidatures_en_attente
      FROM formations f
      LEFT JOIN sessions s ON s.formation_id = f.id AND s.date_fin >= date('now')
      GROUP BY f.id
