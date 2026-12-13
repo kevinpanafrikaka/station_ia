@@ -33,7 +33,10 @@ function voyant(f) {
 function CarteFormation({ formation: f, apercu = false, srcImage = null, surClicImage = null, aUneImage = true }) {
   const titre = f.titre.trim() || 'Titre de la formation'
   const couverture = <Couverture formation={{ ...f, titre }} src={srcImage} />
-  const temps = apercu ? null : deroulement(f)
+  // Seules les formations publiées passent à En cours / Terminée : une formation masquée
+  // garde toujours sa pastille « Masquée » (choix de Kevin).
+  const publiee = f.publiee === 1 || f.publiee === true
+  const temps = apercu || !publiee ? null : deroulement(f)
   // Une fois la formation commencée ou terminée, plus de voyant (choix de Kevin).
   const etat = temps ? null : voyant(f)
   return (
@@ -48,7 +51,7 @@ function CarteFormation({ formation: f, apercu = false, srcImage = null, surClic
       <div className="corps-carte">
         {/* 1re ligne : publication, certificat, voyant */}
         <div className="badges-carte">
-          {/* 1re pastille : En cours / Terminée remplacent Publiée / Masquée. */}
+          {/* 1re pastille : pour une formation publiée, En cours / Terminée remplacent Publiée. */}
           {temps === 'en_cours' ? (
             <span className="pastille en-cours" title="En cours">
               {/* Lecture : la formation se déroule */}
@@ -65,7 +68,7 @@ function CarteFormation({ formation: f, apercu = false, srcImage = null, surClic
               </svg>
               <span className="libelle-pastille">Terminée</span>
             </span>
-          ) : f.publiee === 1 || f.publiee === true
+          ) : publiee
             ? <span className="pastille publiee" title="Publiée"><span className="point" aria-hidden="true" /><span className="libelle-pastille">Publiée</span></span>
             : (
               <span className="pastille masquee" title="Masquée">
