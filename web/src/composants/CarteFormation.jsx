@@ -2,10 +2,10 @@ import { Link } from 'react-router'
 import { Couverture } from './CouvertureFormation.jsx'
 
 // Où en est la formation dans le temps (seulement dans la liste, pas dans l'aperçu) :
-// - 'en_cours' : une session a commencé et n'est pas finie ;
-// - 'terminee' : au moins une session finie, et plus rien en cours ni à venir ;
-// - null : pas encore commencée (ou aucune session).
-// sessions_a_venir compte les sessions pas encore finies (en cours comprises).
+// - 'en_cours' : la formation a commencé et n'est pas finie ;
+// - 'terminee' : la formation est finie ;
+// - null : pas encore commencée (ou sans dates).
+// Depuis la suppression des sessions, ces colonnes valent 0 ou 1 (une seule période par formation).
 function deroulement(f) {
   if (f.sessions_en_cours > 0) return 'en_cours'
   if (f.sessions_terminees > 0 && f.sessions_a_venir === 0) return 'terminee'
@@ -13,7 +13,7 @@ function deroulement(f) {
 }
 
 // Le voyant clignotant de la carte (seulement dans la liste, pas dans l'aperçu) :
-// - rouge : des candidatures attendent une réponse avant le début d'une session (priorité) ;
+// - rouge : des candidatures attendent une réponse avant le début de la formation (priorité) ;
 // - vert : le public peut candidater en ce moment ;
 // - rien sinon.
 function voyant(f) {

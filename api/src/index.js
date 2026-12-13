@@ -25,7 +25,7 @@ app.route('/api/auth', auth)
 app.route('/api/admin/equipe', equipe)
 app.route('/api/invitations', invitationsPubliques)
 
-// La gestion des formations et des sessions par les admins (voir formations.js).
+// La gestion des formations par les admins (voir formations.js).
 // Traitement des candidatures (admins) et inscription du candidat retenu (voir candidaturesAdmin.js).
 app.route('/api/admin/candidatures', candidaturesAdmin)
 app.route('/api/inscription', inscriptionPublique)
@@ -37,7 +37,7 @@ app.route('/api/moi', moi)
 app.route('/api/photos', photos)
 
 app.route('/api/admin', catalogueAdmin)
-// Les séances des sessions (dates et horaires de chaque cours) : seances.js, réservé aux admins.
+// Les séances de chaque formation (dates et horaires de chaque cours) : seances.js, réservé aux admins.
 app.route('/api/admin', seancesAdmin)
 
 // Les candidatures envoyées depuis la partie publique (voir candidatures.js).
@@ -59,7 +59,7 @@ app.get('/api/sante', (c) => {
 // ---------------------------------------------------------------------------
 
 // GET /api/formations : liste des formations publiées,
-// avec la date de la prochaine session et l'état des candidatures.
+// avec leur date de début (si elle est à venir) et l'état des candidatures.
 app.get('/api/formations', async (c) => {
   // c.env.DB est la base D1 déclarée dans wrangler.jsonc ("binding": "DB").
   // prepare() prépare la requête SQL, all() l'exécute et renvoie toutes les lignes.
@@ -67,22 +67,20 @@ app.get('/api/formations', async (c) => {
     `SELECT
        -- Pas de f.id : le public ne voit que le slug (le lien lisible).
        f.slug, f.titre, f.description, f.duree_heures, f.certifiante, f.type,
-       MIN(s.date_debut) AS prochaine_session,
-       MAX(CASE WHEN s.date_ouverture_candidature <= date('now')
-                 AND (s.date_limite_candidature IS NULL OR s.date_limite_candidature >= date('now'))
-                THEN 1 ELSE 0 END) AS candidatures_ouvertes
+       -- « prochaine_session » : la date de début si la formation n'a pas encore commencé, sinon NULL.
+       CASE WHEN f.date_debut > date('now') THEN f.date_debut END AS prochaine_session,
+       CASE WHEN f.date_ouverture_candidature <= date('now') AND f.date_debut > date('now')
+             AND (f.date_limite_candidature IS NULL OR f.date_limite_candidature >= date('now'))
+            THEN 1 ELSE 0 END AS candidatures_ouvertes
      FROM formations f
-     LEFT JOIN sessions s
-       ON s.formation_id = f.id AND s.date_debut > date('now')
      WHERE f.publiee = 1
-     GROUP BY f.id
      ORDER BY prochaine_session IS NULL, prochaine_session, f.titre`
   ).all()
 
   return c.json(results)
 })
 
-// GET /api/formations/:slug : le détail d'une formation et ses sessions à venir.
+// GET /api/formations/:slug : le détail d'une formation, ses dates et son planning.
 // Le lien public utilise le slug (ex. creation-de-skills-ia), jamais le numéro de la formation.
 app.get('/api/formations/:slug', async (c) => {
   // c.req.param('slug') lit le ":slug" de l'adresse, par exemple creation-de-skills-ia.
@@ -95,7 +93,12 @@ app.get('/api/formations/:slug', async (c) => {
   // On ne colle JAMAIS une valeur venant de l'utilisateur directement dans le SQL :
   // c'est ce qui protège contre l'injection SQL.
   const formation = await c.env.DB.prepare(
-    `SELECT id, slug, titre, description, public_vise, prerequis, duree_heures, certifiante, type
+    `SELECT id, slug, titre, description, public_vise, prerequis, duree_heures, certifiante, type,
+       date_debut, date_fin, places_max, date_limite_candidature,
+       -- 1 seulement si on peut VRAIMENT candidater aujourd'hui (mêmes règles que dans candidatures.js).
+       CASE WHEN date_ouverture_candidature <= date('now') AND date_debut > date('now')
+             AND (date_limite_candidature IS NULL OR date_limite_candidature >= date('now'))
+            THEN 1 ELSE 0 END AS candidatures_ouvertes
      FROM formations
      WHERE slug = ? AND publiee = 1`
   )
@@ -106,38 +109,16 @@ app.get('/api/formations/:slug', async (c) => {
     return c.json({ erreur: 'Formation introuvable' }, 404)
   }
 
-  const { results: sessions } = await c.env.DB.prepare(
-    `SELECT id, date_debut, date_fin, places_max, date_limite_candidature,
-            -- "ouverte" = 1 seulement si on peut VRAIMENT candidater aujourd'hui
-            -- (mêmes règles que dans candidatures.js).
-            CASE WHEN date_ouverture_candidature <= date('now')
-                  AND date_debut > date('now')
-                  AND (date_limite_candidature IS NULL OR date_limite_candidature >= date('now'))
-                 THEN 1 ELSE 0 END AS candidatures_ouvertes
-     FROM sessions
-     WHERE formation_id = ? AND date_debut >= date('now')
-     ORDER BY date_debut`
-  )
-    .bind(formation.id)
-    .all()
-
-  // Les séances (jours et horaires) de ces sessions, pour que les candidats connaissent le planning.
-  // Une seule requête pour toutes les sessions, puis on range chaque séance dans sa session.
+  // Le planning (jours et horaires), pour que les candidats sachent quand ils viendront.
   const { results: seances } = await c.env.DB.prepare(
-    `SELECT se.session_id, se.date, se.heure_debut, se.heure_fin
-     FROM seances se JOIN sessions s ON s.id = se.session_id
-     WHERE s.formation_id = ? AND s.date_debut >= date('now')
-     ORDER BY se.date, se.heure_debut`
+    'SELECT date, heure_debut, heure_fin FROM seances WHERE formation_id = ? ORDER BY date, heure_debut'
   )
     .bind(formation.id)
     .all()
-  for (const session of sessions) {
-    session.seances = seances.filter((se) => se.session_id === session.id)
-  }
 
-  // Le numéro de la formation a servi aux requêtes ci-dessus ; on ne le renvoie pas au public.
+  // Le numéro de la formation a servi à la requête ci-dessus ; on ne le renvoie pas au public.
   const { id: _id, ...publique } = formation
-  return c.json({ ...publique, sessions })
+  return c.json({ ...publique, seances })
 })
 
 // ---------------------------------------------------------------------------

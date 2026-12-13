@@ -28,9 +28,9 @@ const CHAMPS_VIDES = {
   site_web: '', // piège à robots : jamais visible pour un humain
 }
 
-// Le formulaire de candidature à UNE session.
-// "session" et "titre" sont des props transmises par la page.
-function FormulaireCandidature({ session, titre }) {
+// Le formulaire de candidature à la formation.
+// "formation" est une prop transmise par la page.
+function FormulaireCandidature({ formation }) {
   const [champs, setChamps] = useState(CHAMPS_VIDES)
   const [erreur, setErreur] = useState(null)
   const [envoi, setEnvoi] = useState(false) // true pendant l'envoi : évite le double clic
@@ -57,7 +57,8 @@ function FormulaireCandidature({ session, titre }) {
       const reponse = await fetch('/api/candidatures', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...champs, session_id: session.id }),
+        // Le slug (tiré de l'adresse de la page) indique au serveur à quelle formation on candidate.
+        body: JSON.stringify({ ...champs, slug: formation.slug }),
       })
       const donnees = await reponse.json()
       if (!reponse.ok) {
@@ -77,7 +78,7 @@ function FormulaireCandidature({ session, titre }) {
       <div className="carte confirmation" ref={zone}>
         <h3>Merci, votre candidature est envoyée</h3>
         <p>
-          Vous avez candidaté à « {titre} », session du {formaterDate(session.date_debut)}. L'équipe de la Station IA
+          Vous avez candidaté à « {formation.titre} », qui commence le {formaterDate(formation.date_debut)}. L'équipe de la Station IA
           l'étudie et vous répondra par email.
         </p>
         {envoyee.emailEnvoye && <p className="detail">Un email de confirmation vous a été envoyé.</p>}
@@ -87,7 +88,7 @@ function FormulaireCandidature({ session, titre }) {
 
   return (
     <form className="formulaire formulaire-large carte" onSubmit={soumettre} ref={zone}>
-      <h3>Candidater à la session du {formaterDate(session.date_debut)}</h3>
+      <h3>Candidater à cette formation</h3>
       <div className="ligne">
         <label>
           Prénom *
@@ -146,7 +147,7 @@ function FormulaireCandidature({ session, titre }) {
 function FormationPublique() {
   const { slug } = useParams()
   const [formation, setFormation] = useState(undefined) // undefined = chargement, null = introuvable
-  const [sessionChoisie, setSessionChoisie] = useState(null)
+  const [formulaireOuvert, setFormulaireOuvert] = useState(false)
 
   useEffect(() => {
     fetch(`/api/formations/${slug}`)
@@ -196,27 +197,27 @@ function FormationPublique() {
         </dl>
       </div>
 
-      <h2>Prochaines sessions</h2>
-      {formation.sessions.length === 0 && <p>Aucune session n'est prévue pour le moment. Revenez bientôt !</p>}
-      <ul className="liste-sessions">
-        {formation.sessions.map((session) => (
-          <li key={session.id} className="carte">
+      <h2>Dates</h2>
+      {!formation.date_debut && <p>Les dates de cette formation ne sont pas encore fixées. Revenez bientôt !</p>}
+      {formation.date_debut && (
+        <ul className="liste-sessions">
+          <li className="carte">
             <div>
               <strong>
-                Du {formaterDate(session.date_debut)} au {formaterDate(session.date_fin)}
+                Du {formaterDate(formation.date_debut)} au {formaterDate(formation.date_fin)}
               </strong>
               <p className="detail">
-                {session.places_max} places
-                {session.candidatures_ouvertes === 1 && session.date_limite_candidature
-                  ? ` · Candidatures jusqu'au ${formaterDate(session.date_limite_candidature)}`
+                {formation.places_max} places
+                {formation.candidatures_ouvertes === 1 && formation.date_limite_candidature
+                  ? ` · Candidatures jusqu'au ${formaterDate(formation.date_limite_candidature)}`
                   : ''}
               </p>
               {/* Le planning : une ligne par séance (ex. « Mar. 12 janv. · 9 h – 13 h »). */}
-              {session.seances.length > 0 && (
+              {formation.seances.length > 0 && (
                 <details className="planning">
-                  <summary>{session.seances.length} session{session.seances.length > 1 ? 's' : ''} : voir le planning</summary>
+                  <summary>{formation.seances.length} session{formation.seances.length > 1 ? 's' : ''} : voir le planning</summary>
                   <ul>
-                    {session.seances.map((se) => (
+                    {formation.seances.map((se) => (
                       <li key={se.date + se.heure_debut}>
                         {formaterSeance(se)}
                       </li>
@@ -225,19 +226,18 @@ function FormationPublique() {
                 </details>
               )}
             </div>
-            {session.candidatures_ouvertes === 1 ? (
-              <button type="button" onClick={() => setSessionChoisie(session)} disabled={sessionChoisie?.id === session.id}>
+            {formation.candidatures_ouvertes === 1 ? (
+              <button type="button" onClick={() => setFormulaireOuvert(true)} disabled={formulaireOuvert}>
                 Candidater
               </button>
             ) : (
               <span className="badge">Candidatures fermées</span>
             )}
           </li>
-        ))}
-      </ul>
+        </ul>
+      )}
 
-      {/* "key" force React à recréer un formulaire vide quand on change de session. */}
-      {sessionChoisie && <FormulaireCandidature key={sessionChoisie.id} session={sessionChoisie} titre={formation.titre} />}
+      {formulaireOuvert && <FormulaireCandidature formation={formation} />}
     </div>
   )
 }

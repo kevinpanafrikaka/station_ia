@@ -14,7 +14,7 @@ function Espace() {
       <h1>Bonjour {prenomAffiche(utilisateur)}</h1>
 
       {/* Même page, contenu différent selon le rôle. */}
-      {admin ? <ChiffresAdmin /> : <ProchaineSession />}
+      {admin ? <ChiffresAdmin /> : <ProchaineFormation />}
     </>
   )
 }
@@ -33,7 +33,7 @@ function ChiffresAdmin() {
 
   const publiees = formations.filter((f) => f.publiee === 1).length
   // reduce() additionne une valeur sur toutes les formations.
-  const sessions = formations.reduce((total, f) => total + f.sessions_a_venir, 0)
+  const aVenir = formations.reduce((total, f) => total + f.sessions_a_venir, 0)
   const enAttente = formations.reduce((total, f) => total + f.candidatures_en_attente, 0)
 
   return (
@@ -52,8 +52,8 @@ function ChiffresAdmin() {
         <span>publiées sur le site</span>
       </Link>
       <Link to="/espace/formations" className="carte chiffre">
-        <strong>{sessions}</strong>
-        <span>sessions à venir</span>
+        <strong>{aVenir}</strong>
+        <span>formations à venir</span>
       </Link>
     </div>
   )
@@ -64,36 +64,36 @@ function dateLongue(iso) {
   return new Date(iso + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-// Apprenant ou formateur : la prochaine session qui le concerne.
-function ProchaineSession() {
-  // undefined = chargement ; null = aucune session à venir ; sinon { session, enCours }
+// Apprenant ou formateur : la prochaine formation qui le concerne.
+function ProchaineFormation() {
+  // undefined = chargement ; null = aucune formation à venir ; sinon { ...formation, enCours }
   const [prochaine, setProchaine] = useState(undefined)
 
   useEffect(() => {
     fetch('/api/moi/formations')
       .then((reponse) => (reponse.ok ? reponse.json() : []))
-      .then((sessions) => {
-        // Les sessions arrivent triées par date : la première pas encore terminée est la prochaine.
+      .then((formations) => {
+        // Les formations arrivent triées par date : la première pas encore terminée est la prochaine.
         // Comparer deux dates AAAA-MM-JJ comme du texte revient à comparer les dates.
         // On lit la date du jour ICI, une fois, et pas pendant l'affichage (React le déconseille).
         const aujourdhui = new Date().toISOString().slice(0, 10)
-        const session = sessions.find((s) => s.date_fin >= aujourdhui)
-        setProchaine(session ? { ...session, enCours: session.date_debut <= aujourdhui } : null)
+        const suivante = formations.find((f) => f.date_fin >= aujourdhui)
+        setProchaine(suivante ? { ...suivante, enCours: suivante.date_debut <= aujourdhui } : null)
       })
   }, [])
 
   if (prochaine === undefined) return <p>Chargement…</p>
   if (!prochaine) {
-    return <p>Aucune session à venir pour le moment. Vos prochaines formations s'afficheront ici.</p>
+    return <p>Aucune formation à venir pour le moment. Vos prochaines formations s'afficheront ici.</p>
   }
   return (
     <div className="carte prochaine-session">
-      <span className="detail">{prochaine.enCours ? 'Session en cours' : 'Votre prochaine session'}</span>
+      <span className="detail">{prochaine.enCours ? 'Formation en cours' : 'Votre prochaine formation'}</span>
       <h2>{prochaine.titre}</h2>
       <p>Du {dateLongue(prochaine.date_debut)} au {dateLongue(prochaine.date_fin)}</p>
       <p className="detail">
         {prochaine.mon_role === 'formateur'
-          ? 'Vous animez cette session.'
+          ? 'Vous animez cette formation.'
           : prochaine.formateur_prenom ? `Formateur : ${prochaine.formateur_prenom} ${prochaine.formateur_nom}` : 'Formateur : à confirmer'}
       </p>
       <Link to="/espace/formations">Voir mes formations</Link>

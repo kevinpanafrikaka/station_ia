@@ -1,4 +1,4 @@
-// Les séances d'une session et ses jours d'accès libre (réservé aux admins),
+// Les séances d'une formation (réservé aux admins),
 // montés sous /api/admin (voir index.js).
 // Une séance = une date + une heure de début + une heure de fin.
 import { Hono } from 'hono'
@@ -11,7 +11,7 @@ seancesAdmin.use('*', exigerRole('admin'))
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/
 
-// Lit un identifiant dans l'adresse (ex. le 3 de /sessions/3/seances).
+// Lit un identifiant dans l'adresse (ex. le 3 de /formations/3/seances).
 function lireId(c) {
   const id = Number(c.req.param('id'))
   return Number.isInteger(id) && id > 0 ? id : null
@@ -42,37 +42,39 @@ function datesEntre(debut, fin) {
   return dates
 }
 
-async function lireSession(env, id) {
-  return env.DB.prepare('SELECT id, date_debut, date_fin FROM sessions WHERE id = ?').bind(id).first()
+// La formation, avec ses dates (début et fin peuvent être vides tant que l'admin ne les a pas choisies).
+async function lireFormation(env, id) {
+  return env.DB.prepare('SELECT id, date_debut, date_fin FROM formations WHERE id = ?').bind(id).first()
 }
 
-async function listeSeances(env, sessionId) {
+async function listeSeances(env, formationId) {
   const { results } = await env.DB.prepare(
     `SELECT id, date, heure_debut, heure_fin FROM seances
-     WHERE session_id = ? ORDER BY date, heure_debut`
+     WHERE formation_id = ? ORDER BY date, heure_debut`
   )
-    .bind(sessionId)
+    .bind(formationId)
     .all()
   return results
 }
 
-// GET /api/admin/sessions/:id/seances : les séances d'une session, dans l'ordre.
-seancesAdmin.get('/sessions/:id/seances', async (c) => {
+// GET /api/admin/formations/:id/seances : les séances d'une formation, dans l'ordre.
+seancesAdmin.get('/formations/:id/seances', async (c) => {
   const id = lireId(c)
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
-  if (!(await lireSession(c.env, id))) return c.json({ erreur: 'Session introuvable' }, 404)
+  if (!(await lireFormation(c.env, id))) return c.json({ erreur: 'Formation introuvable' }, 404)
   return c.json(await listeSeances(c.env, id))
 })
 
-// POST /api/admin/sessions/:id/seances/generer
+// POST /api/admin/formations/:id/seances/generer
 // Corps : { creneaux: [{ jour: 2, heure_debut: '09:00', heure_fin: '13:00' }, …] }
-// Crée une séance pour chaque date de la session qui tombe un des jours choisis.
+// Crée une séance pour chaque date de la formation qui tombe un des jours choisis.
 // Les séances existantes sont REMPLACÉES (l'écran prévient l'admin avant).
-seancesAdmin.post('/sessions/:id/seances/generer', async (c) => {
+seancesAdmin.post('/formations/:id/seances/generer', async (c) => {
   const id = lireId(c)
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
-  const session = await lireSession(c.env, id)
-  if (!session) return c.json({ erreur: 'Session introuvable' }, 404)
+  const formation = await lireFormation(c.env, id)
+  if (!formation) return c.json({ erreur: 'Formation introuvable' }, 404)
+  if (!formation.date_debut) return c.json({ erreur: "Choisissez et enregistrez d'abord les dates de la formation" }, 400)
 
   const { creneaux } = await c.req.json()
   if (!Array.isArray(creneaux) || creneaux.length === 0 || creneaux.length > 7) {
@@ -84,48 +86,49 @@ seancesAdmin.post('/sessions/:id/seances/generer', async (c) => {
     if (erreur) return c.json({ erreur }, 400)
   }
 
-  // Pour chaque date de la session, on garde les créneaux du même jour de la semaine.
+  // Pour chaque date de la formation, on garde les créneaux du même jour de la semaine.
   const nouvelles = []
-  for (const date of datesEntre(session.date_debut, session.date_fin)) {
+  for (const date of datesEntre(formation.date_debut, formation.date_fin)) {
     for (const cr of creneaux) {
       if (cr.jour === jourDeLaSemaine(date)) nouvelles.push([date, cr.heure_debut, cr.heure_fin])
     }
   }
   if (nouvelles.length === 0) {
-    return c.json({ erreur: 'Aucun de ces jours ne tombe entre le début et la fin de la session' }, 400)
+    return c.json({ erreur: 'Aucun de ces jours ne tombe entre le début et la fin de la formation' }, 400)
   }
 
   // batch() envoie toutes les requêtes ensemble, dans une seule transaction :
   // soit tout réussit, soit rien n'est changé (jamais de séances à moitié remplacées).
-  const insertion = c.env.DB.prepare('INSERT INTO seances (session_id, date, heure_debut, heure_fin) VALUES (?, ?, ?, ?)')
+  const insertion = c.env.DB.prepare('INSERT INTO seances (formation_id, date, heure_debut, heure_fin) VALUES (?, ?, ?, ?)')
   await c.env.DB.batch([
-    c.env.DB.prepare('DELETE FROM seances WHERE session_id = ?').bind(id),
+    c.env.DB.prepare('DELETE FROM seances WHERE formation_id = ?').bind(id),
     ...nouvelles.map((s) => insertion.bind(id, ...s)),
   ])
   return c.json(await listeSeances(c.env, id), 201)
 })
 
-// POST /api/admin/sessions/:id/seances : ajouter une séance (ex. séance de rattrapage).
-seancesAdmin.post('/sessions/:id/seances', async (c) => {
+// POST /api/admin/formations/:id/seances : ajouter une séance (ex. séance de rattrapage).
+seancesAdmin.post('/formations/:id/seances', async (c) => {
   const id = lireId(c)
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
-  const session = await lireSession(c.env, id)
-  if (!session) return c.json({ erreur: 'Session introuvable' }, 404)
+  const formation = await lireFormation(c.env, id)
+  if (!formation) return c.json({ erreur: 'Formation introuvable' }, 404)
 
   const { date, heure_debut, heure_fin } = await c.req.json()
-  const erreur = verifierSeance(session, date, heure_debut, heure_fin)
+  const erreur = verifierSeance(formation, date, heure_debut, heure_fin)
   if (erreur) return c.json({ erreur }, 400)
 
-  await c.env.DB.prepare('INSERT INTO seances (session_id, date, heure_debut, heure_fin) VALUES (?, ?, ?, ?)')
+  await c.env.DB.prepare('INSERT INTO seances (formation_id, date, heure_debut, heure_fin) VALUES (?, ?, ?, ?)')
     .bind(id, date, heure_debut, heure_fin)
     .run()
   return c.json(await listeSeances(c.env, id), 201)
 })
 
-// Une séance doit tomber entre le début et la fin de sa session.
-function verifierSeance(session, date, debut, fin) {
+// Une séance doit tomber entre le début et la fin de sa formation.
+function verifierSeance(formation, date, debut, fin) {
+  if (!formation.date_debut) return "Choisissez et enregistrez d'abord les dates de la formation"
   if (!DATE.test(date ?? '') || Number.isNaN(Date.parse(date))) return 'Date invalide'
-  if (date < session.date_debut || date > session.date_fin) return 'La séance doit être entre le début et la fin de la session'
+  if (date < formation.date_debut || date > formation.date_fin) return 'La séance doit être entre le début et la fin de la formation'
   return erreurHoraires(debut, fin)
 }
 
@@ -133,26 +136,26 @@ function verifierSeance(session, date, debut, fin) {
 seancesAdmin.put('/seances/:id', async (c) => {
   const id = lireId(c)
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
-  const seance = await c.env.DB.prepare('SELECT session_id FROM seances WHERE id = ?').bind(id).first()
+  const seance = await c.env.DB.prepare('SELECT formation_id FROM seances WHERE id = ?').bind(id).first()
   if (!seance) return c.json({ erreur: 'Séance introuvable' }, 404)
-  const session = await lireSession(c.env, seance.session_id)
+  const formation = await lireFormation(c.env, seance.formation_id)
 
   const { date, heure_debut, heure_fin } = await c.req.json()
-  const erreur = verifierSeance(session, date, heure_debut, heure_fin)
+  const erreur = verifierSeance(formation, date, heure_debut, heure_fin)
   if (erreur) return c.json({ erreur }, 400)
 
   await c.env.DB.prepare('UPDATE seances SET date = ?, heure_debut = ?, heure_fin = ? WHERE id = ?')
     .bind(date, heure_debut, heure_fin, id)
     .run()
-  return c.json(await listeSeances(c.env, seance.session_id))
+  return c.json(await listeSeances(c.env, seance.formation_id))
 })
 
 // DELETE /api/admin/seances/:id : supprimer une séance (ex. annulée).
 seancesAdmin.delete('/seances/:id', async (c) => {
   const id = lireId(c)
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
-  const seance = await c.env.DB.prepare('SELECT session_id FROM seances WHERE id = ?').bind(id).first()
+  const seance = await c.env.DB.prepare('SELECT formation_id FROM seances WHERE id = ?').bind(id).first()
   if (!seance) return c.json({ erreur: 'Séance introuvable' }, 404)
   await c.env.DB.prepare('DELETE FROM seances WHERE id = ?').bind(id).run()
-  return c.json(await listeSeances(c.env, seance.session_id))
+  return c.json(await listeSeances(c.env, seance.formation_id))
 })

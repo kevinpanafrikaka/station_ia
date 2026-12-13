@@ -1,4 +1,4 @@
-// Candidatures PUBLIQUES : une personne sans compte candidate à une session de formation.
+// Candidatures PUBLIQUES : une personne sans compte candidate à une formation.
 // L'admin traitera ensuite la candidature (retenue ou refusée) dans une prochaine étape.
 import { Hono } from 'hono'
 import { normaliserEmail, emailValide } from './auth.js'
@@ -18,7 +18,8 @@ function texte(valeur) {
 // Vérifie tout le formulaire. Renvoie { erreur } ou { valeurs }.
 function verifierCandidature(corps) {
   const valeurs = {
-    sessionId: Number(corps.session_id),
+    // La page publique ne connaît que le slug (lien lisible), jamais le numéro de la formation.
+    slug: typeof corps.slug === 'string' ? corps.slug.trim() : '',
     nom: texte(corps.nom),
     prenom: texte(corps.prenom),
     email: normaliserEmail(corps.email),
@@ -27,7 +28,7 @@ function verifierCandidature(corps) {
     motivation: texte(corps.motivation),
   }
 
-  if (!Number.isInteger(valeurs.sessionId) || valeurs.sessionId <= 0) return { erreur: 'Session invalide' }
+  if (!valeurs.slug) return { erreur: 'Formation invalide' }
   if (!valeurs.nom || !valeurs.prenom) return { erreur: 'Nom et prénom obligatoires' }
   if (!emailValide(valeurs.email)) return { erreur: 'Email invalide' }
   // Un numéro : chiffres, espaces, tirets, points, et un « + » au début. Au moins 8 chiffres.
@@ -58,29 +59,28 @@ candidaturesPubliques.post('/', async (c) => {
   const { erreur, valeurs } = verifierCandidature(corps)
   if (erreur) return c.json({ erreur }, 400)
 
-  // La session doit exister, appartenir à une formation publiée, avoir atteint sa date d'ouverture
-  // des candidatures, ne pas avoir commencé, et sa date limite (s'il y en a une) ne doit pas être passée.
-  const session = await c.env.DB.prepare(
-    `SELECT s.id, s.date_debut, f.titre
-     FROM sessions s
-     JOIN formations f ON f.id = s.formation_id
-     WHERE s.id = ?
-       AND f.publiee = 1
-       AND s.date_ouverture_candidature <= date('now')
-       AND s.date_debut > date('now')
-       AND (s.date_limite_candidature IS NULL OR s.date_limite_candidature >= date('now'))`
+  // La formation doit être publiée, avoir atteint sa date d'ouverture des candidatures,
+  // ne pas avoir commencé, et sa date limite (s'il y en a une) ne doit pas être passée.
+  const formation = await c.env.DB.prepare(
+    `SELECT id, date_debut, titre
+     FROM formations
+     WHERE slug = ?
+       AND publiee = 1
+       AND date_ouverture_candidature <= date('now')
+       AND date_debut > date('now')
+       AND (date_limite_candidature IS NULL OR date_limite_candidature >= date('now'))`
   )
-    .bind(valeurs.sessionId)
+    .bind(valeurs.slug)
     .first()
-  if (!session) return c.json({ erreur: 'Les candidatures ne sont pas ouvertes pour cette session' }, 400)
+  if (!formation) return c.json({ erreur: 'Les candidatures ne sont pas ouvertes pour cette formation' }, 400)
 
   try {
     await c.env.DB.prepare(
-      `INSERT INTO candidatures (session_id, nom, prenom, email, telephone, profession, motivation, consentement)
+      `INSERT INTO candidatures (formation_id, nom, prenom, email, telephone, profession, motivation, consentement)
        VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
     )
       .bind(
-        valeurs.sessionId,
+        formation.id,
         valeurs.nom,
         valeurs.prenom,
         valeurs.email,
@@ -90,27 +90,27 @@ candidaturesPubliques.post('/', async (c) => {
       )
       .run()
   } catch (e) {
-    // La table a la contrainte UNIQUE (session_id, email) : une seule candidature par personne et par session.
+    // La table a la contrainte UNIQUE (formation_id, email) : une seule candidature par personne et par formation.
     if (String(e.message).includes('UNIQUE')) {
-      return c.json({ erreur: 'Vous avez déjà envoyé une candidature pour cette session' }, 409)
+      return c.json({ erreur: 'Vous avez déjà envoyé une candidature pour cette formation' }, 409)
     }
     throw e
   }
 
   // Email de confirmation. S'il ne part pas, la candidature est quand même enregistrée.
-  const dateDebut = new Date(session.date_debut + 'T00:00:00').toLocaleDateString('fr-FR', {
+  const dateDebut = new Date(formation.date_debut + 'T00:00:00').toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   })
   const emailEnvoye = await envoyerEmail(c.env, {
     a: valeurs.email,
-    sujet: `Candidature reçue : ${session.titre}`,
-    texte: `Bonjour ${valeurs.prenom}, nous avons bien reçu votre candidature à la formation « ${session.titre} » (session du ${dateDebut}). L'équipe de la Station IA l'étudie et vous répondra par email.`,
+    sujet: `Candidature reçue : ${formation.titre}`,
+    texte: `Bonjour ${valeurs.prenom}, nous avons bien reçu votre candidature à la formation « ${formation.titre} » (début le ${dateDebut}). L'équipe de la Station IA l'étudie et vous répondra par email.`,
     html: modeleEmail(c.env, {
       titre: 'Candidature reçue',
       contenu: `<p style="margin:0 0 14px;font-size:15px;line-height:1.6">Bonjour ${echapper(valeurs.prenom)},</p>
-<p style="margin:0 0 14px;font-size:15px;line-height:1.6">Nous avons bien reçu votre candidature à la formation <strong>${echapper(session.titre)}</strong> (session du ${dateDebut}).</p>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6">Nous avons bien reçu votre candidature à la formation <strong>${echapper(formation.titre)}</strong> (début le ${dateDebut}).</p>
 <p style="margin:0;font-size:15px;line-height:1.6">L'équipe de la Station IA l'étudie et vous répondra par email.</p>`,
     }),
   })

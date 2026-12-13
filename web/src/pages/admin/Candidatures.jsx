@@ -116,7 +116,7 @@ function Candidatures({ formationId }) {
                   aria-expanded={ouverte === ca.id}>
                   <span>
                     <strong>{ca.prenom} {ca.nom}</strong>
-                    <span className="detail"> · session du {formaterDate(ca.date_debut)}</span>
+                    <span className="detail"> · début le {formaterDate(ca.date_debut)}</span>
                   </span>
                   <span className={`badge ${ca.statut}`}>{ca.inscrit ? 'Inscrit(e)' : LIBELLES[ca.statut]}</span>
                 </button>
@@ -132,7 +132,7 @@ function Candidatures({ formationId }) {
                     </dl>
                     <p className="motivation">{ca.motivation}</p>
                     {ca.inscrit ? (
-                      <p className="detail">Cette personne a créé son compte : elle est inscrite à la session.</p>
+                      <p className="detail">Cette personne a créé son compte : elle est inscrite à la formation.</p>
                     ) : (
                       <div className="actions-candidature">
                         {ca.statut !== 'retenue' && (

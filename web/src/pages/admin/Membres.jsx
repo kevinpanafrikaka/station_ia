@@ -70,7 +70,7 @@ function Membres() {
                 <span className="detail">
                   {m.role === 'apprenant'
                     ? `${m.nb_inscriptions} formation(s)`
-                    : m.nb_sessions_animees > 0 ? `${m.nb_sessions_animees} session(s) animée(s)` : 'Aucune session animée'}
+                    : m.nb_formations_animees > 0 ? `${m.nb_formations_animees} formation(s) animée(s)` : 'Aucune formation animée'}
                   {' · '}membre depuis le {formaterDate(m.cree_le)}
                 </span>
               </div>

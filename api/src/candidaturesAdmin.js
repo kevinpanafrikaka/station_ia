@@ -19,19 +19,18 @@ export const candidaturesAdmin = new Hono()
 candidaturesAdmin.use('*', exigerRole('admin'))
 
 // GET /api/admin/candidatures?formation=3 : les candidatures d'une formation (ou toutes, sans le filtre),
-// les plus récentes d'abord, avec la session et le nombre de places déjà prises (candidats retenus).
+// les plus récentes d'abord, avec les dates de la formation et le nombre de places déjà prises (candidats retenus).
 candidaturesAdmin.get('/', async (c) => {
   // Sans ?formation=..., formationId vaut null et la condition SQL « ? IS NULL » laisse tout passer.
   const formationId = Number(c.req.query('formation')) || null
   const { results } = await c.env.DB.prepare(
     `SELECT ca.id, ca.nom, ca.prenom, ca.email, ca.telephone, ca.profession, ca.motivation,
        ca.statut, ca.cree_le, ca.jeton_expire_le,
-       s.id AS session_id, s.date_debut, s.places_max, f.titre AS formation,
-       (SELECT COUNT(*) FROM candidatures r WHERE r.session_id = s.id AND r.statut = 'retenue') AS retenues,
+       f.id AS formation_id, f.date_debut, f.places_max, f.titre AS formation,
+       (SELECT COUNT(*) FROM candidatures r WHERE r.formation_id = f.id AND r.statut = 'retenue') AS retenues,
        EXISTS (SELECT 1 FROM inscriptions i WHERE i.candidature_id = ca.id) AS inscrit
      FROM candidatures ca
-     JOIN sessions s ON s.id = ca.session_id
-     JOIN formations f ON f.id = s.formation_id
+     JOIN formations f ON f.id = ca.formation_id
      WHERE ? IS NULL OR f.id = ?
      ORDER BY ca.cree_le DESC
      LIMIT 500`
@@ -55,11 +54,11 @@ async function envoyerLienInscription(c, candidature) {
   const emailEnvoye = await envoyerEmail(c.env, {
     a: candidature.email,
     sujet: `Votre candidature est retenue : ${candidature.formation}`,
-    texte: `Bonjour ${candidature.prenom}, bonne nouvelle : votre candidature à la formation « ${candidature.formation} » (session du ${dateLisible(candidature.date_debut)}) est retenue. Créez votre compte pour confirmer votre place : ${lien} (lien valable ${DUREE_LIEN_JOURS} jours).`,
+    texte: `Bonjour ${candidature.prenom}, bonne nouvelle : votre candidature à la formation « ${candidature.formation} » (début le ${dateLisible(candidature.date_debut)}) est retenue. Créez votre compte pour confirmer votre place : ${lien} (lien valable ${DUREE_LIEN_JOURS} jours).`,
     html: modeleEmail(c.env, {
       titre: 'Votre candidature est retenue',
       contenu: `<p ${P}>Bonjour ${echapper(candidature.prenom)},</p>
-<p ${P}>Bonne nouvelle : votre candidature à la formation <strong>${echapper(candidature.formation)}</strong> (session du ${dateLisible(candidature.date_debut)}) est retenue.</p>
+<p ${P}>Bonne nouvelle : votre candidature à la formation <strong>${echapper(candidature.formation)}</strong> (début le ${dateLisible(candidature.date_debut)}) est retenue.</p>
 <p ${P}>Pour confirmer votre place, créez votre compte apprenant :</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr><td style="background:#3359a2;border-radius:8px">
   <a href="${lien}" style="display:inline-block;padding:12px 24px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none">Créer mon compte</a>
@@ -70,13 +69,12 @@ async function envoyerLienInscription(c, candidature) {
   return { lien, emailEnvoye }
 }
 
-// Lit une candidature avec sa formation et sa session.
+// Lit une candidature avec sa formation.
 async function lireCandidature(c, id) {
   return c.env.DB.prepare(
-    `SELECT ca.id, ca.prenom, ca.email, ca.statut, s.date_debut, s.places_max, s.id AS session_id, f.titre AS formation
+    `SELECT ca.id, ca.prenom, ca.email, ca.statut, f.date_debut, f.places_max, f.id AS formation_id, f.titre AS formation
      FROM candidatures ca
-     JOIN sessions s ON s.id = ca.session_id
-     JOIN formations f ON f.id = s.formation_id
+     JOIN formations f ON f.id = ca.formation_id
      WHERE ca.id = ?`
   )
     .bind(id)
@@ -114,12 +112,12 @@ candidaturesAdmin.put('/:id', async (c) => {
     const emailEnvoye = await envoyerEmail(c.env, {
       a: candidature.email,
       sujet: `Votre candidature : ${candidature.formation}`,
-      texte: `Bonjour ${candidature.prenom}, merci pour votre candidature à la formation « ${candidature.formation} ». Nous ne pouvons malheureusement pas la retenir pour cette session. N'hésitez pas à candidater à une prochaine session.`,
+      texte: `Bonjour ${candidature.prenom}, merci pour votre candidature à la formation « ${candidature.formation} ». Nous ne pouvons malheureusement pas la retenir cette fois-ci. N'hésitez pas à candidater à une prochaine formation.`,
       html: modeleEmail(c.env, {
         titre: 'Votre candidature',
         contenu: `<p ${P}>Bonjour ${echapper(candidature.prenom)},</p>
-<p ${P}>Merci pour votre candidature à la formation <strong>${echapper(candidature.formation)}</strong>. Nous ne pouvons malheureusement pas la retenir pour cette session.</p>
-<p style="margin:0;font-size:15px;line-height:1.6">N'hésitez pas à candidater à une prochaine session.</p>`,
+<p ${P}>Merci pour votre candidature à la formation <strong>${echapper(candidature.formation)}</strong>. Nous ne pouvons malheureusement pas la retenir cette fois-ci.</p>
+<p style="margin:0;font-size:15px;line-height:1.6">N'hésitez pas à candidater à une prochaine formation.</p>`,
       }),
     })
     return c.json({ ok: true, emailEnvoye })
@@ -145,10 +143,9 @@ export const inscriptionPublique = new Hono()
 
 async function trouverParJeton(c) {
   return c.env.DB.prepare(
-    `SELECT ca.id, ca.nom, ca.prenom, ca.email, ca.session_id, s.date_debut, f.titre AS formation
+    `SELECT ca.id, ca.nom, ca.prenom, ca.email, ca.formation_id, f.date_debut, f.titre AS formation
      FROM candidatures ca
-     JOIN sessions s ON s.id = ca.session_id
-     JOIN formations f ON f.id = s.formation_id
+     JOIN formations f ON f.id = ca.formation_id
      WHERE ca.jeton_invitation = ? AND ca.statut = 'retenue' AND ca.jeton_expire_le > datetime('now')
        AND NOT EXISTS (SELECT 1 FROM inscriptions i WHERE i.candidature_id = ca.id)`
   )
@@ -173,7 +170,7 @@ inscriptionPublique.post('/:jeton', async (c) => {
     return c.json({ erreur: `Mot de passe : ${LONGUEUR_MIN_MOT_DE_PASSE} caractères minimum` }, 400)
   }
 
-  // Le compte existe peut-être déjà (la même personne a été retenue à une autre session).
+  // Le compte existe peut-être déjà (la même personne a été retenue à une autre formation).
   const existant = await c.env.DB.prepare('SELECT id, role FROM utilisateurs WHERE email = ?').bind(ca.email).first()
   if (existant) {
     return c.json({ erreur: 'Un compte existe déjà avec cet email. Connectez-vous : votre inscription sera ajoutée bientôt par la Station IA.' }, 409)
@@ -188,8 +185,8 @@ inscriptionPublique.post('/:jeton', async (c) => {
         `INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe_hash, role, email_verifie) VALUES (?, ?, ?, ?, 'apprenant', 1)`
       ).bind(ca.nom, ca.prenom, ca.email, await hacherMotDePasse(motDePasse)),
       c.env.DB.prepare(
-        `INSERT INTO inscriptions (session_id, apprenant_id, candidature_id) VALUES (?, last_insert_rowid(), ?)`
-      ).bind(ca.session_id, ca.id),
+        `INSERT INTO inscriptions (formation_id, apprenant_id, candidature_id) VALUES (?, last_insert_rowid(), ?)`
+      ).bind(ca.formation_id, ca.id),
       c.env.DB.prepare(`UPDATE candidatures SET jeton_invitation = NULL, jeton_expire_le = NULL WHERE id = ?`).bind(ca.id),
     ])
   } catch {

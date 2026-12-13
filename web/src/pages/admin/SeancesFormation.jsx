@@ -33,11 +33,11 @@ function heureCourte(t) {
 
 // Compte, côté navigateur, les séances que donneraient ces créneaux (même calcul que l'API),
 // pour afficher « Cela fera 6 séances » AVANT de cliquer.
-function simuler(session, creneaux) {
+function simuler(formation, creneaux) {
   let nombre = 0
   let total = 0
-  const jour = new Date(session.date_debut + 'T00:00:00Z')
-  const fin = new Date(session.date_fin + 'T00:00:00Z')
+  const jour = new Date(formation.date_debut + 'T00:00:00Z')
+  const fin = new Date(formation.date_fin + 'T00:00:00Z')
   while (jour <= fin) {
     for (const cr of creneaux) {
       if (cr.jour === jour.getUTCDay() && cr.heure_fin > cr.heure_debut) {
@@ -59,9 +59,11 @@ async function envoyer(adresse, methode, corps) {
   return { ok: reponse.ok, json: await reponse.json() }
 }
 
-// Le panneau « Séances » d'une session : générer le planning, puis l'ajuster séance par séance.
+// Le panneau des séances d'une formation (affichées « Sessions » à l'écran) :
+// générer le planning, puis l'ajuster séance par séance.
 // « surChangement(nombre) » prévient la page quand le nombre de séances change.
-function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
+function SeancesFormation({ formation, surChangement }) {
+  const dureeFormation = formation.duree_heures
   const [seances, setSeances] = useState(null)
   const notifier = useNotifier()
   // Par défaut, un créneau : le mardi de 9 h à 13 h.
@@ -71,10 +73,10 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
 
 
   useEffect(() => {
-    fetch(`/api/admin/sessions/${session.id}/seances`)
+    fetch(`/api/admin/formations/${formation.id}/seances`)
       .then((r) => r.json())
       .then(setSeances)
-  }, [session.id])
+  }, [formation.id])
 
   // Toutes les actions de l'API renvoient la liste à jour : on la remplace simplement.
   // « succes » : le texte du toast à afficher si l'action a réussi.
@@ -96,7 +98,7 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
 
   async function generer(e) {
     e.preventDefault()
-    appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances/generer`, 'POST', { creneaux }), 'Sessions générées.')
+    appliquer(await envoyer(`/api/admin/formations/${formation.id}/seances/generer`, 'POST', { creneaux }), 'Sessions générées.')
   }
 
   async function enregistrerSeance(e) {
@@ -108,22 +110,20 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
   async function ajouterSeance(e) {
     e.preventDefault()
     if (!nouvelle.date) return notifier.erreur('Choisissez la date de la session.')
-    if (appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances`, 'POST', nouvelle), 'Session ajoutée.')) {
+    if (appliquer(await envoyer(`/api/admin/formations/${formation.id}/seances`, 'POST', nouvelle), 'Session ajoutée.')) {
       setNouvelle({ ...nouvelle, date: '' })
     }
   }
 
   if (!seances) return <section className="panneau panneau-seances"><p>Chargement des sessions…</p></section>
 
-  const prevision = simuler(session, creneaux)
+  const prevision = simuler(formation, creneaux)
   const totalHeures = seances.reduce((t, s) => t + heures(s.heure_debut, s.heure_fin), 0)
 
   return (
     <section className="panneau panneau-seances">
       <div className="entete-seances">
-        <h3>Sessions du {dateLongue(session.date_debut)} au {dateLongue(session.date_fin)}</h3>
-        {/* « Fermer » seulement quand le panneau est replié dans autre chose (surFermer fourni). */}
-        {surFermer && <button type="button" className="bouton-secondaire" onClick={surFermer}>Fermer</button>}
+        <h3>Sessions du {dateLongue(formation.date_debut)} au {dateLongue(formation.date_fin)}</h3>
       </div>
 
 
@@ -163,7 +163,7 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
         </div>
         <p className="detail">
           {prevision.nombre === 0
-            ? 'Aucun de ces jours ne tombe pendant la session.'
+            ? 'Aucun de ces jours ne tombe pendant la formation.'
             : `Cela fera ${prevision.nombre} session${prevision.nombre > 1 ? 's' : ''} (${prevision.total} h).`}
           {seances.length > 0 && ` Les ${seances.length} sessions actuelles seront remplacées.`}
         </p>
@@ -186,7 +186,7 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
               <li key={s.id}>
                 {seanceEditee?.id === s.id ? (
                   <form className="ligne-creneau" onSubmit={enregistrerSeance}>
-                    <ChampDate etiquette="Date de la session" valeur={seanceEditee.date} min={session.date_debut} max={session.date_fin}
+                    <ChampDate etiquette="Date de la session" valeur={seanceEditee.date} min={formation.date_debut} max={formation.date_fin}
                       surChangement={(v) => setSeanceEditee({ ...seanceEditee, date: v })} />
                     <ChampHeure etiquette="Heure de début" valeur={seanceEditee.heure_debut}
                       surChangement={(v) => setSeanceEditee({ ...seanceEditee, heure_debut: v })} />
@@ -218,7 +218,7 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
 
       {/* 3. Une séance en plus (rattrapage). */}
       <form className="ligne-creneau" onSubmit={ajouterSeance}>
-        <ChampDate etiquette="Date de la nouvelle session" valeur={nouvelle.date} min={session.date_debut} max={session.date_fin}
+        <ChampDate etiquette="Date de la nouvelle session" valeur={nouvelle.date} min={formation.date_debut} max={formation.date_fin}
           surChangement={(v) => setNouvelle({ ...nouvelle, date: v })} />
         <ChampHeure etiquette="Heure de début" valeur={nouvelle.heure_debut} surChangement={(v) => setNouvelle({ ...nouvelle, heure_debut: v })} />
         <span>à</span>
@@ -229,4 +229,4 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
   )
 }
 
-export default SeancesSession
+export default SeancesFormation

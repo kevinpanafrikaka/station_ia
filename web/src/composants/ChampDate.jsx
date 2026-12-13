@@ -5,7 +5,7 @@ import { fr } from 'react-day-picker/locale'
 // Champ de date « maison », qui remplace <input type="date">.
 // La valeur reste une chaîne 'AAAA-MM-JJ', exactement comme avant : l'API n'a pas besoin de changer.
 //
-//   <ChampDate valeur={session.date_debut} surChangement={(v) => ...} min="2027-01-12" max="2027-01-28" />
+//   <ChampDate valeur={dates.date_debut} surChangement={(v) => ...} min="2027-01-12" max="2027-01-28" />
 //
 // react-day-picker s'occupe de la grille du mois, du clavier (flèches, Page préc./suiv.) et du français ;
 // tout le reste (le bouton, la fenêtre qui s'ouvre, les couleurs) est à nous.

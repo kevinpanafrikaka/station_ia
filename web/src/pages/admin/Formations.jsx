@@ -28,10 +28,9 @@ const MENUS = [
     nom: 'deroulement',
     libelle: 'Déroulement',
     choix: [
-      // Une session a commencé et n'est pas finie.
+      // La formation a commencé et n'est pas finie.
       { valeur: 'en_cours', libelle: 'En cours', garder: (f) => f.sessions_en_cours > 0 },
-      // Au moins une session finie, et plus rien en cours ni à venir
-      // (sessions_a_venir compte les sessions pas encore finies).
+      // La formation est finie.
       { valeur: 'terminees', libelle: 'Terminées', garder: (f) => f.sessions_terminees > 0 && f.sessions_a_venir === 0 },
     ],
   },
@@ -41,7 +40,7 @@ const MENUS = [
     choix: [
       // Le public peut candidater en ce moment (mêmes règles que le formulaire public).
       { valeur: 'ouvertes', libelle: 'Ouvertes', garder: (f) => f.sessions_ouvertes > 0 },
-      // Candidatures en attente sur une session pas encore commencée.
+      // Candidatures en attente sur une formation pas encore commencée.
       { valeur: 'a_traiter', libelle: 'À traiter', garder: (f) => f.candidatures_en_attente > 0 },
     ],
   },
