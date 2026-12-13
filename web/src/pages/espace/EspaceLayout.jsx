@@ -90,7 +90,7 @@ function EspaceLayout() {
                   Un clic affiche directement les formations concernées (filtre « À traiter »). */}
               {aTraiter > 0 && (
                 <Link
-                  to="/espace/formations?filtre=a_traiter"
+                  to="/espace/formations?candidatures=a_traiter"
                   className="compteur-barre"
                   title={`${aTraiter} candidature(s) à traiter`}
                   aria-label={`${aTraiter} candidature(s) à traiter`}

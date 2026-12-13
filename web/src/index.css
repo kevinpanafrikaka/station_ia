@@ -2216,16 +2216,64 @@ fieldset.panneau legend {
   .badges-carte .pastille { padding: 4px; }
 }
 
-/* Filtres de Mes formations sur téléphone : une seule ligne qu'on fait défiler du doigt,
-   au lieu de 3 ou 4 lignes de boutons qui repoussent les cartes vers le bas. */
+/* Barre de filtres de Mes formations : « Toutes » + 3 menus déroulants en forme de pastille. */
+.barre-filtres {
+  align-items: center;
+}
+.menu-filtre {
+  position: relative;
+  display: inline-flex;
+}
+.menu-filtre select {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  background: white;
+  color: var(--bleu);
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  padding: 6px 34px 6px 14px;
+  cursor: pointer;
+}
+/* Petite flèche vers le bas, dessinée en CSS à droite de la pastille. */
+.menu-filtre::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  color: var(--bleu);
+  pointer-events: none;
+}
+/* Menu dont un choix est actif : même couleur que le bouton « Toutes » actif. */
+.menu-filtre.actif select {
+  background: var(--bleu);
+  border-color: var(--bleu);
+  color: white;
+}
+.menu-filtre.actif::after { color: white; }
+.menu-filtre select:focus-visible {
+  outline: 2px solid var(--bleu);
+  outline-offset: 2px;
+}
+/* Texte lu par les lecteurs d'écran mais invisible à l'écran. */
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Téléphone : « Toutes » et les 3 menus sur une grille 2 × 2, de même largeur. */
 @media (max-width: 640px) {
-  .filtres.defilants {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-right: calc(-1 * var(--marge, 16px));
-    padding-right: var(--marge, 16px);
+  .barre-filtres {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
-  .filtres.defilants::-webkit-scrollbar { display: none; }
-  .filtres.defilants button { white-space: nowrap; flex-shrink: 0; }
+  .menu-filtre select { width: 100%; }
 }
