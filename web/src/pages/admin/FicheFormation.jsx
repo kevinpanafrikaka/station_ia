@@ -171,17 +171,6 @@ function ContenuFiche({ id }) {
     }
   }
 
-  // « Dupliquer » : le serveur crée une copie masquée (textes, type, image), sans dates.
-  async function dupliquer() {
-    const { ok, json } = await envoyer(`/api/admin/formations/${id}/dupliquer`, 'POST')
-    if (!ok) {
-      notifier.erreur(json.erreur ?? 'Copie impossible')
-      return
-    }
-    notifier.succes('Copie créée. Choisissez ses nouvelles dates, puis enregistrez.')
-    naviguer(`/espace/formations/${json.id}`)
-  }
-
   // L'image de couverture (choix, envoi, retrait). Un hook doit être appelé à chaque affichage,
   // avant tout « return » anticipé : d'où sa place ici, et le « ?? FORMATION_VIDE » tant que rien n'est chargé.
   const formationAvecId = creation ? (formation ?? FORMATION_VIDE) : { ...(formation ?? FORMATION_VIDE), id: Number(id) }
@@ -217,13 +206,6 @@ function ContenuFiche({ id }) {
               : <span className="badge">Masquée</span>)}
           </div>
         </div>
-        {!creation && (
-          <button type="button" className="bouton-secondaire bouton-dupliquer" onClick={dupliquer}
-            title="Refaire cette formation à d'autres dates">
-            Dupliquer
-          </button>
-        )}
-
         {/* En création : deux étapes reliées par un trait, la seconde (Séances) vient après « Créer ». */}
         {creation && (
           <ol className="etapes-creation" aria-label="Étapes de la création">

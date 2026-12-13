@@ -3017,11 +3017,6 @@ fieldset.panneau legend {
 }
 
 /* ===== Fiche formation : une seule période (plus d'onglet Sessions) ===== */
-/* « Dupliquer », à droite de l'en-tête. */
-.entete-fiche .bouton-dupliquer {
-  margin-left: auto;
-  align-self: center;
-}
 /* Sous le formulaire : lien à partager puis séances, sur toute la largeur. */
 .suite-fiche {
   display: flex;

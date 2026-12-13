@@ -198,40 +198,6 @@ catalogueAdmin.put('/formations/:id', async (c) => {
   return c.json({ ok: true })
 })
 
-// POST /api/admin/formations/:id/dupliquer : refaire une formation à d'autres dates.
-// On recopie le contenu (textes, type, image) mais PAS les dates : la copie est masquée,
-// sans dates, et l'admin choisit les nouvelles dates avant de la publier.
-catalogueAdmin.post('/formations/:id/dupliquer', async (c) => {
-  const id = lireId(c)
-  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
-  const f = await c.env.DB.prepare(
-    `SELECT titre, description, public_vise, prerequis, duree_heures, certifiante, type, couverture_version
-     FROM formations WHERE id = ?`
-  )
-    .bind(id)
-    .first()
-  if (!f) return c.json({ erreur: 'Formation introuvable' }, 404)
-
-  // Même titre : le slug, lui, sera différent (« -2 », « -3 »…), donc deux liens publics distincts.
-  const resultat = await c.env.DB.prepare(
-    `INSERT INTO formations (titre, description, public_vise, prerequis, duree_heures, publiee, certifiante, type, slug)
-     VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`
-  )
-    .bind(f.titre, f.description, f.public_vise, f.prerequis, f.duree_heures, f.certifiante, f.type, await slugLibre(c.env.DB, f.titre))
-    .run()
-  const nouvelId = resultat.meta.last_row_id
-
-  // L'image est copiée dans R2 sous le nouveau numéro.
-  if (f.couverture_version) {
-    const image = await c.env.FICHIERS.get(`couvertures/${id}`)
-    if (image) {
-      await c.env.FICHIERS.put(`couvertures/${nouvelId}`, await image.arrayBuffer(), { httpMetadata: image.httpMetadata })
-      await c.env.DB.prepare('UPDATE formations SET couverture_version = ? WHERE id = ?').bind(Date.now(), nouvelId).run()
-    }
-  }
-  return c.json({ id: nouvelId }, 201)
-})
-
 // ---------------------------------------------------------------------------
 // Image de couverture d'une formation (rangée dans R2, comme les photos de profil)
 // ---------------------------------------------------------------------------
