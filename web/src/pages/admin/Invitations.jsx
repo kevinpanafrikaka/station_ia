@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import MenuDeroulant from '../../composants/MenuDeroulant.jsx'
 import { useNotifier } from '../../composants/notifier.js'
 
 const LIBELLES_ROLES = { admin: 'Admin', formateur: 'Formateur' }
@@ -77,13 +78,12 @@ function Invitations() {
           <input name="email" type="email" value={champs.email}
             onChange={(e) => setChamps({ ...champs, email: e.target.value })} required />
         </label>
-        <label>
-          Rôle
-          <select name="role" value={champs.role} onChange={(e) => setChamps({ ...champs, role: e.target.value })}>
-            <option value="admin">Admin</option>
-            <option value="formateur">Formateur</option>
-          </select>
-        </label>
+        <div className="champ">
+          <span className="libelle">Rôle</span>
+          <MenuDeroulant etiquette="Rôle" valeur={champs.role}
+            surChangement={(v) => setChamps({ ...champs, role: v })}
+            options={[{ valeur: 'admin', libelle: 'Admin' }, { valeur: 'formateur', libelle: 'Formateur' }]} />
+        </div>
         {erreur && <p className="erreur">{erreur}</p>}
         <button type="submit">Créer le lien d'invitation</button>
       </form>

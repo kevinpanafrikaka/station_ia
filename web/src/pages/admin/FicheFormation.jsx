@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
 import SeancesSession from './SeancesSession.jsx'
 import CarteFormation from '../../composants/CarteFormation.jsx'
+import ChampDate from '../../composants/ChampDate.jsx'
+import MenuDeroulant from '../../composants/MenuDeroulant.jsx'
 import ConseilImage from '../../composants/ConseilImage.jsx'
 import { conseilImageMasque } from '../../composants/preferenceConseilImage.js'
 import { useCouverture } from '../../composants/useCouverture.jsx'
@@ -18,6 +20,11 @@ const SESSION_VIDE = {
 // "2027-01-12" → "12/01/2027"
 function formaterDate(dateIso) {
   return dateIso ? new Date(dateIso + 'T00:00:00').toLocaleDateString('fr-FR') : '—'
+}
+
+// "2027-01-12" → "mar. 12 janv. 2027"
+function dateLongue(dateIso) {
+  return new Date(dateIso + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 // Envoie des données JSON à l'API et renvoie { ok, json }.
@@ -74,6 +81,8 @@ function ContenuFiche({ id }) {
   // Formulaire de session : sessionEditee = null (ajout) ou l'id de la session modifiée.
   const [session, setSession] = useState(SESSION_VIDE)
   const [sessionEditee, setSessionEditee] = useState(null)
+  // Le formulaire de session n'est affiché qu'après « + Ajouter une session » ou « Modifier ».
+  const [formulaireOuvert, setFormulaireOuvert] = useState(false)
   // La session dont on affiche les séances (son id), ou null.
   const [sessionOuverte, setSessionOuverte] = useState(null)
 
@@ -137,7 +146,14 @@ function ContenuFiche({ id }) {
     }
   }
 
+  function nouvelleSession() {
+    setSessionEditee(null)
+    setSession(SESSION_VIDE)
+    setFormulaireOuvert(true)
+  }
+
   function modifierSession(s) {
+    setFormulaireOuvert(true)
     setSessionEditee(s.id)
     setSession({
       date_debut: s.date_debut,
@@ -152,10 +168,20 @@ function ContenuFiche({ id }) {
   function annulerSession() {
     setSessionEditee(null)
     setSession(SESSION_VIDE)
+    setFormulaireOuvert(false)
   }
 
   async function enregistrerSession(e) {
     e.preventDefault()
+    // Nos champs de date ne sont pas des <input required> : on vérifie nous-mêmes avant d'envoyer.
+    if (!session.date_debut || !session.date_fin) {
+      notifier.erreur('Choisissez la date de début et la date de fin.')
+      return
+    }
+    if (!(Number(session.places_max) >= 1)) {
+      notifier.erreur('Indiquez le nombre de places (au moins 1).')
+      return
+    }
     const { ok, json } = sessionEditee
       ? await envoyer(`/api/admin/sessions/${sessionEditee}`, 'PUT', session)
       : await envoyer(`/api/admin/formations/${id}/sessions`, 'POST', session)
@@ -362,99 +388,126 @@ function ContenuFiche({ id }) {
       )}
 
       {onglet === 'sessions' && (
-        <>
+        <div className="onglet-sessions">
           <LienPublic id={id} />
 
-          {sessions.length === 0 ? (
-            <p>Aucune session pour cette formation.</p>
-          ) : (
-            <table className="tableau">
-              <thead>
-                <tr>
-                  <th>Dates</th><th>Séances</th><th>Places</th><th>Formateur</th><th>Candidatures</th><th>Date limite</th><th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {sessions.map((s) => (
-                  <tr key={s.id}>
-                    <td>{formaterDate(s.date_debut)} → {formaterDate(s.date_fin)}</td>
-                    <td>
-                      <button type="button" className="bouton-secondaire" onClick={() => setSessionOuverte(s.id)}>
-                        {s.nb_seances > 0 ? `${s.nb_seances} séance${s.nb_seances > 1 ? 's' : ''}` : 'Planifier'}
-                      </button>
-                    </td>
-                    <td>{s.places_max}</td>
-                    <td>{s.formateur ?? '—'}</td>
-                    <td>
-                      {s.candidatures_ouvertes === 1
-                        ? <span className="badge ouvert">Ouvertes</span>
-                        : <span className="badge">Fermées</span>}
-                      {' '}({s.nb_candidatures})
-                    </td>
-                    <td>{formaterDate(s.date_limite_candidature)}</td>
-                    <td className="actions">
-                      <button className="bouton-secondaire" onClick={() => modifierSession(s)}>Modifier</button>
-                      {s.nb_candidatures === 0 && (
-                        <button className="bouton-secondaire" onClick={() => supprimerSession(s.id)}>Supprimer</button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="entete-sessions">
+            <h2>Sessions <span className="compte">{sessions.length}</span></h2>
+            {!formulaireOuvert && (
+              <button type="button" onClick={nouvelleSession}>+ Ajouter une session</button>
+            )}
+          </div>
+
+          {/* Le formulaire d'ajout ou de modification, en haut de la liste quand il est ouvert. */}
+          {formulaireOuvert && (
+            <form className="panneau formulaire-session" onSubmit={enregistrerSession} noValidate>
+              <h3>{sessionEditee ? 'Modifier la session' : 'Nouvelle session'}</h3>
+              <div className="grille-session">
+                <div className="champ">
+                  <span className="libelle">Début</span>
+                  <ChampDate etiquette="Début" valeur={session.date_debut}
+                    surChangement={(v) => setSession({ ...session, date_debut: v })} />
+                </div>
+                <div className="champ">
+                  <span className="libelle">Fin</span>
+                  {/* La fin ne peut pas être avant le début. */}
+                  <ChampDate etiquette="Fin" valeur={session.date_fin} min={session.date_debut || undefined}
+                    surChangement={(v) => setSession({ ...session, date_fin: v })} />
+                </div>
+                <label className="champ">
+                  <span className="libelle">Places</span>
+                  <input name="places_max" type="number" min="1" inputMode="numeric" placeholder="Ex. : 25"
+                    value={session.places_max} onChange={changerSession} />
+                </label>
+                <div className="champ">
+                  <span className="libelle">Formateur <span className="facultatif">(facultatif)</span></span>
+                  <MenuDeroulant
+                    etiquette="Formateur"
+                    valeur={session.formateur_id}
+                    surChangement={(v) => setSession({ ...session, formateur_id: v })}
+                    options={[
+                      { valeur: '', libelle: 'Pas encore choisi' },
+                      ...formateurs.map((f) => ({ valeur: String(f.id), libelle: f.nom })),
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="bloc-candidatures-session">
+                {/* Même interrupteur que « Publiée / Masquée » de la formation. */}
+                <label className="interrupteur">
+                  <input name="candidatures_ouvertes" type="checkbox" role="switch"
+                    checked={session.candidatures_ouvertes} onChange={changerSession} />
+                  <span className="glissiere" aria-hidden="true" />
+                  <span>
+                    <strong>{session.candidatures_ouvertes ? 'Candidatures ouvertes' : 'Candidatures fermées'}</strong>
+                    <span className="detail">
+                      {session.candidatures_ouvertes
+                        ? 'Le formulaire est visible sur la page publique'
+                        : 'Personne ne peut encore candidater'}
+                    </span>
+                  </span>
+                </label>
+                <div className="champ">
+                  <span className="libelle">Date limite de candidature <span className="facultatif">(facultatif)</span></span>
+                  {/* La date limite ne peut pas être après la fin de la session. */}
+                  <ChampDate etiquette="Date limite de candidature" facultatif texteVide="Aucune date limite"
+                    valeur={session.date_limite_candidature} max={session.date_fin || undefined}
+                    surChangement={(v) => setSession({ ...session, date_limite_candidature: v })} />
+                </div>
+              </div>
+
+              <div className="actions-session">
+                <button type="button" className="bouton-secondaire" onClick={annulerSession}>Annuler</button>
+                <button type="submit">{sessionEditee ? 'Enregistrer' : 'Ajouter la session'}</button>
+              </div>
+            </form>
           )}
 
-          {/* Les séances de la session choisie (bouton de la colonne Séances). */}
-          {sessions.filter((s) => s.id === sessionOuverte).map((s) => (
-            <SeancesSession
-              key={s.id}
-              session={s}
-              dureeFormation={formation.duree_heures}
-              // Met à jour le nombre affiché dans le tableau, sans tout recharger.
-              surChangement={(n) => setSessions(sessions.map((x) => (x.id === s.id ? { ...x, nb_seances: n } : x)))}
-              surFermer={() => setSessionOuverte(null)}
-            />
-          ))}
+          {sessions.length === 0 && !formulaireOuvert && (
+            <p className="detail">Aucune session pour cette formation.</p>
+          )}
 
-          <h2>{sessionEditee ? 'Modifier la session' : 'Ajouter une session'}</h2>
-          <form className="formulaire formulaire-large panneau" onSubmit={enregistrerSession}>
-            <div className="ligne">
-              <label>
-                Début
-                <input name="date_debut" type="date" value={session.date_debut} onChange={changerSession} required />
-              </label>
-              <label>
-                Fin
-                <input name="date_fin" type="date" value={session.date_fin} onChange={changerSession} required />
-              </label>
-              <label>
-                Places
-                <input name="places_max" type="number" min="1" value={session.places_max} onChange={changerSession} required />
-              </label>
-            </div>
-            <label>
-              Formateur (facultatif)
-              <select name="formateur_id" value={session.formateur_id} onChange={changerSession}>
-                <option value="">— Pas encore choisi —</option>
-                {formateurs.map((f) => (
-                  <option key={f.id} value={f.id}>{f.nom}</option>
-                ))}
-              </select>
-            </label>
-            <label className="case">
-              <input name="candidatures_ouvertes" type="checkbox" checked={session.candidatures_ouvertes} onChange={changerSession} />
-              Candidatures ouvertes
-            </label>
-            <label>
-              Date limite de candidature (facultatif)
-              <input name="date_limite_candidature" type="date" value={session.date_limite_candidature} onChange={changerSession} />
-            </label>
-            <div className="ligne">
-              <button type="submit">{sessionEditee ? 'Enregistrer la session' : 'Ajouter la session'}</button>
-              {sessionEditee && <button type="button" className="bouton-secondaire" onClick={annulerSession}>Annuler</button>}
-            </div>
-          </form>
-        </>
+          {/* Une carte par session, au lieu d'un tableau : plus lisible, et ça marche aussi sur téléphone. */}
+          <ul className="cartes-sessions">
+            {sessions.map((s) => (
+              <li key={s.id} className={`carte-session${s.id === sessionEditee ? ' en-edition' : ''}`}>
+                <div className="haut-carte-session">
+                  <p className="dates-session">{dateLongue(s.date_debut)} <span>au</span> {dateLongue(s.date_fin)}</p>
+                  {s.candidatures_ouvertes === 1
+                    ? <span className="pastille-session ouverte">Candidatures ouvertes</span>
+                    : <span className="pastille-session">Candidatures fermées</span>}
+                </div>
+                <dl className="infos-session">
+                  <div><dt>Places</dt><dd>{s.places_max}</dd></div>
+                  <div><dt>Formateur</dt><dd>{s.formateur ?? 'Pas encore choisi'}</dd></div>
+                  <div><dt>Candidatures</dt><dd>{s.nb_candidatures}</dd></div>
+                  <div><dt>Date limite</dt><dd>{s.date_limite_candidature ? formaterDate(s.date_limite_candidature) : 'Aucune'}</dd></div>
+                </dl>
+                <div className="actions-carte-session">
+                  <button type="button" onClick={() => setSessionOuverte(s.id === sessionOuverte ? null : s.id)}>
+                    {s.nb_seances > 0 ? `Séances (${s.nb_seances})` : 'Planifier les séances'}
+                  </button>
+                  <button type="button" className="bouton-secondaire" onClick={() => modifierSession(s)}>Modifier</button>
+                  {s.nb_candidatures === 0 && (
+                    <button type="button" className="bouton-secondaire bouton-supprimer" onClick={() => supprimerSession(s.id)}>Supprimer</button>
+                  )}
+                </div>
+
+                {/* Les séances s'ouvrent dans la carte de leur session. */}
+                {s.id === sessionOuverte && (
+                  <SeancesSession
+                    session={s}
+                    dureeFormation={formation.duree_heures}
+                    // Met à jour le nombre affiché sur la carte, sans tout recharger.
+                    surChangement={(n) => setSessions(sessions.map((x) => (x.id === s.id ? { ...x, nb_seances: n } : x)))}
+                    surFermer={() => setSessionOuverte(null)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {/* Les candidatures de cette formation, toutes sessions confondues. */}

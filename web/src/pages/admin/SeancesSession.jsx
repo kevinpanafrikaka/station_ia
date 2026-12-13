@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import ChampDate from '../../composants/ChampDate.jsx'
+import ChampHeure from '../../composants/ChampHeure.jsx'
+import MenuDeroulant from '../../composants/MenuDeroulant.jsx'
 import { useNotifier } from '../../composants/notifier.js'
 
 // Les jours, dans l'ordre de la semaine française. « valeur » suit getDay() de JavaScript :
@@ -88,6 +91,7 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
 
   async function ajouterJourLibre(e) {
     e.preventDefault()
+    if (!jourLibre.date) return notifier.erreur("Choisissez la date du jour d'accès libre.")
     const { ok, json } = await envoyer(`/api/admin/sessions/${session.id}/acces-libre`, 'POST', jourLibre)
     if (!ok) return notifier.erreur(json.erreur ?? 'Ajout impossible')
     notifier.succes("Jour d'accès libre ajouté.")
@@ -133,6 +137,7 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
 
   async function ajouterSeance(e) {
     e.preventDefault()
+    if (!nouvelle.date) return notifier.erreur('Choisissez la date de la séance.')
     if (appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances`, 'POST', nouvelle), 'Séance ajoutée.')) {
       setNouvelle({ ...nouvelle, date: '' })
     }
@@ -159,12 +164,12 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
         <p className="detail">Jours et horaires réguliers :</p>
         {creneaux.map((cr, i) => (
           <div className="ligne-creneau" key={i}>
-            <select value={cr.jour} onChange={(e) => changerCreneau(i, 'jour', Number(e.target.value))}>
-              {JOURS.map((j) => <option key={j.valeur} value={j.valeur}>{j.nom}</option>)}
-            </select>
-            <input type="time" value={cr.heure_debut} onChange={(e) => changerCreneau(i, 'heure_debut', e.target.value)} required />
+            <MenuDeroulant className="champ-jour" etiquette="Jour" valeur={cr.jour}
+              surChangement={(v) => changerCreneau(i, 'jour', v)}
+              options={JOURS.map((j) => ({ valeur: j.valeur, libelle: j.nom }))} />
+            <ChampHeure etiquette="Heure de début" valeur={cr.heure_debut} surChangement={(v) => changerCreneau(i, 'heure_debut', v)} />
             <span>à</span>
-            <input type="time" value={cr.heure_fin} onChange={(e) => changerCreneau(i, 'heure_fin', e.target.value)} required />
+            <ChampHeure etiquette="Heure de fin" valeur={cr.heure_fin} surChangement={(v) => changerCreneau(i, 'heure_fin', v)} />
             {creneaux.length > 1 && (
               <button type="button" className="bouton-secondaire" onClick={() => setCreneaux(creneaux.filter((_, k) => k !== i))}>
                 Retirer
@@ -210,13 +215,13 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
               <li key={s.id}>
                 {seanceEditee?.id === s.id ? (
                   <form className="ligne-creneau" onSubmit={enregistrerSeance}>
-                    <input type="date" value={seanceEditee.date} min={session.date_debut} max={session.date_fin}
-                      onChange={(e) => setSeanceEditee({ ...seanceEditee, date: e.target.value })} required />
-                    <input type="time" value={seanceEditee.heure_debut}
-                      onChange={(e) => setSeanceEditee({ ...seanceEditee, heure_debut: e.target.value })} required />
+                    <ChampDate etiquette="Date de la séance" valeur={seanceEditee.date} min={session.date_debut} max={session.date_fin}
+                      surChangement={(v) => setSeanceEditee({ ...seanceEditee, date: v })} />
+                    <ChampHeure etiquette="Heure de début" valeur={seanceEditee.heure_debut}
+                      surChangement={(v) => setSeanceEditee({ ...seanceEditee, heure_debut: v })} />
                     <span>à</span>
-                    <input type="time" value={seanceEditee.heure_fin}
-                      onChange={(e) => setSeanceEditee({ ...seanceEditee, heure_fin: e.target.value })} required />
+                    <ChampHeure etiquette="Heure de fin" valeur={seanceEditee.heure_fin}
+                      surChangement={(v) => setSeanceEditee({ ...seanceEditee, heure_fin: v })} />
                     <button type="submit">Enregistrer</button>
                     <button type="button" className="bouton-secondaire" onClick={() => setSeanceEditee(null)}>Annuler</button>
                   </form>
@@ -242,11 +247,11 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
 
       {/* 3. Une séance en plus (rattrapage). */}
       <form className="ligne-creneau" onSubmit={ajouterSeance}>
-        <input type="date" value={nouvelle.date} min={session.date_debut} max={session.date_fin}
-          onChange={(e) => setNouvelle({ ...nouvelle, date: e.target.value })} required />
-        <input type="time" value={nouvelle.heure_debut} onChange={(e) => setNouvelle({ ...nouvelle, heure_debut: e.target.value })} required />
+        <ChampDate etiquette="Date de la nouvelle séance" valeur={nouvelle.date} min={session.date_debut} max={session.date_fin}
+          surChangement={(v) => setNouvelle({ ...nouvelle, date: v })} />
+        <ChampHeure etiquette="Heure de début" valeur={nouvelle.heure_debut} surChangement={(v) => setNouvelle({ ...nouvelle, heure_debut: v })} />
         <span>à</span>
-        <input type="time" value={nouvelle.heure_fin} onChange={(e) => setNouvelle({ ...nouvelle, heure_fin: e.target.value })} required />
+        <ChampHeure etiquette="Heure de fin" valeur={nouvelle.heure_fin} surChangement={(v) => setNouvelle({ ...nouvelle, heure_fin: v })} />
         <button type="submit" className="bouton-secondaire">+ Ajouter une séance</button>
       </form>
 
@@ -268,11 +273,11 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
           </ul>
         )}
         <form className="ligne-creneau" onSubmit={ajouterJourLibre}>
-          <input type="date" value={jourLibre.date} min={lendemain(session.date_fin)}
-            onChange={(e) => setJourLibre({ ...jourLibre, date: e.target.value })} required />
-          <input type="time" value={jourLibre.heure_debut} onChange={(e) => setJourLibre({ ...jourLibre, heure_debut: e.target.value })} required />
+          <ChampDate etiquette="Date du jour d'accès libre" valeur={jourLibre.date} min={lendemain(session.date_fin)}
+            surChangement={(v) => setJourLibre({ ...jourLibre, date: v })} />
+          <ChampHeure etiquette="Heure de début" valeur={jourLibre.heure_debut} surChangement={(v) => setJourLibre({ ...jourLibre, heure_debut: v })} />
           <span>à</span>
-          <input type="time" value={jourLibre.heure_fin} onChange={(e) => setJourLibre({ ...jourLibre, heure_fin: e.target.value })} required />
+          <ChampHeure etiquette="Heure de fin" valeur={jourLibre.heure_fin} surChangement={(v) => setJourLibre({ ...jourLibre, heure_fin: v })} />
           <button type="submit" className="bouton-secondaire">+ Ajouter un jour d'accès libre</button>
         </form>
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import CarteFormation from '../../composants/CarteFormation.jsx'
+import MenuDeroulant from '../../composants/MenuDeroulant.jsx'
 import { IconePlus } from '../../composants/IconesEspace.jsx'
 
 // Les 3 menus déroulants au-dessus des cartes. Chaque menu a un nom (gardé dans l'adresse,
@@ -86,18 +87,20 @@ function Formations() {
         {MENUS.map((menu) => {
           const choix = choixDe(menu)
           return (
-            // Un vrai <select> : clavier, lecteur d'écran et liste native du téléphone fonctionnent tout seuls.
-            <label key={menu.nom} className={`menu-filtre${choix ? ' actif' : ''}`}>
-              <span className="visuellement-cache">{menu.libelle}</span>
-              <select value={choix?.valeur ?? ''} disabled={vide} onChange={(e) => changer(menu, e.target.value)}>
-                <option value="">{menu.libelle}</option>
-                {menu.choix.map((c) => (
-                  <option key={c.valeur} value={c.valeur}>
-                    {c.libelle} ({formations.filter(c.garder).length})
-                  </option>
-                ))}
-              </select>
-            </label>
+            // Notre menu déroulant maison (même dessin sur tous les navigateurs).
+            <MenuDeroulant
+              key={menu.nom}
+              className={`menu-filtre${choix ? ' actif' : ''}`}
+              etiquette={menu.libelle}
+              desactive={vide}
+              valeur={choix?.valeur ?? ''}
+              surChangement={(v) => changer(menu, v)}
+              options={[
+                // Le premier choix (valeur vide) retire ce filtre ; il affiche le nom du menu.
+                { valeur: '', libelle: menu.libelle },
+                ...menu.choix.map((c) => ({ valeur: c.valeur, libelle: `${c.libelle} (${formations.filter(c.garder).length})` })),
+              ]}
+            />
           )
         })}
       </div>

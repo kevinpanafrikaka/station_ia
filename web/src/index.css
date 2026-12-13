@@ -2264,45 +2264,29 @@ fieldset.panneau legend {
 .barre-filtres {
   align-items: center;
 }
-.menu-filtre {
-  position: relative;
-  display: inline-flex;
-}
-.menu-filtre select {
-  appearance: none;
-  -webkit-appearance: none;
-  font: inherit;
-  background: white;
-  color: var(--bleu);
-  border: 1px solid #d1d5db;
+/* Les 3 menus des filtres : notre MenuDeroulant, habillé en pastille arrondie. */
+.menu-filtre .bouton-menu {
+  width: auto;
+  height: auto;
+  padding: 6px 12px 6px 14px;
   border-radius: 999px;
-  padding: 6px 34px 6px 14px;
-  cursor: pointer;
-}
-/* Petite flèche vers le bas, dessinée en CSS à droite de la pastille. */
-.menu-filtre::after {
-  content: '';
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: translateY(-70%) rotate(45deg);
   color: var(--bleu);
-  pointer-events: none;
+}
+.menu-filtre .bouton-menu svg {
+  stroke: currentColor;
+  width: 16px;
+  height: 16px;
 }
 /* Menu dont un choix est actif : même couleur que le bouton « Toutes » actif. */
-.menu-filtre.actif select {
+.menu-filtre.actif .bouton-menu {
   background: var(--bleu);
   border-color: var(--bleu);
   color: white;
 }
-.menu-filtre.actif::after { color: white; }
-.menu-filtre select:focus-visible {
-  outline: 2px solid var(--bleu);
-  outline-offset: 2px;
+.menu-filtre .bouton-menu:disabled {
+  opacity: 0.45;
+  background: white;
+  color: var(--bleu);
 }
 /* Texte lu par les lecteurs d'écran mais invisible à l'écran. */
 .visuellement-cache {
@@ -2319,7 +2303,7 @@ fieldset.panneau legend {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
-  .menu-filtre select { width: 100%; }
+  .menu-filtre .bouton-menu { width: 100%; }
 }
 
 /* Pastilles de déroulement : remplacent Publiée / Masquée une fois la formation commencée. */
@@ -2359,10 +2343,6 @@ fieldset.panneau legend {
 }
 /* Filtres désactivés (aucune formation) : visibles mais grisés. */
 .filtres button:disabled,
-.menu-filtre select:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 
 /* Aucune formation : case vide de la grille, même taille qu'une carte (image 4:5 + bas). */
 .carte-vide {
@@ -2495,5 +2475,494 @@ fieldset.panneau legend {
     right: 10px;
     left: 10px;
     max-width: none;
+  }
+}
+
+/* ===== Champs maison : menu déroulant, heure, date =====
+   Ils remplacent <select>, <input type="time"> et <input type="date"> du navigateur,
+   pour avoir le même dessin partout (choix de Kevin). */
+.menu-deroulant,
+.champ-date {
+  position: relative; /* la liste / le calendrier s'ouvrent juste en dessous */
+  min-width: 0;
+}
+/* Le bouton qui affiche la valeur : même allure qu'un champ de texte. */
+.bouton-menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: white;
+  color: #1f2937;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.bouton-menu:hover:not(:disabled) {
+  border-color: #9ca3af;
+}
+.bouton-menu:focus-visible,
+.ouvert > .bouton-menu {
+  outline: none;
+  border-color: var(--bleu);
+  box-shadow: 0 0 0 3px rgba(51, 89, 162, 0.18);
+}
+.bouton-menu:disabled {
+  background: #f3f4f6;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+.bouton-menu > span {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bouton-menu .texte-vide {
+  color: #9ca3af;
+}
+.bouton-menu svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #6b7280;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+.menu-deroulant.ouvert .bouton-menu svg {
+  transform: rotate(180deg);
+}
+.bouton-menu .icone-champ {
+  stroke: var(--bleu);
+}
+
+/* La liste des options */
+.liste-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  min-width: 100%;
+  max-height: 260px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: white;
+  border: 1px solid #e3e8f0;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 30, 61, 0.16);
+  animation: ouverture-menu 0.12s ease-out;
+}
+.liste-menu li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.liste-menu li.actif {
+  background: #eef3fb;
+}
+.liste-menu li.choisi {
+  color: var(--bleu);
+  font-weight: 600;
+}
+.liste-menu li.desactive {
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+.liste-menu li svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--bleu);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.champ-heure {
+  min-width: 110px;
+}
+@keyframes ouverture-menu {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liste-menu,
+  .fenetre-calendrier { animation: none; }
+}
+
+/* La fenêtre du calendrier (react-day-picker, sans sa feuille de style : tout le dessin est ici) */
+.fenetre-calendrier {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  padding: 12px;
+  background: white;
+  border: 1px solid #e3e8f0;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(15, 30, 61, 0.16);
+  animation: ouverture-menu 0.12s ease-out;
+}
+.fenetre-calendrier .rdp-root {
+  position: relative;
+}
+.fenetre-calendrier .rdp-month_caption {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding-left: 6px;
+  font-weight: 600;
+  text-transform: capitalize; /* « janvier 2027 » -> « Janvier 2027 » */
+}
+.fenetre-calendrier .rdp-nav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 4px;
+  z-index: 1;
+}
+/* Les boutons de l'app sont bleus par défaut : ici on remet des boutons discrets. */
+.fenetre-calendrier .rdp-button_previous,
+.fenetre-calendrier .rdp-button_next {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #374151;
+}
+.fenetre-calendrier .rdp-button_previous:hover:not(:disabled),
+.fenetre-calendrier .rdp-button_next:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+.fenetre-calendrier .rdp-button_previous:disabled,
+.fenetre-calendrier .rdp-button_next:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.fenetre-calendrier .rdp-chevron {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.fenetre-calendrier .rdp-month_grid {
+  border-collapse: collapse;
+  margin-top: 4px;
+}
+.fenetre-calendrier .rdp-weekday {
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  color: #6b7280;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+.fenetre-calendrier .rdp-day {
+  width: 40px;
+  height: 40px;
+  padding: 1px;
+  text-align: center;
+}
+.fenetre-calendrier .rdp-day_button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #1f2937;
+  font: inherit;
+  font-size: 0.95rem;
+}
+.fenetre-calendrier .rdp-day_button:hover:not(:disabled) {
+  background: #eef3fb;
+}
+.fenetre-calendrier .rdp-day_button:focus-visible {
+  outline: 2px solid var(--bleu);
+  outline-offset: 1px;
+}
+.fenetre-calendrier .rdp-today .rdp-day_button {
+  color: var(--bleu);
+  font-weight: 700;
+}
+.fenetre-calendrier .rdp-selected .rdp-day_button {
+  background: var(--bleu);
+  color: white;
+  font-weight: 600;
+}
+.fenetre-calendrier .rdp-outside .rdp-day_button {
+  color: #c0c6d0;
+}
+.fenetre-calendrier .rdp-disabled .rdp-day_button {
+  color: #d1d5db;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+.effacer-date {
+  display: block;
+  margin: 8px auto 0;
+  padding: 6px 10px;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+.effacer-date:hover {
+  background: #fef2f2;
+}
+.fond-calendrier {
+  display: none;
+}
+@media (max-width: 640px) {
+  /* Sur téléphone, le calendrier s'ouvre au centre de l'écran, par-dessus un fond sombre :
+     il ne peut ni sortir de l'écran ni passer sous la barre du bas. */
+  .fond-calendrier {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    background: rgba(15, 30, 61, 0.4);
+  }
+  .fenetre-calendrier {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1101;
+    padding: 10px;
+    animation: none;
+  }
+  .fenetre-calendrier .rdp-weekday,
+  .fenetre-calendrier .rdp-day {
+    width: 38px;
+  }
+  .fenetre-calendrier .rdp-day_button {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* ===== Onglet Sessions d'une formation ===== */
+.onglet-sessions {
+  max-width: 980px;
+}
+.entete-sessions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+.entete-sessions h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.35rem;
+}
+.entete-sessions .compte {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #475569;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* Un champ = un libellé au-dessus + le champ (texte, date, menu). */
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.champ .libelle {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+.champ input {
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font: inherit;
+}
+.champ input:focus-visible {
+  outline: none;
+  border-color: var(--bleu);
+  box-shadow: 0 0 0 3px rgba(51, 89, 162, 0.18);
+}
+/* Formulaire de session */
+.formulaire-session {
+  gap: 18px;
+  border-color: #c7d4ea;
+  box-shadow: 0 4px 16px rgba(15, 30, 61, 0.06);
+}
+.formulaire-session h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+/* Début | Fin | Places sur une ligne, puis Formateur sur toute la largeur. */
+.grille-session {
+  display: grid;
+  grid-template-columns: 1fr 1fr 140px;
+  gap: 14px;
+}
+.grille-session > .champ:nth-child(4) {
+  grid-column: 1 / -1;
+}
+.bloc-candidatures-session {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid #eef0f4;
+}
+.panneau .bloc-candidatures-session .interrupteur {
+  flex-direction: row; /* .panneau label met les libellés en colonne : on remet l'interrupteur en ligne */
+  align-items: center;
+  margin-right: 0;
+  align-self: center;
+}
+.actions-session {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* Liste des sessions : une carte par session (nom différent de .liste-sessions de la page publique) */
+.cartes-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.carte-session {
+  padding: 16px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+.carte-session.en-edition {
+  border-color: var(--bleu);
+}
+.haut-carte-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dates-session {
+  margin: 0;
+  font-family: var(--police-titres);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.dates-session span {
+  font-family: system-ui, sans-serif;
+  font-weight: 400;
+  color: #6b7280;
+}
+.pastille-session {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pastille-session.ouverte {
+  background: #dcfce7;
+  color: #15803d;
+}
+.infos-session {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+.infos-session dt {
+  color: #6b7280;
+  font-size: 12px;
+}
+.infos-session dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+}
+.actions-carte-session {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bouton-supprimer {
+  margin-left: auto;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+.bouton-supprimer:hover {
+  background: #fef2f2;
+}
+.carte-session .panneau-seances {
+  margin: 16px 0 0;
+  background: #f9fafb;
+}
+.champ-jour {
+  min-width: 130px;
+}
+@media (max-width: 640px) {
+  /* Téléphone : un champ par ligne, pour que les dates s'affichent en entier. */
+  .grille-session {
+    grid-template-columns: 1fr;
+  }
+  .bloc-candidatures-session {
+    grid-template-columns: 1fr;
+  }
+  .infos-session {
+    grid-template-columns: 1fr 1fr;
+  }
+  .entete-sessions button {
+    padding: 8px 12px;
+  }
+}
+@media (max-width: 640px) {
+  /* Lignes « jour/date, heure à heure » : jour ou date sur toute la ligne, puis « 9 h à 13 h », puis le bouton. */
+  .ligne-creneau {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+  .ligne-creneau > .champ-jour,
+  .ligne-creneau > .champ-date,
+  .ligne-creneau > button {
+    grid-column: 1 / -1;
+  }
+  .ligne-creneau .champ-heure {
+    min-width: 0;
+  }
+  .bouton-supprimer {
+    margin-left: 0;
   }
 }
