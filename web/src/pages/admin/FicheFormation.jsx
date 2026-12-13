@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
 import SeancesSession from './SeancesSession.jsx'
 import CarteFormation from '../../composants/CarteFormation.jsx'
+import ConseilImage from '../../composants/ConseilImage.jsx'
+import { conseilImageMasque } from '../../composants/preferenceConseilImage.js'
 import { useCouverture } from '../../composants/useCouverture.jsx'
 
 // Nouvelle formation : « certifiante » cochée d'office (dès janvier 2027, toutes les formations le sont).
@@ -53,6 +55,7 @@ function ContenuFiche({ id }) {
   // Création : image choisie avant que la formation existe. On garde le fichier préparé
   // et une adresse locale (blob:) pour l'aperçu ; il sera envoyé juste après la création.
   const [imageEnAttente, setImageEnAttente] = useState(null) // { fichier, url } ou null
+  const [conseilVisible, setConseilVisible] = useState(false) // fenêtre « image en 4:5 »
   useEffect(() => {
     // Quand l'image change ou que la page se ferme, on libère l'adresse locale de l'ancienne.
     return () => { if (imageEnAttente) URL.revokeObjectURL(imageEnAttente.url) }
@@ -182,13 +185,19 @@ function ContenuFiche({ id }) {
     surChangement: (v) => setFormation({ ...formation, couverture_version: v }),
   })
 
+  // Avant d'ouvrir le choix du fichier : on montre le conseil 4:5, sauf si l'admin a coché « Ne plus afficher ».
+  function choisirImage() {
+    if (conseilImageMasque()) couverture.ouvrir()
+    else setConseilVisible(true)
+  }
+
   if (!formation) return message ? <p className="erreur">{message.texte}</p> : <p>Chargement…</p>
 
   const nbCandidatures = sessions.reduce((total, s) => total + s.nb_candidatures, 0)
 
   return (
     <>
-      {/* En-tête : bouton retour rond, surtitre + titre, et (en création) les étapes à droite. */}
+      {/* En-tête : bouton retour rond, titre, et (en création) les étapes à droite. */}
       <header className="entete-fiche">
         <Link to="/espace/formations" className="bouton-retour" aria-label="Retour à Mes formations" title="Retour à Mes formations">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -196,7 +205,6 @@ function ContenuFiche({ id }) {
           </svg>
         </Link>
         <div className="titre-fiche">
-          <p className="surtitre">Mes formations</p>
           <div className="ligne-titre">
             <h1>{creation ? 'Nouvelle formation' : formation.titre}</h1>
             {!creation && (formation.publiee
@@ -295,10 +303,7 @@ function ContenuFiche({ id }) {
           {/* Colonne de droite, qui reste visible quand on fait défiler (position: sticky). */}
           <aside className="colonne-apercu">
             <section className="panneau">
-              <div>
-                <h3>Aperçu de la carte</h3>
-                <p className="detail">Telle qu'elle apparaîtra dans Mes formations.</p>
-              </div>
+              <h3>Aperçu de la carte</h3>
               {/* La carte sert aussi à choisir l'image : on clique directement dessus. */}
               {/* Petite « scène » grise : la carte ressort comme sur la vraie page. */}
               <div className="scene-apercu">
@@ -306,21 +311,26 @@ function ContenuFiche({ id }) {
                   formation={formationAvecId}
                   apercu
                   srcImage={imageEnAttente?.url}
-                  surClicImage={couverture.ouvrir}
+                  surClicImage={choisirImage}
                   aUneImage={couverture.aUneImage}
                 />
               </div>
               <div className="actions-couverture">
-                <button type="button" className="bouton-secondaire" onClick={couverture.ouvrir} disabled={couverture.envoi}>
+                <button type="button" className="bouton-secondaire" onClick={choisirImage} disabled={couverture.envoi}>
                   {couverture.envoi ? 'Envoi…' : couverture.aUneImage ? "Changer l'image" : 'Choisir une image'}
                 </button>
                 {couverture.aUneImage && (
                   <button type="button" className="bouton-secondaire" onClick={couverture.retirer}>Retirer</button>
                 )}
               </div>
-              <p className="detail conseil-image">Format portrait 4:5 conseillé (comme un post Instagram). L'image est recadrée au centre.</p>
-              {couverture.erreur && <p className="erreur">{couverture.erreur}</p>}
+                            {couverture.erreur && <p className="erreur">{couverture.erreur}</p>}
               {couverture.champFichier}
+              {conseilVisible && (
+                <ConseilImage
+                  surContinuer={() => { setConseilVisible(false); couverture.ouvrir() }}
+                  surFermer={() => setConseilVisible(false)}
+                />
+              )}
             </section>
 
           </aside>
