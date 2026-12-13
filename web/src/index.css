@@ -1655,7 +1655,7 @@ fieldset.panneau legend {
 }
 .colonne-apercu .carte-formation {
   width: 100%; /* dans la scène en flex, sinon la carte rétrécit */
-  max-width: 200px;
+  max-width: 240px;
   margin: 0 auto; /* carte centrée dans son panneau */
 }
 /* La colonne de droite prend toute la hauteur de la colonne des champs :
@@ -1740,8 +1740,7 @@ fieldset.panneau legend {
   transition: opacity 0.2s;
 }
 .zone-image:hover .voile-image,
-.zone-image:focus-visible .voile-image,
-.voile-image.toujours {
+.zone-image:focus-visible .voile-image {
   opacity: 1;
 }
 /* Écrans tactiles : pas de survol, le bandeau reste donc visible. */
@@ -1852,7 +1851,7 @@ fieldset.panneau legend {
 }
 /* Bloc « Aperçu de la carte » */
 .scene-apercu {
-  padding: 20px;
+  padding: 12px 20px;
   border-radius: 10px;
   background-color: #f3f5f9;
   /* fin quadrillage de points, comme un plan de travail */
@@ -1922,7 +1921,7 @@ fieldset.panneau legend {
     grid-template-columns: 1fr;
   }
   .colonne-apercu .carte-formation {
-    max-width: 200px;
+    max-width: 240px;
   }
 }
 @media (max-width: 640px) {

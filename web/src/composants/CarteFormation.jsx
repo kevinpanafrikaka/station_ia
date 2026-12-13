@@ -28,12 +28,10 @@ function CarteFormation({ formation: f, apercu = false, srcImage = null, surClic
   return (
     <div className="carte-formation">
       {surClicImage ? (
-        <button type="button" className="zone-image" onClick={surClicImage}>
+        <button type="button" className="zone-image" onClick={surClicImage} aria-label={aUneImage ? "Changer l'image" : "Ajouter une image"}>
           {couverture}
-          {/* Bandeau posé sur l'image : toujours visible s'il n'y a pas d'image, au survol sinon. */}
-          <span className={aUneImage ? 'voile-image' : 'voile-image toujours'}>
-            {aUneImage ? "Changer l'image" : '+ Ajouter une image'}
-          </span>
+          {/* Bandeau « Changer l'image » au survol, seulement quand une image existe déjà. */}
+          {aUneImage && <span className="voile-image">Changer l'image</span>}
         </button>
       ) : couverture}
       <div className="corps-carte">
