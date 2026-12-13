@@ -21,11 +21,21 @@ function texteSession(f) {
 // - la liste « Mes formations » (avec lien vers la fiche) ;
 // - l'aperçu en direct du formulaire (apercu = true : pas de lien, et « srcImage »
 //   peut montrer une image choisie mais pas encore envoyée).
-function CarteFormation({ formation: f, apercu = false, srcImage = null }) {
+// « surClicImage » (formulaire seulement) : l'image devient un bouton pour choisir une image.
+function CarteFormation({ formation: f, apercu = false, srcImage = null, surClicImage = null, aUneImage = true }) {
   const titre = f.titre.trim() || 'Titre de la formation'
+  const couverture = <Couverture formation={{ ...f, titre }} src={srcImage} />
   return (
     <div className="carte-formation">
-      <Couverture formation={{ ...f, titre }} src={srcImage} />
+      {surClicImage ? (
+        <button type="button" className="zone-image" onClick={surClicImage}>
+          {couverture}
+          {/* Bandeau posé sur l'image : toujours visible s'il n'y a pas d'image, au survol sinon. */}
+          <span className={aUneImage ? 'voile-image' : 'voile-image toujours'}>
+            {aUneImage ? "Changer l'image" : '+ Ajouter une image'}
+          </span>
+        </button>
+      ) : couverture}
       <div className="corps-carte">
         {f.publiee === 1 || f.publiee === true
           ? <span className="badge ouvert">Publiée</span>
