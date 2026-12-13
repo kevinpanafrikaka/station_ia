@@ -10,6 +10,7 @@ import { candidaturesPubliques } from './candidatures.js'
 import { candidaturesAdmin, inscriptionPublique } from './candidaturesAdmin.js'
 import { membres } from './membres.js'
 import { moi, photos } from './moi.js'
+import { slugValide } from './slug.js'
 
 // On crée l'application Hono : c'est elle qui reçoit les requêtes HTTP.
 const app = new Hono()
@@ -64,7 +65,8 @@ app.get('/api/formations', async (c) => {
   // prepare() prépare la requête SQL, all() l'exécute et renvoie toutes les lignes.
   const { results } = await c.env.DB.prepare(
     `SELECT
-       f.id, f.titre, f.description, f.duree_heures, f.certifiante,
+       -- Pas de f.id : le public ne voit que le slug (le lien lisible).
+       f.slug, f.titre, f.description, f.duree_heures, f.certifiante,
        MIN(s.date_debut) AS prochaine_session,
        MAX(CASE WHEN s.candidatures_ouvertes = 1
                  AND (s.date_limite_candidature IS NULL OR s.date_limite_candidature >= date('now'))
@@ -95,23 +97,24 @@ app.get('/api/acces-libre', async (c) => {
   return c.json(results)
 })
 
-// GET /api/formations/:id : le détail d'une formation et ses sessions à venir.
-app.get('/api/formations/:id', async (c) => {
-  // c.req.param('id') lit le ":id" de l'adresse, par exemple 3 dans /api/formations/3.
-  const id = Number(c.req.param('id'))
-  if (!Number.isInteger(id) || id <= 0) {
-    return c.json({ erreur: 'Identifiant invalide' }, 400)
+// GET /api/formations/:slug : le détail d'une formation et ses sessions à venir.
+// Le lien public utilise le slug (ex. creation-de-skills-ia), jamais le numéro de la formation.
+app.get('/api/formations/:slug', async (c) => {
+  // c.req.param('slug') lit le ":slug" de l'adresse, par exemple creation-de-skills-ia.
+  const slug = c.req.param('slug')
+  if (!slugValide(slug)) {
+    return c.json({ erreur: 'Formation introuvable' }, 404)
   }
 
-  // Le "?" est un paramètre : bind(id) y place la valeur de façon sûre.
+  // Le "?" est un paramètre : bind(slug) y place la valeur de façon sûre.
   // On ne colle JAMAIS une valeur venant de l'utilisateur directement dans le SQL :
   // c'est ce qui protège contre l'injection SQL.
   const formation = await c.env.DB.prepare(
-    `SELECT id, titre, description, public_vise, prerequis, duree_heures, certifiante
+    `SELECT id, slug, titre, description, public_vise, prerequis, duree_heures, certifiante
      FROM formations
-     WHERE id = ? AND publiee = 1`
+     WHERE slug = ? AND publiee = 1`
   )
-    .bind(id)
+    .bind(slug)
     .first() // first() renvoie une seule ligne, ou null si rien n'est trouvé
 
   if (!formation) {
@@ -130,7 +133,7 @@ app.get('/api/formations/:id', async (c) => {
      WHERE formation_id = ? AND date_debut >= date('now')
      ORDER BY date_debut`
   )
-    .bind(id)
+    .bind(formation.id)
     .all()
 
   // Les séances (jours et horaires) de ces sessions, pour que les candidats connaissent le planning.
@@ -141,7 +144,7 @@ app.get('/api/formations/:id', async (c) => {
      WHERE s.formation_id = ? AND s.date_debut >= date('now')
      ORDER BY se.date, se.heure_debut`
   )
-    .bind(id)
+    .bind(formation.id)
     .all()
   // Les jours d'accès libre qui suivent ces sessions (ouverts à tous).
   const { results: accesLibre } = await c.env.DB.prepare(
@@ -150,14 +153,16 @@ app.get('/api/formations/:id', async (c) => {
      WHERE s.formation_id = ? AND a.date >= date('now')
      ORDER BY a.date, a.heure_debut`
   )
-    .bind(id)
+    .bind(formation.id)
     .all()
   for (const session of sessions) {
     session.seances = seances.filter((se) => se.session_id === session.id)
     session.acces_libre = accesLibre.filter((a) => a.session_id === session.id)
   }
 
-  return c.json({ ...formation, sessions })
+  // Le numéro de la formation a servi aux requêtes ci-dessus ; on ne le renvoie pas au public.
+  const { id: _id, ...publique } = formation
+  return c.json({ ...publique, sessions })
 })
 
 // ---------------------------------------------------------------------------

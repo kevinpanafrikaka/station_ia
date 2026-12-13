@@ -389,7 +389,7 @@ function ContenuFiche({ id }) {
 
       {onglet === 'sessions' && (
         <div className="onglet-sessions">
-          <LienPublic id={id} />
+          <LienPublic slug={formation.slug} titre={formation.titre} publiee={Boolean(formation.publiee)} sessions={sessions} />
 
           <div className="entete-sessions">
             <h2>Sessions <span className="compte">{sessions.length}</span></h2>
@@ -516,30 +516,52 @@ function ContenuFiche({ id }) {
   )
 }
 
-// Le lien de la page publique de la formation, à envoyer aux futurs participants
-// (WhatsApp, email, réseaux sociaux). Ils y lisent la description et y déposent leur candidature.
-function LienPublic({ id }) {
-  const [copie, setCopie] = useState(false)
+// La carte du lien de candidature, à envoyer aux futurs participants (WhatsApp, email, réseaux sociaux).
+// Au lieu d'un texte d'explication fixe, elle dit EN DIRECT si le formulaire est visible ou pourquoi il ne l'est pas.
+function LienPublic({ slug, titre, publiee, sessions }) {
+  const notifier = useNotifier()
   // window.location.origin = l'adresse du site (ex. https://station-ia.stationia.workers.dev).
-  const lien = `${window.location.origin}/formations/${id}`
+  // Le lien utilise le slug (tiré du titre), pas le numéro de la formation.
+  const lien = `${window.location.origin}/formations/${slug}`
+
+  // Mêmes règles que l'API (candidatures.js) : candidatures ouvertes, session pas commencée,
+  // date limite pas dépassée. « aujourdhui » au format 'AAAA-MM-JJ' se compare comme du texte.
+  // useState(() => ...) : la date est lue une seule fois, à l'affichage de la carte ('sv-SE' donne AAAA-MM-JJ).
+  const [aujourdhui] = useState(() => new Date().toLocaleDateString('sv-SE'))
+  const ouvertes = sessions.filter((s) => s.candidatures_ouvertes === 1
+    && s.date_debut > aujourdhui
+    && (!s.date_limite_candidature || s.date_limite_candidature >= aujourdhui))
+
+  let statut
+  if (!publiee) statut = { visible: false, texte: 'Pas encore visible : la formation est masquée.' }
+  else if (sessions.length === 0) statut = { visible: false, texte: "Pas encore visible : ajoutez d'abord une session." }
+  else if (ouvertes.length === 0) statut = { visible: false, texte: "Pas encore visible : aucune session n'a ses candidatures ouvertes." }
+  else statut = { visible: true, texte: `Visible : les candidatures sont ouvertes (${ouvertes.length} session${ouvertes.length > 1 ? 's' : ''}).` }
 
   async function copier() {
     await navigator.clipboard.writeText(lien)
-    setCopie(true)
+    notifier.succes('Lien copié.')
   }
 
+  // wa.me ouvre WhatsApp (application ou site) avec un message déjà écrit ; on choisit ensuite le contact.
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`Candidatez à la formation « ${titre} » de la Station IA : ${lien}`)}`
+
   return (
-    <div className="carte lien-public">
-      <p><strong>Lien de candidature à partager</strong></p>
-      <p className="ligne-lien">
-        <input value={lien} readOnly onFocus={(e) => e.target.select()} />
-        <button type="button" onClick={copier}>{copie ? 'Lien copié' : 'Copier le lien'}</button>
-      </p>
-      <p className="detail">
-        Le formulaire n'apparaît que si la formation est publiée et qu'une session a ses candidatures ouvertes
-        (date limite non dépassée).
-      </p>
-    </div>
+    <section className="carte lien-public">
+      <div className="haut-lien-public">
+        <h2>Lien de candidature</h2>
+        <span className={`statut-lien${statut.visible ? ' visible' : ''}`}>
+          <span className="point-statut" aria-hidden="true" />
+          {statut.texte}
+        </span>
+      </div>
+      <div className="ligne-lien">
+        <code className="adresse-lien">{lien}</code>
+        <button type="button" onClick={copier}>Copier</button>
+        <a className="bouton-secondaire" href={lien} target="_blank" rel="noreferrer">Ouvrir la page</a>
+        <a className="bouton-secondaire" href={whatsapp} target="_blank" rel="noreferrer">Partager sur WhatsApp</a>
+      </div>
+    </section>
   )
 }
 

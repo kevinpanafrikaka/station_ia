@@ -3,6 +3,7 @@
 import { Hono } from 'hono'
 import { exigerRole } from './auth.js'
 import { lireImage, reponseImage } from './images.js'
+import { slugLibre } from './slug.js'
 
 export const catalogueAdmin = new Hono()
 
@@ -114,10 +115,11 @@ catalogueAdmin.post('/formations', async (c) => {
   const { erreur, valeurs } = verifierFormation(await c.req.json())
   if (erreur) return c.json({ erreur }, 400)
   const resultat = await c.env.DB.prepare(
-    `INSERT INTO formations (titre, description, public_vise, prerequis, duree_heures, publiee, certifiante)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO formations (titre, description, public_vise, prerequis, duree_heures, publiee, certifiante, slug)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(...valeurs)
+    // Le slug (lien public lisible) est calculé UNE fois, à partir du titre : il ne changera plus.
+    .bind(...valeurs, await slugLibre(c.env.DB, valeurs[0]))
     .run()
   // last_row_id : l'identifiant que SQLite vient d'attribuer à la nouvelle ligne.
   return c.json({ id: resultat.meta.last_row_id }, 201)
@@ -129,7 +131,7 @@ catalogueAdmin.get('/formations/:id', async (c) => {
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
 
   const formation = await c.env.DB.prepare(
-    `SELECT id, titre, description, public_vise, prerequis, duree_heures, publiee, certifiante, couverture_version
+    `SELECT id, slug, titre, description, public_vise, prerequis, duree_heures, publiee, certifiante, couverture_version
      FROM formations WHERE id = ?`
   )
     .bind(id)

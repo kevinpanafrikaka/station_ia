@@ -142,18 +142,18 @@ function FormulaireCandidature({ session, titre }) {
   )
 }
 
-// Page publique d'une formation : /formations/:id
+// Page publique d'une formation : /formations/:slug (ex. /formations/creation-de-skills-ia)
 function FormationPublique() {
-  const { id } = useParams()
+  const { slug } = useParams()
   const [formation, setFormation] = useState(undefined) // undefined = chargement, null = introuvable
   const [sessionChoisie, setSessionChoisie] = useState(null)
 
   useEffect(() => {
-    fetch(`/api/formations/${id}`)
+    fetch(`/api/formations/${slug}`)
       .then((reponse) => (reponse.ok ? reponse.json() : null))
       .then(setFormation)
       .catch(() => setFormation(null))
-  }, [id])
+  }, [slug])
 
   if (formation === undefined) return <p>Chargement…</p>
   if (formation === null) {

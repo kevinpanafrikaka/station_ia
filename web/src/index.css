@@ -1185,12 +1185,81 @@ button.lien {
 }
 
 /* Fiche formation : le lien public à partager. */
+/* Pas de largeur maximale ici : la carte suit la largeur de l'onglet, comme les cartes des sessions. */
 .lien-public {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin-bottom: 24px;
-  max-width: 760px;
+  padding: 16px;
+  border-radius: 12px;
 }
-.lien-public p {
-  margin: 4px 0;
+.haut-lien-public {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.haut-lien-public h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.statut-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 13px;
+}
+.statut-lien.visible {
+  background: #dcfce7;
+  color: #15803d;
+}
+.point-statut {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.statut-lien.visible .point-statut {
+  background: #16a34a;
+}
+.lien-public .ligne-lien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* L'adresse : texte sélectionnable, sur une ligne, coupée par « … » si elle est trop longue. */
+.adresse-lien {
+  flex: 1;
+  min-width: 220px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+  color: #374151;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: all;
+}
+.lien-public .ligne-lien a.bouton-secondaire {
+  padding: 10px 14px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 15px;
+}
+@media (max-width: 640px) {
+  .lien-public .ligne-lien > * {
+    flex: 1 1 100%;
+    text-align: center;
+  }
 }
 
 /* ---------- Page Profil ---------- */

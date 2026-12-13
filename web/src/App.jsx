@@ -98,7 +98,7 @@ function App() {
       <Route element={<MiseEnPagePublique />}>
         <Route path="/" element={<Accueil />} />
         <Route path="/formations" element={<Catalogue />} />
-        <Route path="/formations/:id" element={<FormationPublique />} />
+        <Route path="/formations/:slug" element={<FormationPublique />} />
         <Route path="/connexion" element={<Connexion />} />
         <Route path="/premier-admin" element={<PremierAdmin />} />
         <Route path="/invitation/:jeton" element={<Invitation />} />
