@@ -49,7 +49,7 @@ function FicheFormation() {
 function ContenuFiche({ id }) {
   const creation = id === 'nouvelle'
   const naviguer = useNavigate()
-  const { hash } = useLocation()
+  const { hash, state } = useLocation()
   const onglet = ONGLETS.some((o) => '#' + o.valeur === hash) ? hash.slice(1) : 'informations'
 
   // Création : image choisie avant que la formation existe. On garde le fichier préparé
@@ -67,7 +67,8 @@ function ContenuFiche({ id }) {
   const [formation, setFormation] = useState(creation ? FORMATION_VIDE : null)
   const [sessions, setSessions] = useState([])
   const [formateurs, setFormateurs] = useState([])
-  const [message, setMessage] = useState(null) // { type: 'info' | 'erreur', texte }
+  // Après une création, la page précédente nous passe un message de confirmation (state).
+  const [message, setMessage] = useState(state?.message ?? null) // { type: 'info' | 'erreur', texte }
 
   // Formulaire de session : sessionEditee = null (ajout) ou l'id de la session modifiée.
   const [session, setSession] = useState(SESSION_VIDE)
@@ -127,8 +128,12 @@ function ContenuFiche({ id }) {
       if (imageEnAttente) {
         await fetch(`/api/admin/formations/${json.id}/couverture`, { method: 'PUT', body: imageEnAttente.fichier })
       }
-      // Puis on ouvre la fiche, directement sur l'onglet Sessions : c'est l'étape suivante.
-      naviguer(`/espace/formations/${json.id}#sessions`)
+      // Puis on ouvre la fiche de la formation (onglet Informations), avec un message de confirmation.
+      // replace: true : le bouton « Précédent » du navigateur ne ramène pas au formulaire vide.
+      naviguer(`/espace/formations/${json.id}`, {
+        replace: true,
+        state: { message: { type: 'info', texte: "Formation créée. Ajoutez maintenant une session dans l'onglet Sessions." } },
+      })
     } else {
       setMessage({ type: 'info', texte: 'Formation enregistrée.' })
     }
