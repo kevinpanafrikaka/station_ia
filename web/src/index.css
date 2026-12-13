@@ -1490,17 +1490,55 @@ button.lien {
 .grille-formations .carte-formation {
   flex: 1;
 }
-.fil-ariane {
-  margin: 0 0 8px;
-}
+/* En-tête de la fiche formation */
 .entete-fiche {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+}
+/* Bouton retour : cercle blanc avec une flèche, plus discret qu'un lien souligné */
+.bouton-retour {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #e5e7eb;
+  color: var(--bleu-nuit);
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.bouton-retour:hover {
+  background: #eef2fa;
+  border-color: var(--bleu);
+  transform: translateX(-2px); /* petite poussée vers la gauche, comme la flèche */
+}
+.titre-fiche {
+  flex: 1;
+  min-width: 0;
+}
+/* Surtitre : petit texte gris en capitales au-dessus du titre */
+.surtitre {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.ligne-titre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .entete-fiche h1 {
   margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
 }
 /* Onglets de la fiche : soulignement de l'onglet actif */
 .onglets-fiche {
@@ -1758,13 +1796,17 @@ fieldset.panneau legend {
   outline: 2px solid var(--bleu);
   outline-offset: 2px;
 }
-/* Étapes de la création : 1 Informations, 2 Sessions */
+/* Étapes de la création : pastille 1 —— pastille 2, à droite de l'en-tête */
 .etapes-creation {
   display: flex;
-  gap: 24px;
+  align-items: center;
+  gap: 10px;
   list-style: none;
-  padding: 0;
-  margin: 4px 0 0;
+  margin: 0;
+  padding: 8px 14px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
   color: #9ca3af;
   font-size: 14px;
 }
@@ -1783,6 +1825,13 @@ fieldset.panneau legend {
   font-size: 12px;
   font-weight: 700;
 }
+/* Trait qui relie les deux étapes */
+.etapes-creation .trait {
+  width: 32px;
+  height: 2px;
+  border-radius: 2px;
+  background: #e5e7eb;
+}
 .etapes-creation li.active {
   color: var(--bleu);
   font-weight: 600;
@@ -1791,6 +1840,39 @@ fieldset.panneau legend {
   background: var(--bleu);
   border-color: var(--bleu);
   color: white;
+}
+/* Bloc « Aperçu de la carte » */
+.panneau h3 + .detail {
+  margin: 2px 0 0;
+}
+.scene-apercu {
+  padding: 20px;
+  border-radius: 10px;
+  background-color: #f3f5f9;
+  /* fin quadrillage de points, comme un plan de travail */
+  background-image: radial-gradient(#d7dce6 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+.scene-apercu .carte-formation,
+.scene-apercu .carte-formation:hover {
+  box-shadow: 0 8px 24px rgba(15, 30, 61, 0.12);
+}
+.colonne-apercu .actions-couverture {
+  justify-content: center;
+}
+.conseil-image {
+  text-align: center;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  /* Téléphone : les étapes passent sous le titre, sur toute la largeur */
+  .etapes-creation {
+    width: 100%;
+    justify-content: center;
+  }
+  .entete-fiche h1 {
+    font-size: 22px;
+  }
 }
 @media (max-width: 900px) {
   .grille-fiche {

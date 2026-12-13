@@ -188,21 +188,32 @@ function ContenuFiche({ id }) {
 
   return (
     <>
-      <p className="fil-ariane"><Link to="/espace/formations">← Mes formations</Link></p>
-      <div className="entete-fiche">
-        <h1>{creation ? 'Nouvelle formation' : formation.titre}</h1>
-        {!creation && (formation.publiee
-          ? <span className="badge ouvert">Publiée</span>
-          : <span className="badge">Masquée</span>)}
-      </div>
+      {/* En-tête : bouton retour rond, surtitre + titre, et (en création) les étapes à droite. */}
+      <header className="entete-fiche">
+        <Link to="/espace/formations" className="bouton-retour" aria-label="Retour à Mes formations" title="Retour à Mes formations">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </Link>
+        <div className="titre-fiche">
+          <p className="surtitre">Mes formations</p>
+          <div className="ligne-titre">
+            <h1>{creation ? 'Nouvelle formation' : formation.titre}</h1>
+            {!creation && (formation.publiee
+              ? <span className="badge ouvert">Publiée</span>
+              : <span className="badge">Masquée</span>)}
+          </div>
+        </div>
 
-      {/* En création : on montre les deux étapes, la seconde (Sessions) vient après « Créer ». */}
-      {creation && (
-        <ol className="etapes-creation">
-          <li className="active"><span>1</span> Informations</li>
-          <li><span>2</span> Sessions</li>
-        </ol>
-      )}
+        {/* En création : deux étapes reliées par un trait, la seconde (Sessions) vient après « Créer ». */}
+        {creation && (
+          <ol className="etapes-creation" aria-label="Étapes de la création">
+            <li className="active" aria-current="step"><span>1</span> Informations</li>
+            <li className="trait" aria-hidden="true" />
+            <li><span>2</span> Sessions</li>
+          </ol>
+        )}
+      </header>
 
       {!creation && (
         <nav className="onglets-fiche">
@@ -284,15 +295,21 @@ function ContenuFiche({ id }) {
           {/* Colonne de droite, qui reste visible quand on fait défiler (position: sticky). */}
           <aside className="colonne-apercu">
             <section className="panneau">
-              <h3>Aperçu dans la liste</h3>
+              <div>
+                <h3>Aperçu de la carte</h3>
+                <p className="detail">Telle qu'elle apparaîtra dans Mes formations.</p>
+              </div>
               {/* La carte sert aussi à choisir l'image : on clique directement dessus. */}
-              <CarteFormation
-                formation={formationAvecId}
-                apercu
-                srcImage={imageEnAttente?.url}
-                surClicImage={couverture.ouvrir}
-                aUneImage={couverture.aUneImage}
-              />
+              {/* Petite « scène » grise : la carte ressort comme sur la vraie page. */}
+              <div className="scene-apercu">
+                <CarteFormation
+                  formation={formationAvecId}
+                  apercu
+                  srcImage={imageEnAttente?.url}
+                  surClicImage={couverture.ouvrir}
+                  aUneImage={couverture.aUneImage}
+                />
+              </div>
               <div className="actions-couverture">
                 <button type="button" className="bouton-secondaire" onClick={couverture.ouvrir} disabled={couverture.envoi}>
                   {couverture.envoi ? 'Envoi…' : couverture.aUneImage ? "Changer l'image" : 'Choisir une image'}
@@ -301,7 +318,7 @@ function ContenuFiche({ id }) {
                   <button type="button" className="bouton-secondaire" onClick={couverture.retirer}>Retirer</button>
                 )}
               </div>
-              <p className="detail">Image en portrait 4:5 conseillée (comme un post Instagram), recadrée au centre.</p>
+              <p className="detail conseil-image">Format portrait 4:5 conseillé (comme un post Instagram). L'image est recadrée au centre.</p>
               {couverture.erreur && <p className="erreur">{couverture.erreur}</p>}
               {couverture.champFichier}
             </section>
