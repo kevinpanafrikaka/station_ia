@@ -95,7 +95,13 @@ catalogueAdmin.get('/formations', async (c) => {
         WHERE s3.formation_id = f.id AND f.publiee = 1
           AND s3.candidatures_ouvertes = 1
           AND s3.date_debut > date('now')
-          AND (s3.date_limite_candidature IS NULL OR s3.date_limite_candidature >= date('now'))) AS sessions_ouvertes
+          AND (s3.date_limite_candidature IS NULL OR s3.date_limite_candidature >= date('now'))) AS sessions_ouvertes,
+       -- Pour les filtres « En cours », « Terminées » et « Sans session ».
+       (SELECT COUNT(*) FROM sessions s4 WHERE s4.formation_id = f.id
+          AND s4.date_debut <= date('now') AND s4.date_fin >= date('now')) AS sessions_en_cours,
+       (SELECT COUNT(*) FROM sessions s5 WHERE s5.formation_id = f.id
+          AND s5.date_fin < date('now')) AS sessions_terminees,
+       (SELECT COUNT(*) FROM sessions s6 WHERE s6.formation_id = f.id) AS sessions_total
      FROM formations f
      LEFT JOIN sessions s ON s.formation_id = f.id AND s.date_fin >= date('now')
      GROUP BY f.id

@@ -2215,3 +2215,17 @@ fieldset.panneau legend {
   }
   .badges-carte .pastille { padding: 4px; }
 }
+
+/* Filtres de Mes formations sur téléphone : une seule ligne qu'on fait défiler du doigt,
+   au lieu de 3 ou 4 lignes de boutons qui repoussent les cartes vers le bas. */
+@media (max-width: 640px) {
+  .filtres.defilants {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-right: calc(-1 * var(--marge, 16px));
+    padding-right: var(--marge, 16px);
+  }
+  .filtres.defilants::-webkit-scrollbar { display: none; }
+  .filtres.defilants button { white-space: nowrap; flex-shrink: 0; }
+}
