@@ -1614,6 +1614,35 @@ fieldset.panneau legend {
   border-radius: 6px;
   text-decoration: none;
 }
+/* Bouton principal en lien (<Link className="bouton">), même allure qu'un <button> */
+.pied-fiche .bouton {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--bleu);
+  color: white;
+  text-decoration: none;
+}
+/* Barre de fin de l'assistant : le petit texte à gauche, les boutons à droite */
+.pied-assistant {
+  margin-top: 24px;
+}
+.pied-assistant .detail {
+  margin-right: auto;
+}
+/* Titre de la formation sous « Nouvelle formation », dans l'assistant */
+.sous-titre-fiche {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 15px;
+}
+/* Étape déjà faite : cercle plein vert avec une coche */
+.onglets-fiche .numero.faite {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: white;
+}
 /* Zone de l'image : tout le cadre est cliquable */
 .zone-image {
   position: relative; /* pour poser le bandeau « Changer l'image » dessus */
