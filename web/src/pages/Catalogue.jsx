@@ -19,7 +19,9 @@ function CarteFormation({ formation }) {
         {/* Le titre est un lien vers la page de la formation, où l'on peut candidater. */}
         <Link to={`/formations/${formation.slug}`}>{formation.titre}</Link>
       </h3>
-      {formation.certifiante === 1 && <p className="badge certifiante">Certifiante</p>}
+      {formation.type === 'acces_libre'
+        ? <p className="badge acces-libre">Accès libre</p>
+        : formation.certifiante === 1 && <p className="badge certifiante">Certifiante</p>}
       <p>{formation.description}</p>
       <p className="detail">
         Durée : {formation.duree_heures} h
@@ -59,6 +61,9 @@ function Catalogue() {
       .finally(() => setChargement(false))
   }, [])
 
+  const formationsSeules = formations.filter((f) => f.type !== 'acces_libre')
+  const accesLibres = formations.filter((f) => f.type === 'acces_libre')
+
   return (
     <>
       <h1>Nos formations</h1>
@@ -66,16 +71,29 @@ function Catalogue() {
 
       {chargement && <p>Chargement…</p>}
       {erreur && <p className="erreur">{erreur}</p>}
-      {!chargement && !erreur && formations.length === 0 && (
+      {!chargement && !erreur && formationsSeules.length === 0 && (
         <p>Aucune formation publiée pour le moment.</p>
       )}
 
+      {/* Deux rubriques : les formations, puis les accès libres (même fonctionnement, type différent). */}
       <div className="grille">
         {/* map() crée une carte par formation. "key" aide React à suivre chaque élément. */}
-        {formations.map((formation) => (
+        {formationsSeules.map((formation) => (
           <CarteFormation key={formation.slug} formation={formation} />
         ))}
       </div>
+
+      {accesLibres.length > 0 && (
+        <>
+          <h2 className="titre-rubrique" id="acces-libre">Accès libre</h2>
+          <p>Des journées où la Station IA est ouverte pour pratiquer, avec un encadrement.</p>
+          <div className="grille">
+            {accesLibres.map((formation) => (
+              <CarteFormation key={formation.slug} formation={formation} />
+            ))}
+          </div>
+        </>
+      )}
     </>
   )
 }

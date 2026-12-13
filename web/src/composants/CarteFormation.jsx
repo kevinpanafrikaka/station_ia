@@ -79,7 +79,15 @@ function CarteFormation({ formation: f, apercu = false, srcImage = null, surClic
                 <span className="libelle-pastille">Masquée</span>
               </span>
             )}
-          {f.certifiante === 1 || f.certifiante === true ? (
+          {f.type === 'acces_libre' ? (
+            <span className="pastille acces-libre" title="Accès libre">
+              {/* Porte ouverte : la Station est ouverte pour pratiquer */}
+              <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+                <path d="M4 21h16M6 21V4h9v17M15 6l3 1v14M11.5 12.5h.01" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="libelle-pastille">Accès libre</span>
+            </span>
+          ) : f.certifiante === 1 || f.certifiante === true ? (
             <span className="pastille certifiante" title="Certifiante">
               {/* Médaille : un certificat est délivré */}
               <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">

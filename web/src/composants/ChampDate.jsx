@@ -71,7 +71,7 @@ export default function ChampDate({ valeur, surChangement, min, max, facultatif 
         ref={bouton}
         id={id}
         type="button"
-        className="bouton-menu"
+        className="bouton-champ"
         aria-haspopup="dialog"
         aria-expanded={ouvert}
         aria-controls={`${idAuto}-calendrier`}

@@ -66,7 +66,7 @@ app.get('/api/formations', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT
        -- Pas de f.id : le public ne voit que le slug (le lien lisible).
-       f.slug, f.titre, f.description, f.duree_heures, f.certifiante,
+       f.slug, f.titre, f.description, f.duree_heures, f.certifiante, f.type,
        MIN(s.date_debut) AS prochaine_session,
        MAX(CASE WHEN s.date_ouverture_candidature <= date('now')
                  AND (s.date_limite_candidature IS NULL OR s.date_limite_candidature >= date('now'))
@@ -79,21 +79,6 @@ app.get('/api/formations', async (c) => {
      ORDER BY prochaine_session IS NULL, prochaine_session, f.titre`
   ).all()
 
-  return c.json(results)
-})
-
-// GET /api/acces-libre : les prochains jours d'accès libre (ouverts à tous), pour la page d'accueil.
-// Seulement ceux qui suivent une formation publiée.
-app.get('/api/acces-libre', async (c) => {
-  const { results } = await c.env.DB.prepare(
-    `SELECT a.date, a.heure_debut, a.heure_fin
-     FROM jours_acces_libre a
-     JOIN sessions s ON s.id = a.session_id
-     JOIN formations f ON f.id = s.formation_id
-     WHERE f.publiee = 1 AND a.date >= date('now')
-     ORDER BY a.date, a.heure_debut
-     LIMIT 10`
-  ).all()
   return c.json(results)
 })
 
@@ -110,7 +95,7 @@ app.get('/api/formations/:slug', async (c) => {
   // On ne colle JAMAIS une valeur venant de l'utilisateur directement dans le SQL :
   // c'est ce qui protège contre l'injection SQL.
   const formation = await c.env.DB.prepare(
-    `SELECT id, slug, titre, description, public_vise, prerequis, duree_heures, certifiante
+    `SELECT id, slug, titre, description, public_vise, prerequis, duree_heures, certifiante, type
      FROM formations
      WHERE slug = ? AND publiee = 1`
   )
@@ -146,18 +131,8 @@ app.get('/api/formations/:slug', async (c) => {
   )
     .bind(formation.id)
     .all()
-  // Les jours d'accès libre qui suivent ces sessions (ouverts à tous).
-  const { results: accesLibre } = await c.env.DB.prepare(
-    `SELECT a.session_id, a.date, a.heure_debut, a.heure_fin
-     FROM jours_acces_libre a JOIN sessions s ON s.id = a.session_id
-     WHERE s.formation_id = ? AND a.date >= date('now')
-     ORDER BY a.date, a.heure_debut`
-  )
-    .bind(formation.id)
-    .all()
   for (const session of sessions) {
     session.seances = seances.filter((se) => se.session_id === session.id)
-    session.acces_libre = accesLibre.filter((a) => a.session_id === session.id)
   }
 
   // Le numéro de la formation a servi aux requêtes ci-dessus ; on ne le renvoie pas au public.
