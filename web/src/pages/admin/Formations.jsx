@@ -69,29 +69,18 @@ function Formations() {
 
   if (erreur) return <p className="erreur">{erreur}</p>
   if (!formations) return <p>Chargement…</p>
-  // Aucune formation : un encadré qui explique quoi faire, avec le bouton pour commencer.
-  if (formations.length === 0) {
-    return (
-      <div className="etat-vide">
-        <span className="icone-etat-vide"><IconeFormations /></span>
-        <h2>Aucune formation pour le moment</h2>
-        <p>Créez votre première formation : présentation, image, puis sessions et séances.</p>
-        <Link to="/espace/formations/nouvelle" className="bouton-creer">
-          <IconePlus /> Créer une formation
-        </Link>
-      </div>
-    )
-  }
-
   const actifs = MENUS.map(choixDe).filter(Boolean)
   // Une formation est visible si elle passe TOUS les choix actifs (« et »).
   const visibles = formations.filter((f) => actifs.every((c) => c.garder(f)))
   const aucunFiltre = actifs.length === 0
+  // Aucune formation du tout : les filtres restent affichés (on voit à quoi ressemblera la page)
+  // mais désactivés, puisqu'ils n'auraient rien à trier.
+  const vide = formations.length === 0
 
   return (
     <>
       <div className="filtres barre-filtres">
-        <button type="button" className={aucunFiltre ? 'actif' : ''} onClick={() => setParametres({})}>
+        <button type="button" className={aucunFiltre ? 'actif' : ''} disabled={vide} onClick={() => setParametres({})}>
           Toutes ({formations.length})
         </button>
         {MENUS.map((menu) => {
@@ -100,7 +89,7 @@ function Formations() {
             // Un vrai <select> : clavier, lecteur d'écran et liste native du téléphone fonctionnent tout seuls.
             <label key={menu.nom} className={`menu-filtre${choix ? ' actif' : ''}`}>
               <span className="visuellement-cache">{menu.libelle}</span>
-              <select value={choix?.valeur ?? ''} onChange={(e) => changer(menu, e.target.value)}>
+              <select value={choix?.valeur ?? ''} disabled={vide} onChange={(e) => changer(menu, e.target.value)}>
                 <option value="">{menu.libelle}</option>
                 {menu.choix.map((c) => (
                   <option key={c.valeur} value={c.valeur}>
@@ -113,7 +102,9 @@ function Formations() {
         })}
       </div>
 
-      {visibles.length === 0 ? (
+      {vide ? (
+        <PremiereFormation />
+      ) : visibles.length === 0 ? (
         <div className="etat-vide">
           <h2>Aucune formation ne correspond à ces filtres</h2>
           <button type="button" className="bouton-secondaire" onClick={() => setParametres({})}>
@@ -130,6 +121,52 @@ function Formations() {
         </ul>
       )}
     </>
+  )
+}
+
+// Écran d'accueil quand il n'existe encore aucune formation : il explique le parcours
+// en 3 temps (présenter, planifier, ouvrir) et propose de commencer.
+const ETAPES = [
+  {
+    titre: 'Présenter',
+    texte: 'Titre, description, public visé, durée et image de couverture au format portrait 4:5.',
+  },
+  {
+    titre: 'Planifier',
+    texte: 'Ajoutez une session (dates, places, formateur), puis générez ses séances à partir des jours et horaires.',
+  },
+  {
+    titre: 'Ouvrir les candidatures',
+    texte: 'Publiez la formation et ouvrez les candidatures : elle apparaît alors sur le site public.',
+  },
+]
+
+function PremiereFormation() {
+  return (
+    <section className="premiere-formation">
+      <div className="intro-premiere">
+        <span className="icone-etat-vide"><IconeFormations /></span>
+        <div>
+          <h2>Lancez votre première formation</h2>
+          <p>
+            Une formation se prépare en trois temps. Elle reste masquée tant que vous ne la publiez pas,
+            et tout reste modifiable ensuite.
+          </p>
+        </div>
+      </div>
+      <ol className="etapes-premiere">
+        {ETAPES.map((etape, i) => (
+          <li key={etape.titre}>
+            <span className="numero-etape">{i + 1}</span>
+            <h3>{etape.titre}</h3>
+            <p>{etape.texte}</p>
+          </li>
+        ))}
+      </ol>
+      <Link to="/espace/formations/nouvelle" className="bouton-creer">
+        <IconePlus /> Créer une formation
+      </Link>
+    </section>
   )
 }
 

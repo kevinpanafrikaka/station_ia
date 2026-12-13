@@ -2370,3 +2370,78 @@ fieldset.panneau legend {
   width: 30px;
   height: 30px;
 }
+
+/* Filtres désactivés (aucune formation) : visibles mais grisés. */
+.filtres button:disabled,
+.menu-filtre select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Aucune formation : carte d'accueil avec le parcours en 3 étapes. */
+.premiere-formation {
+  margin-top: 20px;
+  padding: 32px;
+  border-radius: 16px;
+  background: white;
+  border: 1px solid #e3e8f0;
+  box-shadow: 0 1px 3px rgba(15, 30, 61, 0.06);
+}
+.intro-premiere {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 28px;
+}
+.intro-premiere h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+}
+.intro-premiere p {
+  margin: 0;
+  color: #5b6475;
+  max-width: 620px;
+}
+.intro-premiere .icone-etat-vide {
+  flex-shrink: 0;
+}
+.etapes-premiere {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.etapes-premiere li {
+  padding: 20px;
+  border-radius: 12px;
+  background: #f5f8fd;
+  border-top: 3px solid var(--bleu);
+}
+.etapes-premiere h3 {
+  margin: 12px 0 6px;
+  font-size: 1.05rem;
+}
+.etapes-premiere p {
+  margin: 0;
+  color: #5b6475;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.numero-etape {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bleu);
+  color: white;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+@media (max-width: 760px) {
+  .premiere-formation { padding: 20px; }
+  .intro-premiere { flex-direction: column; align-items: flex-start; }
+  .etapes-premiere { grid-template-columns: 1fr; }
+}
