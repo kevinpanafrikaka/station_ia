@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import CarteFormation from '../../composants/CarteFormation.jsx'
-import { IconeFormations, IconePlus } from '../../composants/IconesEspace.jsx'
+import { IconePlus } from '../../composants/IconesEspace.jsx'
 
 // Les 3 menus déroulants au-dessus des cartes. Chaque menu a un nom (gardé dans l'adresse,
 // ex. ?candidatures=a_traiter) et des choix ; « garder » dit si une formation passe le choix.
@@ -124,49 +124,18 @@ function Formations() {
   )
 }
 
-// Écran d'accueil quand il n'existe encore aucune formation : il explique le parcours
-// en 3 temps (présenter, planifier, ouvrir) et propose de commencer.
-const ETAPES = [
-  {
-    titre: 'Présenter',
-    texte: 'Titre, description, public visé, durée et image de couverture au format portrait 4:5.',
-  },
-  {
-    titre: 'Planifier',
-    texte: 'Ajoutez une session (dates, places, formateur), puis générez ses séances à partir des jours et horaires.',
-  },
-  {
-    titre: 'Ouvrir les candidatures',
-    texte: 'Publiez la formation et ouvrez les candidatures : elle apparaît alors sur le site public.',
-  },
-]
-
+// Aucune formation : une case vide de la grille, au format d'une carte, qui sert de bouton.
 function PremiereFormation() {
   return (
-    <section className="premiere-formation">
-      <div className="intro-premiere">
-        <span className="icone-etat-vide"><IconeFormations /></span>
-        <div>
-          <h2>Lancez votre première formation</h2>
-          <p>
-            Une formation se prépare en trois temps. Elle reste masquée tant que vous ne la publiez pas,
-            et tout reste modifiable ensuite.
-          </p>
-        </div>
-      </div>
-      <ol className="etapes-premiere">
-        {ETAPES.map((etape, i) => (
-          <li key={etape.titre}>
-            <span className="numero-etape">{i + 1}</span>
-            <h3>{etape.titre}</h3>
-            <p>{etape.texte}</p>
-          </li>
-        ))}
-      </ol>
-      <Link to="/espace/formations/nouvelle" className="bouton-creer">
-        <IconePlus /> Créer une formation
-      </Link>
-    </section>
+    <ul className="grille-formations">
+      <li>
+        <Link to="/espace/formations/nouvelle" className="carte-vide">
+          <span className="plus-carte-vide"><IconePlus /></span>
+          <strong>Créer une formation</strong>
+          <span>Aucune formation pour le moment</span>
+        </Link>
+      </li>
+    </ul>
   )
 }
 
