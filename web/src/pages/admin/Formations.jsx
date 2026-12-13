@@ -4,10 +4,18 @@ import CarteFormation from '../../composants/CarteFormation.jsx'
 import MenuDeroulant from '../../composants/MenuDeroulant.jsx'
 import { IconePlus } from '../../composants/IconesEspace.jsx'
 
-// Les 3 menus déroulants au-dessus des cartes. Chaque menu a un nom (gardé dans l'adresse,
+// Les 4 menus déroulants au-dessus des cartes. Chaque menu a un nom (gardé dans l'adresse,
 // ex. ?candidatures=a_traiter) et des choix ; « garder » dit si une formation passe le choix.
 // Les menus se combinent : « Publiées » + « À traiter » = les formations qui sont les deux.
 const MENUS = [
+  {
+    nom: 'type',
+    libelle: 'Type',
+    choix: [
+      { valeur: 'formations', libelle: 'Formations', garder: (f) => f.type !== 'acces_libre' },
+      { valeur: 'acces_libre', libelle: 'Accès libre', garder: (f) => f.type === 'acces_libre' },
+    ],
+  },
   {
     nom: 'visibilite',
     libelle: 'Visibilité',

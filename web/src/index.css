@@ -54,7 +54,7 @@ main p {
 }
 .grille {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); /* auto-fill : une carte seule garde sa largeur normale */
   gap: 12px;
 }
 .carte h3 {
@@ -2211,18 +2211,6 @@ fieldset.panneau legend {
   }
 }
 /* Jours d'accès libre */
-.bloc-acces-libre {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 16px;
-  border-top: 1px solid #e5e7eb;
-}
-.bloc-acces-libre h3,
-.bloc-acces-libre .detail {
-  margin: 0;
-}
 .acces-libre-accueil {
   margin-top: 32px;
   max-width: 560px;
@@ -2234,6 +2222,41 @@ fieldset.panneau legend {
   text-transform: uppercase;
 }
 
+.pastille.acces-libre {
+  background: #ecfeff;
+  border-color: #a5f3fc;
+  color: #0e7490;
+}
+.badge.acces-libre {
+  background: #ecfeff;
+  color: #0e7490;
+}
+.titre-rubrique {
+  margin-top: 40px;
+}
+/* Choix du type (Formation / Accès libre) : deux boutons collés, un seul en bleu. */
+.choix-type {
+  display: inline-flex;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  overflow: hidden;
+  width: fit-content;
+}
+.choix-type button {
+  background: #fff;
+  color: #374151;
+  border: 0;
+  border-radius: 0;
+  padding: 9px 18px;
+  font-weight: 500;
+}
+.choix-type button + button {
+  border-left: 1px solid #d1d5db;
+}
+.choix-type button.choisi {
+  background: var(--bleu, #3359a2);
+  color: #fff;
+}
 .pastille.non-certifiante {
   background: #f3f4f6;
   border-color: #e5e7eb;
@@ -2309,25 +2332,25 @@ fieldset.panneau legend {
   align-items: center;
 }
 /* Les 3 menus des filtres : notre MenuDeroulant, habillé en pastille arrondie. */
-.menu-filtre .bouton-menu {
+.menu-filtre .bouton-champ {
   width: auto;
   height: auto;
   padding: 6px 12px 6px 14px;
   border-radius: 999px;
   color: var(--bleu);
 }
-.menu-filtre .bouton-menu svg {
+.menu-filtre .bouton-champ svg {
   stroke: currentColor;
   width: 16px;
   height: 16px;
 }
 /* Menu dont un choix est actif : même couleur que le bouton « Toutes » actif. */
-.menu-filtre.actif .bouton-menu {
+.menu-filtre.actif .bouton-champ {
   background: var(--bleu);
   border-color: var(--bleu);
   color: white;
 }
-.menu-filtre .bouton-menu:disabled {
+.menu-filtre .bouton-champ:disabled {
   opacity: 0.45;
   background: white;
   color: var(--bleu);
@@ -2347,7 +2370,7 @@ fieldset.panneau legend {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
-  .menu-filtre .bouton-menu { width: 100%; }
+  .menu-filtre .bouton-champ { width: 100%; }
 }
 
 /* Pastilles de déroulement : remplacent Publiée / Masquée une fois la formation commencée. */
@@ -2531,7 +2554,7 @@ fieldset.panneau legend {
   min-width: 0;
 }
 /* Le bouton qui affiche la valeur : même allure qu'un champ de texte. */
-.bouton-menu {
+.bouton-champ {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2548,30 +2571,30 @@ fieldset.panneau legend {
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.bouton-menu:hover:not(:disabled) {
+.bouton-champ:hover:not(:disabled) {
   border-color: #9ca3af;
 }
-.bouton-menu:focus-visible,
-.ouvert > .bouton-menu {
+.bouton-champ:focus-visible,
+.ouvert > .bouton-champ {
   outline: none;
   border-color: var(--bleu);
   box-shadow: 0 0 0 3px rgba(51, 89, 162, 0.18);
 }
-.bouton-menu:disabled {
+.bouton-champ:disabled {
   background: #f3f4f6;
   color: #9ca3af;
   cursor: not-allowed;
 }
-.bouton-menu > span {
+.bouton-champ > span {
   flex: 1;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.bouton-menu .texte-vide {
+.bouton-champ .texte-vide {
   color: #9ca3af;
 }
-.bouton-menu svg {
+.bouton-champ svg {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
@@ -2582,10 +2605,10 @@ fieldset.panneau legend {
   stroke-linejoin: round;
   transition: transform 0.15s;
 }
-.menu-deroulant.ouvert .bouton-menu svg {
+.menu-deroulant.ouvert .bouton-champ svg {
   transform: rotate(180deg);
 }
-.bouton-menu .icone-champ {
+.bouton-champ .icone-champ {
   stroke: var(--bleu);
 }
 

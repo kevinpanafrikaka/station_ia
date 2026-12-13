@@ -11,7 +11,13 @@ import { useCouverture } from '../../composants/useCouverture.jsx'
 import { useNotifier } from '../../composants/notifier.js'
 
 // Nouvelle formation : « certifiante » cochée d'office (dès janvier 2027, toutes les formations le sont).
-const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false, certifiante: true }
+const FORMATION_VIDE = { type: 'formation', titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false, certifiante: true }
+
+// Les deux types d'activité : un accès libre fonctionne comme une formation, mais n'est jamais certifiant.
+const TYPES = [
+  { valeur: 'formation', libelle: 'Formation' },
+  { valeur: 'acces_libre', libelle: 'Accès libre' },
+]
 const SESSION_VIDE = {
   date_debut: '', date_fin: '', places_max: '', formateur_id: '',
   date_ouverture_candidature: '', date_limite_candidature: '',
@@ -299,6 +305,19 @@ function ContenuFiche({ id }) {
           <div className="colonne-champs">
             <fieldset className="panneau">
               <legend><span className="numero">1</span> Présentation</legend>
+              {/* Deux boutons côte à côte : un seul est choisi (aria-pressed le dit aux lecteurs d'écran). */}
+              <div className="champ">
+                <span className="libelle">Type</span>
+                <div className="choix-type" role="group" aria-label="Type">
+                  {TYPES.map((t) => (
+                    <button key={t.valeur} type="button" aria-pressed={formation.type === t.valeur}
+                      className={formation.type === t.valeur ? 'choisi' : ''}
+                      onClick={() => setFormation({ ...formation, type: t.valeur })}>
+                      {t.libelle}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <label>
                 Titre
                 <input
@@ -344,10 +363,13 @@ function ContenuFiche({ id }) {
                 <span>Prérequis <span className="facultatif">(facultatif)</span></span>
                 <input name="prerequis" placeholder="Ex. : savoir utiliser un smartphone" value={formation.prerequis} onChange={changerFormation} />
               </label>
-              <label className="case">
-                <input name="certifiante" type="checkbox" checked={formation.certifiante} onChange={changerFormation} />
-                <span>Formation certifiante <span className="facultatif">(un certificat sera délivré aux participants)</span></span>
-              </label>
+              {/* Un accès libre n'est jamais certifiant : la case n'apparaît que pour une formation. */}
+              {formation.type === 'formation' && (
+                <label className="case">
+                  <input name="certifiante" type="checkbox" checked={formation.certifiante} onChange={changerFormation} />
+                  <span>Formation certifiante <span className="facultatif">(un certificat sera délivré aux participants)</span></span>
+                </label>
+              )}
             </fieldset>
           </div>
 

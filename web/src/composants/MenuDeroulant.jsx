@@ -133,7 +133,7 @@ export default function MenuDeroulant({
         ref={bouton}
         id={id}
         type="button"
-        className="bouton-menu"
+        className="bouton-champ"
         aria-haspopup="listbox"
         aria-expanded={ouvert}
         aria-controls={idListe}

@@ -173,7 +173,9 @@ function FormationPublique() {
         <Link to="/formations">← Toutes les formations</Link>
       </p>
       <h1>{formation.titre}</h1>
-      {formation.certifiante === 1 && <p className="badge certifiante">Formation certifiante</p>}
+      {formation.type === 'acces_libre'
+        ? <p className="badge acces-libre">Accès libre</p>
+        : formation.certifiante === 1 && <p className="badge certifiante">Formation certifiante</p>}
       <p>{formation.description}</p>
       <div className="fiche-infos">
         <dl>
@@ -221,11 +223,6 @@ function FormationPublique() {
                     ))}
                   </ul>
                 </details>
-              )}
-              {session.acces_libre.length > 0 && (
-                <p className="detail acces-libre">
-                  Accès libre ensuite, ouvert à tous : {session.acces_libre.map(formaterSeance).join(' ; ')}
-                </p>
               )}
             </div>
             {session.candidatures_ouvertes === 1 ? (
