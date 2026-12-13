@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import CarteFormation from '../../composants/CarteFormation.jsx'
+import { IconeFormations, IconePlus } from '../../composants/IconesEspace.jsx'
 
 // Les 3 menus déroulants au-dessus des cartes. Chaque menu a un nom (gardé dans l'adresse,
 // ex. ?candidatures=a_traiter) et des choix ; « garder » dit si une formation passe le choix.
@@ -68,7 +69,19 @@ function Formations() {
 
   if (erreur) return <p className="erreur">{erreur}</p>
   if (!formations) return <p>Chargement…</p>
-  if (formations.length === 0) return <p>Aucune formation pour le moment. Commencez par en créer une.</p>
+  // Aucune formation : un encadré qui explique quoi faire, avec le bouton pour commencer.
+  if (formations.length === 0) {
+    return (
+      <div className="etat-vide">
+        <span className="icone-etat-vide"><IconeFormations /></span>
+        <h2>Aucune formation pour le moment</h2>
+        <p>Créez votre première formation : présentation, image, puis sessions et séances.</p>
+        <Link to="/espace/formations/nouvelle" className="bouton-creer">
+          <IconePlus /> Créer une formation
+        </Link>
+      </div>
+    )
+  }
 
   const actifs = MENUS.map(choixDe).filter(Boolean)
   // Une formation est visible si elle passe TOUS les choix actifs (« et »).
@@ -101,7 +114,12 @@ function Formations() {
       </div>
 
       {visibles.length === 0 ? (
-        <p>Aucune formation ne correspond à ces filtres.</p>
+        <div className="etat-vide">
+          <h2>Aucune formation ne correspond à ces filtres</h2>
+          <button type="button" className="bouton-secondaire" onClick={() => setParametres({})}>
+            Effacer les filtres
+          </button>
+        </div>
       ) : (
         <ul className="grille-formations">
           {visibles.map((f) => (

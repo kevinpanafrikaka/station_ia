@@ -2333,3 +2333,40 @@ fieldset.panneau legend {
   border-color: #cbd5e1;
   color: #334155;
 }
+
+/* Écran vide (aucune formation, ou aucun résultat avec les filtres) :
+   encadré en pointillés, centré, avec une action claire. */
+.etat-vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 40px 24px;
+  border: 2px dashed #d5dbe7;
+  border-radius: 16px;
+  background: white;
+  text-align: center;
+}
+.etat-vide h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.etat-vide p {
+  margin: 0 0 8px;
+  color: #5b6475;
+}
+.icone-etat-vide {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #eaf0fb;
+  color: var(--bleu);
+}
+.icone-etat-vide svg {
+  width: 30px;
+  height: 30px;
+}
