@@ -215,7 +215,7 @@ function FormationPublique() {
               {/* Le planning : une ligne par séance (ex. « Mar. 12 janv. · 9 h – 13 h »). */}
               {formation.seances.length > 0 && (
                 <details className="planning">
-                  <summary>{formation.seances.length} session{formation.seances.length > 1 ? 's' : ''} : voir le planning</summary>
+                  <summary>{formation.seances.length} séance{formation.seances.length > 1 ? 's' : ''} : voir le planning</summary>
                   <ul>
                     {formation.seances.map((se) => (
                       <li key={se.date + se.heure_debut}>
