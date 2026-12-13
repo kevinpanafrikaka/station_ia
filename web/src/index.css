@@ -2277,3 +2277,15 @@ fieldset.panneau legend {
   }
   .menu-filtre select { width: 100%; }
 }
+
+/* Pastilles de déroulement : remplacent Publiée / Masquée une fois la formation commencée. */
+.pastille.en-cours {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+.pastille.terminee {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}

@@ -1,6 +1,17 @@
 import { Link } from 'react-router'
 import { Couverture } from './CouvertureFormation.jsx'
 
+// Où en est la formation dans le temps (seulement dans la liste, pas dans l'aperçu) :
+// - 'en_cours' : une session a commencé et n'est pas finie ;
+// - 'terminee' : au moins une session finie, et plus rien en cours ni à venir ;
+// - null : pas encore commencée (ou aucune session).
+// sessions_a_venir compte les sessions pas encore finies (en cours comprises).
+function deroulement(f) {
+  if (f.sessions_en_cours > 0) return 'en_cours'
+  if (f.sessions_terminees > 0 && f.sessions_a_venir === 0) return 'terminee'
+  return null
+}
+
 // Le voyant clignotant de la carte (seulement dans la liste, pas dans l'aperçu) :
 // - rouge : des candidatures attendent une réponse avant le début d'une session (priorité) ;
 // - vert : le public peut candidater en ce moment ;
@@ -22,7 +33,9 @@ function voyant(f) {
 function CarteFormation({ formation: f, apercu = false, srcImage = null, surClicImage = null, aUneImage = true }) {
   const titre = f.titre.trim() || 'Titre de la formation'
   const couverture = <Couverture formation={{ ...f, titre }} src={srcImage} />
-  const etat = voyant(f)
+  const temps = apercu ? null : deroulement(f)
+  // Une fois la formation commencée ou terminée, plus de voyant (choix de Kevin).
+  const etat = temps ? null : voyant(f)
   return (
     <div className="carte-formation">
       {surClicImage ? (
@@ -35,7 +48,24 @@ function CarteFormation({ formation: f, apercu = false, srcImage = null, surClic
       <div className="corps-carte">
         {/* 1re ligne : publication, certificat, voyant */}
         <div className="badges-carte">
-          {f.publiee === 1 || f.publiee === true
+          {/* 1re pastille : En cours / Terminée remplacent Publiée / Masquée. */}
+          {temps === 'en_cours' ? (
+            <span className="pastille en-cours" title="En cours">
+              {/* Lecture : la formation se déroule */}
+              <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+                <path d="M8 5.5v13l10-6.5z" fill="currentColor" />
+              </svg>
+              <span className="libelle-pastille">En cours</span>
+            </span>
+          ) : temps === 'terminee' ? (
+            <span className="pastille terminee" title="Terminée">
+              {/* Coche : la formation est finie */}
+              <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="libelle-pastille">Terminée</span>
+            </span>
+          ) : f.publiee === 1 || f.publiee === true
             ? <span className="pastille publiee" title="Publiée"><span className="point" aria-hidden="true" /><span className="libelle-pastille">Publiée</span></span>
             : (
               <span className="pastille masquee" title="Masquée">
