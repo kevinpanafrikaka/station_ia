@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import CarteFormation from '../../composants/CarteFormation.jsx'
+import { IconePlus } from '../../composants/IconesEspace.jsx'
 
 // Les 3 menus déroulants au-dessus des cartes. Chaque menu a un nom (gardé dans l'adresse,
 // ex. ?candidatures=a_traiter) et des choix ; « garder » dit si une formation passe le choix.
@@ -68,17 +69,18 @@ function Formations() {
 
   if (erreur) return <p className="erreur">{erreur}</p>
   if (!formations) return <p>Chargement…</p>
-  if (formations.length === 0) return <p>Aucune formation pour le moment. Commencez par en créer une.</p>
-
   const actifs = MENUS.map(choixDe).filter(Boolean)
   // Une formation est visible si elle passe TOUS les choix actifs (« et »).
   const visibles = formations.filter((f) => actifs.every((c) => c.garder(f)))
   const aucunFiltre = actifs.length === 0
+  // Aucune formation du tout : les filtres restent affichés (on voit à quoi ressemblera la page)
+  // mais désactivés, puisqu'ils n'auraient rien à trier.
+  const vide = formations.length === 0
 
   return (
     <>
       <div className="filtres barre-filtres">
-        <button type="button" className={aucunFiltre ? 'actif' : ''} onClick={() => setParametres({})}>
+        <button type="button" className={aucunFiltre ? 'actif' : ''} disabled={vide} onClick={() => setParametres({})}>
           Toutes ({formations.length})
         </button>
         {MENUS.map((menu) => {
@@ -87,7 +89,7 @@ function Formations() {
             // Un vrai <select> : clavier, lecteur d'écran et liste native du téléphone fonctionnent tout seuls.
             <label key={menu.nom} className={`menu-filtre${choix ? ' actif' : ''}`}>
               <span className="visuellement-cache">{menu.libelle}</span>
-              <select value={choix?.valeur ?? ''} onChange={(e) => changer(menu, e.target.value)}>
+              <select value={choix?.valeur ?? ''} disabled={vide} onChange={(e) => changer(menu, e.target.value)}>
                 <option value="">{menu.libelle}</option>
                 {menu.choix.map((c) => (
                   <option key={c.valeur} value={c.valeur}>
@@ -100,8 +102,15 @@ function Formations() {
         })}
       </div>
 
-      {visibles.length === 0 ? (
-        <p>Aucune formation ne correspond à ces filtres.</p>
+      {vide ? (
+        <PremiereFormation />
+      ) : visibles.length === 0 ? (
+        <div className="etat-vide">
+          <h2>Aucune formation ne correspond à ces filtres</h2>
+          <button type="button" className="bouton-secondaire" onClick={() => setParametres({})}>
+            Effacer les filtres
+          </button>
+        </div>
       ) : (
         <ul className="grille-formations">
           {visibles.map((f) => (
@@ -112,6 +121,21 @@ function Formations() {
         </ul>
       )}
     </>
+  )
+}
+
+// Aucune formation : une case vide de la grille, au format d'une carte, qui sert de bouton.
+function PremiereFormation() {
+  return (
+    <ul className="grille-formations">
+      <li>
+        <Link to="/espace/formations/nouvelle" className="carte-vide">
+          <span className="plus-carte-vide"><IconePlus /></span>
+          <strong>Créer une formation</strong>
+          <span>Aucune formation pour le moment</span>
+        </Link>
+      </li>
+    </ul>
   )
 }
 

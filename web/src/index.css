@@ -2333,3 +2333,74 @@ fieldset.panneau legend {
   border-color: #cbd5e1;
   color: #334155;
 }
+
+/* Écran vide (aucune formation, ou aucun résultat avec les filtres) :
+   encadré en pointillés, centré, avec une action claire. */
+.etat-vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 40px 24px;
+  border: 2px dashed #d5dbe7;
+  border-radius: 16px;
+  background: white;
+  text-align: center;
+}
+.etat-vide h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.etat-vide p {
+  margin: 0 0 8px;
+  color: #5b6475;
+}
+/* Filtres désactivés (aucune formation) : visibles mais grisés. */
+.filtres button:disabled,
+.menu-filtre select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Aucune formation : case vide de la grille, même taille qu'une carte (image 4:5 + bas). */
+.carte-vide {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  aspect-ratio: 4 / 5.9;
+  border: 2px dashed #c7d0e0;
+  border-radius: 14px;
+  color: #5b6475;
+  text-decoration: none;
+  text-align: center;
+  padding: 16px;
+  font-size: 0.9rem;
+  transition: border-color 0.15s, background 0.15s;
+}
+.carte-vide strong {
+  color: var(--bleu);
+  font-size: 1rem;
+}
+.carte-vide:hover {
+  border-color: var(--bleu);
+  background: #f2f6fd;
+}
+.plus-carte-vide {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--bleu);
+  color: white;
+}
+.plus-carte-vide svg {
+  width: 22px;
+  height: 22px;
+}
