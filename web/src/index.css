@@ -1531,28 +1531,6 @@ button.lien {
   font-size: 26px;
   line-height: 1.2;
 }
-/* Onglets de la fiche : soulignement de l'onglet actif */
-.onglets-fiche {
-  display: flex;
-  gap: 24px;
-  border-bottom: 1px solid #e5e7eb;
-  margin: 16px 0 20px;
-  overflow-x: auto;
-}
-.onglets-fiche button {
-  background: none;
-  color: #6b7280;
-  border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  padding: 8px 0;
-  white-space: nowrap;
-}
-.onglets-fiche button.actif {
-  color: var(--bleu);
-  border-bottom-color: var(--bleu);
-  font-weight: 600;
-}
 /* Formulaire en deux colonnes : champs à gauche, image et aperçu à droite */
 .grille-fiche {
   display: grid;
@@ -1849,6 +1827,58 @@ fieldset.panneau legend {
   border-color: var(--bleu);
   color: white;
 }
+/* Onglets de la fiche (en modification) : même pastille que les étapes de création,
+   mais chaque étape est un bouton cliquable. */
+.onglets-fiche button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  border-radius: 999px;
+  padding: 4px 8px;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.onglets-fiche button:hover {
+  color: var(--bleu);
+}
+.onglets-fiche .numero {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  font-size: 12px;
+  font-weight: 700;
+}
+.onglets-fiche button.active {
+  color: var(--bleu);
+  font-weight: 600;
+}
+.onglets-fiche button.active .numero {
+  background: var(--bleu);
+  border-color: var(--bleu);
+  color: white;
+}
+/* Petit compteur (nombre de sessions, de candidatures) */
+.onglets-fiche .compte {
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.onglets-fiche button.active .compte {
+  background: #e0e8f5;
+  color: var(--bleu);
+}
 /* Bloc « Aperçu de la carte » */
 .scene-apercu {
   padding: 12px 20px;
@@ -1912,6 +1942,24 @@ fieldset.panneau legend {
     width: 100%;
     justify-content: center;
   }
+  /* Les trois onglets : plus serrés, et défilement si l'écran est trop étroit */
+  .onglets-fiche {
+    gap: 4px;
+    padding: 6px 8px;
+    justify-content: space-between;
+  }
+  /* Faute de place : les onglets non actifs n'affichent que leur numéro */
+  .onglets-fiche button:not(.active) .libelle,
+  .onglets-fiche button:not(.active) .compte {
+    display: none;
+  }
+  .onglets-fiche .trait {
+    flex: 1;
+  }
+  .onglets-fiche button {
+    padding: 4px 6px;
+    font-size: 13px;
+  }
   .entete-fiche h1 {
     font-size: 22px;
   }
@@ -1940,10 +1988,6 @@ fieldset.panneau legend {
 @media (max-width: 480px) {
   .deux-champs {
     grid-template-columns: 1fr;
-  }
-  .onglets-fiche {
-    gap: 16px;
-    font-size: 0.9rem;
   }
 }
 
