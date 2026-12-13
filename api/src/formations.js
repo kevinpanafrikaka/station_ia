@@ -119,10 +119,27 @@ catalogueAdmin.get('/formations', async (c) => {
   return c.json(results)
 })
 
-// POST /api/admin/formations : créer une formation.
+// Une formation = une seule période (sa « session »), choix de Kevin du 13/12.
+// Le formulaire envoie les deux d'un coup : { ...formation, session: { date_debut, date_fin, ... } }.
+// En base, on garde la table sessions (candidatures, séances et inscriptions y sont rattachées),
+// mais l'admin ne la voit plus : il remplit tout dans la fiche de la formation.
+
+// La session « unique » d'une formation : la plus récente s'il en existe plusieurs (anciennes données).
+async function sessionDeLaFormation(db, formationId) {
+  return db.prepare('SELECT id FROM sessions WHERE formation_id = ? ORDER BY date_debut DESC LIMIT 1')
+    .bind(formationId)
+    .first()
+}
+
+// POST /api/admin/formations : créer une formation ET sa session.
 catalogueAdmin.post('/formations', async (c) => {
-  const { erreur, valeurs } = verifierFormation(await c.req.json())
+  const corps = await c.req.json()
+  const { erreur, valeurs } = verifierFormation(corps)
   if (erreur) return c.json({ erreur }, 400)
+  // On vérifie la session AVANT d'écrire quoi que ce soit : pas de formation créée à moitié.
+  const session = await verifierSession(c.env, corps.session ?? {})
+  if (session.erreur) return c.json({ erreur: session.erreur }, 400)
+
   const resultat = await c.env.DB.prepare(
     `INSERT INTO formations (titre, description, public_vise, prerequis, duree_heures, publiee, certifiante, type, slug)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -131,7 +148,15 @@ catalogueAdmin.post('/formations', async (c) => {
     .bind(...valeurs, await slugLibre(c.env.DB, valeurs[0]))
     .run()
   // last_row_id : l'identifiant que SQLite vient d'attribuer à la nouvelle ligne.
-  return c.json({ id: resultat.meta.last_row_id }, 201)
+  const id = resultat.meta.last_row_id
+  await c.env.DB.prepare(
+    `INSERT INTO sessions (formateur_id, date_debut, date_fin, places_max, date_ouverture_candidature,
+       date_limite_candidature, formation_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(...session.valeurs, id)
+    .run()
+  return c.json({ id }, 201)
 })
 
 // GET /api/admin/formations/:id : une formation et TOUTES ses sessions (passées comprises).
@@ -168,23 +193,90 @@ catalogueAdmin.get('/formations/:id', async (c) => {
   return c.json({ ...formation, sessions })
 })
 
-// PUT /api/admin/formations/:id : modifier une formation (y compris publier ou masquer).
+// PUT /api/admin/formations/:id : modifier une formation ET sa session (dates, places, candidatures).
 catalogueAdmin.put('/formations/:id', async (c) => {
   const id = lireId(c)
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
-  const { erreur, valeurs } = verifierFormation(await c.req.json())
+  const corps = await c.req.json()
+  const { erreur, valeurs } = verifierFormation(corps)
   if (erreur) return c.json({ erreur }, 400)
+  const session = await verifierSession(c.env, corps.session ?? {})
+  if (session.erreur) return c.json({ erreur: session.erreur }, 400)
 
-  const resultat = await c.env.DB.prepare(
-    `UPDATE formations
-     SET titre = ?, description = ?, public_vise = ?, prerequis = ?, duree_heures = ?, publiee = ?, certifiante = ?, type = ?
-     WHERE id = ?`
-  )
-    .bind(...valeurs, id)
-    .run()
-  // changes = nombre de lignes modifiées : 0 veut dire que la formation n'existe pas.
-  if (resultat.meta.changes === 0) return c.json({ erreur: 'Formation introuvable' }, 404)
+  const existe = await c.env.DB.prepare('SELECT id FROM formations WHERE id = ?').bind(id).first()
+  if (!existe) return c.json({ erreur: 'Formation introuvable' }, 404)
+
+  // L'id de la session est lu en base, jamais envoyé par le navigateur.
+  const actuelle = await sessionDeLaFormation(c.env.DB, id)
+  if (actuelle) {
+    // Si on raccourcit les dates, aucune séance ne doit se retrouver en dehors.
+    const [, nouveauDebut, nouvelleFin] = session.valeurs
+    const horsDates = await c.env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM seances WHERE session_id = ? AND (date < ? OR date > ?)'
+    )
+      .bind(actuelle.id, nouveauDebut, nouvelleFin)
+      .first()
+    if (horsDates.n > 0) {
+      return c.json({ erreur: `${horsDates.n} séance(s) tomberaient en dehors des nouvelles dates : déplacez-les ou supprimez-les d'abord` }, 409)
+    }
+  }
+
+  // batch = les deux écritures dans une seule transaction : tout passe, ou rien.
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `UPDATE formations
+       SET titre = ?, description = ?, public_vise = ?, prerequis = ?, duree_heures = ?, publiee = ?, certifiante = ?, type = ?
+       WHERE id = ?`
+    ).bind(...valeurs, id),
+    actuelle
+      ? c.env.DB.prepare(
+          `UPDATE sessions
+           SET formateur_id = ?, date_debut = ?, date_fin = ?, places_max = ?,
+               date_ouverture_candidature = ?, date_limite_candidature = ?
+           WHERE id = ?`
+        ).bind(...session.valeurs, actuelle.id)
+      // Formation sans session (ex. une copie) : on la crée maintenant.
+      : c.env.DB.prepare(
+          `INSERT INTO sessions (formateur_id, date_debut, date_fin, places_max, date_ouverture_candidature,
+             date_limite_candidature, formation_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        ).bind(...session.valeurs, id),
+  ])
   return c.json({ ok: true })
+})
+
+// POST /api/admin/formations/:id/dupliquer : refaire une formation à d'autres dates.
+// On recopie le contenu (textes, type, image) mais PAS les dates : la copie est masquée,
+// sans session, et l'admin choisit les nouvelles dates avant de la publier.
+catalogueAdmin.post('/formations/:id/dupliquer', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+  const f = await c.env.DB.prepare(
+    `SELECT titre, description, public_vise, prerequis, duree_heures, certifiante, type, couverture_version
+     FROM formations WHERE id = ?`
+  )
+    .bind(id)
+    .first()
+  if (!f) return c.json({ erreur: 'Formation introuvable' }, 404)
+
+  // Même titre : le slug, lui, sera différent (« -2 », « -3 »…), donc deux liens publics distincts.
+  const resultat = await c.env.DB.prepare(
+    `INSERT INTO formations (titre, description, public_vise, prerequis, duree_heures, publiee, certifiante, type, slug)
+     VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`
+  )
+    .bind(f.titre, f.description, f.public_vise, f.prerequis, f.duree_heures, f.certifiante, f.type, await slugLibre(c.env.DB, f.titre))
+    .run()
+  const nouvelId = resultat.meta.last_row_id
+
+  // L'image est copiée dans R2 sous le nouveau numéro.
+  if (f.couverture_version) {
+    const image = await c.env.FICHIERS.get(`couvertures/${id}`)
+    if (image) {
+      await c.env.FICHIERS.put(`couvertures/${nouvelId}`, await image.arrayBuffer(), { httpMetadata: image.httpMetadata })
+      await c.env.DB.prepare('UPDATE formations SET couverture_version = ? WHERE id = ?').bind(Date.now(), nouvelId).run()
+    }
+  }
+  return c.json({ id: nouvelId }, 201)
 })
 
 // ---------------------------------------------------------------------------

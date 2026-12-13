@@ -122,7 +122,8 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
     <section className="panneau panneau-seances">
       <div className="entete-seances">
         <h3>Séances du {dateLongue(session.date_debut)} au {dateLongue(session.date_fin)}</h3>
-        <button type="button" className="bouton-secondaire" onClick={surFermer}>Fermer</button>
+        {/* « Fermer » seulement quand le panneau est replié dans autre chose (surFermer fourni). */}
+        {surFermer && <button type="button" className="bouton-secondaire" onClick={surFermer}>Fermer</button>}
       </div>
 
 

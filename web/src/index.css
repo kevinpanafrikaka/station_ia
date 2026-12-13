@@ -3015,3 +3015,28 @@ fieldset.panneau legend {
     margin-left: 0;
   }
 }
+
+/* ===== Fiche formation : une seule période (plus d'onglet Sessions) ===== */
+/* « Dupliquer », à droite de l'en-tête. */
+.entete-fiche .bouton-dupliquer {
+  margin-left: auto;
+  align-self: center;
+}
+/* Sous le formulaire : lien à partager puis séances, sur toute la largeur. */
+.suite-fiche {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 8px;
+}
+.suite-fiche .panneau-seances {
+  margin: 0;
+}
+/* Bloc « Dates et candidatures » : sous les deux colonnes, sur toute la largeur
+   (l'aperçu de la carte reste aligné sur le bloc « Public et organisation »). */
+.dates-fiche {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
