@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
 import SeancesSession from './SeancesSession.jsx'
@@ -221,25 +221,31 @@ function ContenuFiche({ id }) {
             <li><span>2</span> Sessions</li>
           </ol>
         )}
+        {/* En modification : les trois onglets, avec le même style que les étapes de création. */}
+        {!creation && (
+          <nav className="etapes-creation onglets-fiche" aria-label="Sections de la formation">
+            {ONGLETS.map((o, i) => (
+              <Fragment key={o.valeur}>
+                {i > 0 && <span className="trait" aria-hidden="true" />}
+                <button
+                  type="button"
+                  className={onglet === o.valeur ? 'active' : ''}
+                  aria-current={onglet === o.valeur ? 'page' : undefined}
+                  title={o.libelle}
+                  // On change seulement la fin de l'adresse (#sessions…), sans recharger la page.
+                  onClick={() => { setMessage(null); naviguer({ hash: o.valeur === 'informations' ? '' : o.valeur }, { replace: true }) }}
+                >
+                  <span className="numero">{i + 1}</span>
+                  <span className="libelle">{o.libelle}</span>
+                  {o.valeur === 'sessions' && <span className="compte">{sessions.length}</span>}
+                  {o.valeur === 'candidatures' && <span className="compte">{nbCandidatures}</span>}
+                </button>
+              </Fragment>
+            ))}
+          </nav>
+        )}
       </header>
 
-      {!creation && (
-        <nav className="onglets-fiche">
-          {ONGLETS.map((o) => (
-            <button
-              key={o.valeur}
-              type="button"
-              className={onglet === o.valeur ? 'actif' : ''}
-              // On change seulement la fin de l'adresse (#sessions…), sans recharger la page.
-              onClick={() => { setMessage(null); naviguer({ hash: o.valeur === 'informations' ? '' : o.valeur }, { replace: true }) }}
-            >
-              {o.libelle}
-              {o.valeur === 'sessions' && ` (${sessions.length})`}
-              {o.valeur === 'candidatures' && ` (${nbCandidatures})`}
-            </button>
-          ))}
-        </nav>
-      )}
 
       {message && <p className={message.type}>{message.texte}</p>}
 
