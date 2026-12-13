@@ -2413,8 +2413,9 @@ fieldset.panneau legend {
   z-index: 1000;
   display: flex;
   flex-direction: column;
+  align-items: flex-end; /* chaque toast se colle à droite, à la largeur de son texte */
   gap: 10px;
-  width: min(380px, calc(100vw - 32px));
+  max-width: min(420px, calc(100vw - 32px));
   pointer-events: none; /* la zone vide ne bloque pas les clics sur la page */
 }
 .toast {
@@ -2422,21 +2423,19 @@ fieldset.panneau legend {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 12px 12px 14px;
+  padding: 10px 8px 10px 12px;
   border-radius: 12px;
-  background: white;
-  border: 1px solid #e3e8f0;
-  border-left: 4px solid #16a34a;
-  box-shadow: 0 8px 24px rgba(15, 30, 61, 0.14);
+  background: #16a34a; /* tout le toast est vert (rouge pour une erreur) */
+  box-shadow: 0 8px 24px rgba(15, 30, 61, 0.18);
   animation: entree-toast 0.25s ease-out;
 }
 .toast.erreur {
-  border-left-color: #dc2626;
+  background: #dc2626;
 }
 .toast p {
   flex: 1;
   margin: 2px 0 0;
-  color: #1f2937;
+  color: white;
   font-size: 0.95rem;
   line-height: 1.4;
 }
@@ -2447,10 +2446,7 @@ fieldset.panneau legend {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #16a34a;
-}
-.toast.erreur .icone-toast {
-  background: #dc2626;
+  background: rgba(255, 255, 255, 0.22);
 }
 .icone-toast svg {
   width: 16px;
@@ -2471,11 +2467,11 @@ fieldset.panneau legend {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #6b7280;
+  color: white;
   cursor: pointer;
 }
 .fermer-toast:hover {
-  background: #f1f5f9;
+  background: rgba(255, 255, 255, 0.2);
 }
 .fermer-toast svg {
   width: 16px;
@@ -2498,6 +2494,6 @@ fieldset.panneau legend {
     top: 10px;
     right: 10px;
     left: 10px;
-    width: auto;
+    max-width: none;
   }
 }
