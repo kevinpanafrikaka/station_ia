@@ -1490,17 +1490,46 @@ button.lien {
 .grille-formations .carte-formation {
   flex: 1;
 }
-.fil-ariane {
-  margin: 0 0 8px;
-}
+/* En-tête de la fiche formation */
 .entete-fiche {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+}
+/* Bouton retour : cercle blanc avec une flèche, plus discret qu'un lien souligné */
+.bouton-retour {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #e5e7eb;
+  color: var(--bleu-nuit);
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.bouton-retour:hover {
+  background: #eef2fa;
+  border-color: var(--bleu);
+  transform: translateX(-2px); /* petite poussée vers la gauche, comme la flèche */
+}
+.titre-fiche {
+  flex: 1;
+  min-width: 0;
+}
+.ligne-titre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .entete-fiche h1 {
   margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
 }
 /* Onglets de la fiche : soulignement de l'onglet actif */
 .onglets-fiche {
@@ -1625,13 +1654,31 @@ fieldset.panneau legend {
   gap: 8px;
 }
 .colonne-apercu .carte-formation {
-  max-width: 200px;
+  width: 100%; /* dans la scène en flex, sinon la carte rétrécit */
+  max-width: 240px;
   margin: 0 auto; /* carte centrée dans son panneau */
 }
-/* La colonne de droite suit le défilement (sur ordinateur seulement). */
+/* La colonne de droite prend toute la hauteur de la colonne des champs :
+   le bas de l'aperçu s'aligne sur le bas du bloc « Public et organisation ». */
 .colonne-apercu {
-  position: sticky;
-  top: 72px; /* sous la barre du haut, elle aussi collée en haut */
+  align-self: stretch; /* la grille a align-items: start ; ici on étire */
+  display: flex;
+  flex-direction: column;
+}
+.colonne-apercu > .panneau {
+  flex: 1;
+  margin-bottom: 0;
+}
+/* La « scène » grise prend la place restante, la carte reste centrée dedans. */
+.colonne-apercu .scene-apercu {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Pas de marge sous le dernier bloc de gauche, sinon les deux bas ne s'alignent pas. */
+.colonne-champs > .panneau:last-child {
+  margin-bottom: 0;
 }
 /* Numéro rond devant le titre de chaque bloc */
 .panneau .numero {
@@ -1693,8 +1740,7 @@ fieldset.panneau legend {
   transition: opacity 0.2s;
 }
 .zone-image:hover .voile-image,
-.zone-image:focus-visible .voile-image,
-.voile-image.toujours {
+.zone-image:focus-visible .voile-image {
   opacity: 1;
 }
 /* Écrans tactiles : pas de survol, le bandeau reste donc visible. */
@@ -1758,13 +1804,17 @@ fieldset.panneau legend {
   outline: 2px solid var(--bleu);
   outline-offset: 2px;
 }
-/* Étapes de la création : 1 Informations, 2 Sessions */
+/* Étapes de la création : pastille 1 —— pastille 2, à droite de l'en-tête */
 .etapes-creation {
   display: flex;
-  gap: 24px;
+  align-items: center;
+  gap: 10px;
   list-style: none;
-  padding: 0;
-  margin: 4px 0 0;
+  margin: 0;
+  padding: 8px 14px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
   color: #9ca3af;
   font-size: 14px;
 }
@@ -1783,6 +1833,13 @@ fieldset.panneau legend {
   font-size: 12px;
   font-weight: 700;
 }
+/* Trait qui relie les deux étapes */
+.etapes-creation .trait {
+  width: 32px;
+  height: 2px;
+  border-radius: 2px;
+  background: #e5e7eb;
+}
 .etapes-creation li.active {
   color: var(--bleu);
   font-weight: 600;
@@ -1792,16 +1849,79 @@ fieldset.panneau legend {
   border-color: var(--bleu);
   color: white;
 }
+/* Bloc « Aperçu de la carte » */
+.scene-apercu {
+  padding: 12px 20px;
+  border-radius: 10px;
+  background-color: #f3f5f9;
+  /* fin quadrillage de points, comme un plan de travail */
+  background-image: radial-gradient(#d7dce6 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+.scene-apercu .carte-formation,
+.scene-apercu .carte-formation:hover {
+  box-shadow: 0 8px 24px rgba(15, 30, 61, 0.12);
+}
+.colonne-apercu .actions-couverture {
+  justify-content: center;
+}
+/* Fenêtre modale : fond sombre sur tout l'écran, carte blanche au centre */
+.fond-modale {
+  position: fixed;
+  inset: 0;
+  z-index: 1000; /* au-dessus des barres du haut et du bas */
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 30, 61, 0.55);
+  animation: apparition 0.15s ease-out;
+}
+.modale {
+  box-sizing: border-box; /* la largeur inclut le padding, sinon la carte déborde sur téléphone */
+  width: min(420px, 100%);
+  background: white;
+  border-radius: 14px;
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(15, 30, 61, 0.3);
+  animation: montee 0.2s ease-out;
+}
+.modale h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.modale p {
+  margin: 0;
+  color: #4b5563;
+  line-height: 1.5;
+}
+.actions-modale {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+}
+.actions-modale button {
+  flex: 1;
+}
+@keyframes apparition { from { opacity: 0; } }
+@keyframes montee { from { opacity: 0; transform: translateY(12px); } }
+@media (max-width: 640px) {
+  /* Téléphone : les étapes passent sous le titre, sur toute la largeur */
+  .etapes-creation {
+    width: 100%;
+    justify-content: center;
+  }
+  .entete-fiche h1 {
+    font-size: 22px;
+  }
+}
 @media (max-width: 900px) {
   .grille-fiche {
     grid-template-columns: 1fr;
   }
-  /* Une seule colonne : l'aperçu ne doit plus rester collé en haut. */
-  .colonne-apercu {
-    position: static;
-  }
   .colonne-apercu .carte-formation {
-    max-width: 200px;
+    max-width: 240px;
   }
 }
 @media (max-width: 640px) {
@@ -1831,7 +1951,42 @@ fieldset.panneau legend {
 .badges-carte {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
+}
+/* Pastilles de la carte : icône + texte, bordure fine de la même teinte */
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.pastille.publiee {
+  background: #ecfdf3;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+/* Point vert avec un halo, comme un voyant « en ligne » */
+.pastille .point {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+}
+.pastille.masquee {
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  color: #4b5563;
+}
+.pastille.certifiante {
+  background: linear-gradient(135deg, #fffaeb, #fdefc8);
+  border-color: #f3d37a;
+  color: #8a5300;
 }
 .badge.certifiante {
   background: #fef3c7;
@@ -1989,4 +2144,148 @@ fieldset.panneau legend {
 }
 .acces-libre-accueil li::first-letter {
   text-transform: uppercase;
+}
+
+.pastille.non-certifiante {
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  color: #6b7280;
+}
+/* Titre de la carte : 2 lignes au maximum, puis « … » (le titre complet est dans la fiche). */
+.corps-carte h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Voyant clignotant au bout de la 1re ligne de la carte.
+   Rouge : candidatures à traiter. Vert : candidatures ouvertes au public. */
+.voyant {
+  position: relative;
+  align-self: center;
+  margin-left: auto; /* poussé à droite de la ligne */
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.voyant.rouge { background: #dc2626; color: #dc2626; }
+.voyant.vert { background: #16a34a; color: #16a34a; }
+/* Onde qui s'agrandit et s'efface autour du point, en boucle. */
+.voyant::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: onde-voyant 1.4s ease-out infinite;
+}
+@keyframes onde-voyant {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+/* Les personnes qui ont demandé moins d'animations à leur système voient un point fixe. */
+@media (prefers-reduced-motion: reduce) {
+  .voyant::after { animation: none; }
+}
+/* La 1re ligne de la carte tient sur une seule ligne : pastilles compactes. */
+.badges-carte {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.badges-carte .pastille {
+  font-size: 11px;
+  padding: 2px 7px 2px 6px;
+  gap: 4px;
+  white-space: nowrap;
+}
+/* Sur téléphone (carte étroite), seules les icônes restent ;
+   le texte reste disponible au survol (title) et pour les lecteurs d'écran. */
+@media (max-width: 640px) {
+  .badges-carte .libelle-pastille {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .badges-carte .pastille { padding: 4px; }
+}
+
+/* Barre de filtres de Mes formations : « Toutes » + 3 menus déroulants en forme de pastille. */
+.barre-filtres {
+  align-items: center;
+}
+.menu-filtre {
+  position: relative;
+  display: inline-flex;
+}
+.menu-filtre select {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  background: white;
+  color: var(--bleu);
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  padding: 6px 34px 6px 14px;
+  cursor: pointer;
+}
+/* Petite flèche vers le bas, dessinée en CSS à droite de la pastille. */
+.menu-filtre::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  color: var(--bleu);
+  pointer-events: none;
+}
+/* Menu dont un choix est actif : même couleur que le bouton « Toutes » actif. */
+.menu-filtre.actif select {
+  background: var(--bleu);
+  border-color: var(--bleu);
+  color: white;
+}
+.menu-filtre.actif::after { color: white; }
+.menu-filtre select:focus-visible {
+  outline: 2px solid var(--bleu);
+  outline-offset: 2px;
+}
+/* Texte lu par les lecteurs d'écran mais invisible à l'écran. */
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Téléphone : « Toutes » et les 3 menus sur une grille 2 × 2, de même largeur. */
+@media (max-width: 640px) {
+  .barre-filtres {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .menu-filtre select { width: 100%; }
+}
+
+/* Pastilles de déroulement : remplacent Publiée / Masquée une fois la formation commencée. */
+.pastille.en-cours {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+.pastille.terminee {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
 }

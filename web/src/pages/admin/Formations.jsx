@@ -2,24 +2,59 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import CarteFormation from '../../composants/CarteFormation.jsx'
 
-// Les filtres au-dessus des cartes. « garder » dit si une formation passe le filtre.
-const FILTRES = [
-  { valeur: 'toutes', libelle: 'Toutes', garder: () => true },
-  { valeur: 'publiees', libelle: 'Publiées', garder: (f) => f.publiee === 1 },
-  { valeur: 'masquees', libelle: 'Masquées', garder: (f) => f.publiee === 0 },
-  { valeur: 'a_traiter', libelle: 'À traiter', garder: (f) => f.candidatures_en_attente > 0 },
-  { valeur: 'sans_session', libelle: 'Sans session à venir', garder: (f) => f.sessions_a_venir === 0 },
+// Les 3 menus déroulants au-dessus des cartes. Chaque menu a un nom (gardé dans l'adresse,
+// ex. ?candidatures=a_traiter) et des choix ; « garder » dit si une formation passe le choix.
+// Les menus se combinent : « Publiées » + « À traiter » = les formations qui sont les deux.
+const MENUS = [
+  {
+    nom: 'visibilite',
+    libelle: 'Visibilité',
+    choix: [
+      { valeur: 'publiees', libelle: 'Publiées', garder: (f) => f.publiee === 1 },
+      { valeur: 'masquees', libelle: 'Masquées', garder: (f) => f.publiee === 0 },
+    ],
+  },
+  {
+    nom: 'deroulement',
+    libelle: 'Déroulement',
+    choix: [
+      // Une session a commencé et n'est pas finie.
+      { valeur: 'en_cours', libelle: 'En cours', garder: (f) => f.sessions_en_cours > 0 },
+      // Au moins une session finie, et plus rien en cours ni à venir
+      // (sessions_a_venir compte les sessions pas encore finies).
+      { valeur: 'terminees', libelle: 'Terminées', garder: (f) => f.sessions_terminees > 0 && f.sessions_a_venir === 0 },
+    ],
+  },
+  {
+    nom: 'candidatures',
+    libelle: 'Candidatures',
+    choix: [
+      // Le public peut candidater en ce moment (mêmes règles que le formulaire public).
+      { valeur: 'ouvertes', libelle: 'Ouvertes', garder: (f) => f.sessions_ouvertes > 0 },
+      // Candidatures en attente sur une session pas encore commencée.
+      { valeur: 'a_traiter', libelle: 'À traiter', garder: (f) => f.candidatures_en_attente > 0 },
+    ],
+  },
 ]
 
 // Page admin : toutes les formations, publiées ou non, sous forme de cartes.
 function Formations() {
   const [formations, setFormations] = useState(null)
   const [erreur, setErreur] = useState(null)
-  // Le filtre choisi est gardé dans l'adresse (?filtre=a_traiter) : le compteur de la barre
-  // du haut peut ainsi ouvrir la page directement sur « À traiter ».
+  // Les choix sont gardés dans l'adresse : le compteur de la barre du haut peut ainsi
+  // ouvrir la page directement sur ?candidatures=a_traiter, et le bouton Retour fonctionne.
   const [parametres, setParametres] = useSearchParams()
-  const filtre = parametres.get('filtre') ?? 'toutes'
-  const setFiltre = (valeur) => setParametres(valeur === 'toutes' ? {} : { filtre: valeur })
+
+  // Le choix d'un menu, ou null si le menu est sur « tout » (ou si l'adresse contient
+  // une valeur inconnue).
+  const choixDe = (menu) => menu.choix.find((c) => c.valeur === parametres.get(menu.nom)) ?? null
+
+  const changer = (menu, valeur) => {
+    const suivants = new URLSearchParams(parametres)
+    if (valeur) suivants.set(menu.nom, valeur)
+    else suivants.delete(menu.nom)
+    setParametres(suivants)
+  }
 
   useEffect(() => {
     fetch('/api/admin/formations')
@@ -35,21 +70,38 @@ function Formations() {
   if (!formations) return <p>Chargement…</p>
   if (formations.length === 0) return <p>Aucune formation pour le moment. Commencez par en créer une.</p>
 
-  const actif = FILTRES.find((f) => f.valeur === filtre) ?? FILTRES[0]
-  const visibles = formations.filter(actif.garder)
+  const actifs = MENUS.map(choixDe).filter(Boolean)
+  // Une formation est visible si elle passe TOUS les choix actifs (« et »).
+  const visibles = formations.filter((f) => actifs.every((c) => c.garder(f)))
+  const aucunFiltre = actifs.length === 0
 
   return (
     <>
-      <div className="filtres">
-        {FILTRES.map((f) => (
-          <button key={f.valeur} type="button" className={filtre === f.valeur ? 'actif' : ''} onClick={() => setFiltre(f.valeur)}>
-            {f.libelle} ({formations.filter(f.garder).length})
-          </button>
-        ))}
+      <div className="filtres barre-filtres">
+        <button type="button" className={aucunFiltre ? 'actif' : ''} onClick={() => setParametres({})}>
+          Toutes ({formations.length})
+        </button>
+        {MENUS.map((menu) => {
+          const choix = choixDe(menu)
+          return (
+            // Un vrai <select> : clavier, lecteur d'écran et liste native du téléphone fonctionnent tout seuls.
+            <label key={menu.nom} className={`menu-filtre${choix ? ' actif' : ''}`}>
+              <span className="visuellement-cache">{menu.libelle}</span>
+              <select value={choix?.valeur ?? ''} onChange={(e) => changer(menu, e.target.value)}>
+                <option value="">{menu.libelle}</option>
+                {menu.choix.map((c) => (
+                  <option key={c.valeur} value={c.valeur}>
+                    {c.libelle} ({formations.filter(c.garder).length})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
+        })}
       </div>
 
       {visibles.length === 0 ? (
-        <p>Aucune formation dans cette catégorie.</p>
+        <p>Aucune formation ne correspond à ces filtres.</p>
       ) : (
         <ul className="grille-formations">
           {visibles.map((f) => (
