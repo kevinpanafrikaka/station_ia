@@ -6,6 +6,7 @@ import CarteFormation from '../../composants/CarteFormation.jsx'
 import ConseilImage from '../../composants/ConseilImage.jsx'
 import { conseilImageMasque } from '../../composants/preferenceConseilImage.js'
 import { useCouverture } from '../../composants/useCouverture.jsx'
+import { useNotifier } from '../../composants/notifier.js'
 
 // Nouvelle formation : « certifiante » cochée d'office (dès janvier 2027, toutes les formations le sont).
 const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false, certifiante: true }
@@ -49,7 +50,7 @@ function FicheFormation() {
 function ContenuFiche({ id }) {
   const creation = id === 'nouvelle'
   const naviguer = useNavigate()
-  const { hash, state } = useLocation()
+  const { hash } = useLocation()
   const onglet = ONGLETS.some((o) => '#' + o.valeur === hash) ? hash.slice(1) : 'informations'
 
   // Création : image choisie avant que la formation existe. On garde le fichier préparé
@@ -67,8 +68,8 @@ function ContenuFiche({ id }) {
   const [formation, setFormation] = useState(creation ? FORMATION_VIDE : null)
   const [sessions, setSessions] = useState([])
   const [formateurs, setFormateurs] = useState([])
-  // Après une création, la page précédente nous passe un message de confirmation (state).
-  const [message, setMessage] = useState(state?.message ?? null) // { type: 'info' | 'erreur', texte }
+  const [erreurChargement, setErreurChargement] = useState(null)
+  const notifier = useNotifier()
 
   // Formulaire de session : sessionEditee = null (ajout) ou l'id de la session modifiée.
   const [session, setSession] = useState(SESSION_VIDE)
@@ -85,7 +86,7 @@ function ContenuFiche({ id }) {
       .then(async (reponse) => {
         const json = await reponse.json()
         if (!reponse.ok) {
-          setMessage({ type: 'erreur', texte: json.erreur ?? 'Chargement impossible' })
+          setErreurChargement(json.erreur ?? 'Chargement impossible')
           return
         }
         const { sessions: liste, ...reste } = json
@@ -115,12 +116,11 @@ function ContenuFiche({ id }) {
 
   async function enregistrerFormation(e) {
     e.preventDefault()
-    setMessage(null)
     const { ok, json } = creation
       ? await envoyer('/api/admin/formations', 'POST', formation)
       : await envoyer(`/api/admin/formations/${id}`, 'PUT', formation)
     if (!ok) {
-      setMessage({ type: 'erreur', texte: json.erreur ?? 'Enregistrement impossible' })
+      notifier.erreur(json.erreur ?? 'Enregistrement impossible')
       return
     }
     if (creation) {
@@ -128,14 +128,12 @@ function ContenuFiche({ id }) {
       if (imageEnAttente) {
         await fetch(`/api/admin/formations/${json.id}/couverture`, { method: 'PUT', body: imageEnAttente.fichier })
       }
-      // Puis on ouvre la fiche de la formation (onglet Informations), avec un message de confirmation.
+      // Puis on ouvre la fiche de la formation (onglet Informations). Le toast survit au changement de page.
       // replace: true : le bouton « Précédent » du navigateur ne ramène pas au formulaire vide.
-      naviguer(`/espace/formations/${json.id}`, {
-        replace: true,
-        state: { message: { type: 'info', texte: "Formation créée. Ajoutez maintenant une session dans l'onglet Sessions." } },
-      })
+      notifier.succes("Formation créée. Ajoutez maintenant une session dans l'onglet Sessions.")
+      naviguer(`/espace/formations/${json.id}`, { replace: true })
     } else {
-      setMessage({ type: 'info', texte: 'Formation enregistrée.' })
+      notifier.succes('Formation enregistrée.')
     }
   }
 
@@ -158,15 +156,14 @@ function ContenuFiche({ id }) {
 
   async function enregistrerSession(e) {
     e.preventDefault()
-    setMessage(null)
     const { ok, json } = sessionEditee
       ? await envoyer(`/api/admin/sessions/${sessionEditee}`, 'PUT', session)
       : await envoyer(`/api/admin/formations/${id}/sessions`, 'POST', session)
     if (!ok) {
-      setMessage({ type: 'erreur', texte: json.erreur ?? 'Enregistrement impossible' })
+      notifier.erreur(json.erreur ?? 'Enregistrement impossible')
       return
     }
-    setMessage({ type: 'info', texte: sessionEditee ? 'Session modifiée.' : 'Session ajoutée. Planifiez maintenant ses séances.' })
+    notifier.succes(sessionEditee ? 'Session modifiée.' : 'Session ajoutée. Planifiez maintenant ses séances.')
     // Une nouvelle session : on ouvre directement ses séances, c'est l'étape suivante.
     if (!sessionEditee) setSessionOuverte(json.id)
     annulerSession()
@@ -174,10 +171,12 @@ function ContenuFiche({ id }) {
   }
 
   async function supprimerSession(idSession) {
-    setMessage(null)
     const { ok, json } = await envoyer(`/api/admin/sessions/${idSession}`, 'DELETE')
-    if (!ok) setMessage({ type: 'erreur', texte: json.erreur ?? 'Suppression impossible' })
-    else setVersion(version + 1)
+    if (!ok) notifier.erreur(json.erreur ?? 'Suppression impossible')
+    else {
+      notifier.succes('Session supprimée.')
+      setVersion(version + 1)
+    }
   }
 
   // L'image de couverture (choix, envoi, retrait). Un hook doit être appelé à chaque affichage,
@@ -196,7 +195,7 @@ function ContenuFiche({ id }) {
     else setConseilVisible(true)
   }
 
-  if (!formation) return message ? <p className="erreur">{message.texte}</p> : <p>Chargement…</p>
+  if (!formation) return erreurChargement ? <p className="erreur">{erreurChargement}</p> : <p>Chargement…</p>
 
   const nbCandidatures = sessions.reduce((total, s) => total + s.nb_candidatures, 0)
 
@@ -238,7 +237,7 @@ function ContenuFiche({ id }) {
                   aria-current={onglet === o.valeur ? 'page' : undefined}
                   title={o.libelle}
                   // On change seulement la fin de l'adresse (#sessions…), sans recharger la page.
-                  onClick={() => { setMessage(null); naviguer({ hash: o.valeur === 'informations' ? '' : o.valeur }, { replace: true }) }}
+                  onClick={() => { naviguer({ hash: o.valeur === 'informations' ? '' : o.valeur }, { replace: true }) }}
                 >
                   <span className="numero">{i + 1}</span>
                   <span className="libelle">{o.libelle}</span>
@@ -251,8 +250,6 @@ function ContenuFiche({ id }) {
         )}
       </header>
 
-
-      {message && <p className={message.type}>{message.texte}</p>}
 
       {onglet === 'informations' && (
         <form className="grille-fiche" onSubmit={enregistrerFormation}>
@@ -334,7 +331,6 @@ function ContenuFiche({ id }) {
                   <button type="button" className="bouton-secondaire" onClick={couverture.retirer}>Retirer</button>
                 )}
               </div>
-                            {couverture.erreur && <p className="erreur">{couverture.erreur}</p>}
               {couverture.champFichier}
               {conseilVisible && (
                 <ConseilImage

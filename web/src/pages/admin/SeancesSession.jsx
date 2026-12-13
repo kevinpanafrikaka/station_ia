@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNotifier } from '../../composants/notifier.js'
 
 // Les jours, dans l'ordre de la semaine française. « valeur » suit getDay() de JavaScript :
 // 0 = dimanche, 1 = lundi … 6 = samedi (la même convention que l'API).
@@ -66,7 +67,7 @@ async function envoyer(adresse, methode, corps) {
 // « surChangement(nombre) » prévient la page quand le nombre de séances change.
 function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
   const [seances, setSeances] = useState(null)
-  const [erreur, setErreur] = useState(null)
+  const notifier = useNotifier()
   // Par défaut, un créneau : le mardi de 9 h à 13 h.
   const [creneaux, setCreneaux] = useState([{ jour: 2, heure_debut: '09:00', heure_fin: '13:00' }])
   const [seanceEditee, setSeanceEditee] = useState(null) // { id, date, heure_debut, heure_fin } ou null
@@ -88,25 +89,27 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
   async function ajouterJourLibre(e) {
     e.preventDefault()
     const { ok, json } = await envoyer(`/api/admin/sessions/${session.id}/acces-libre`, 'POST', jourLibre)
-    if (!ok) return setErreur(json.erreur ?? 'Ajout impossible')
-    setErreur(null)
+    if (!ok) return notifier.erreur(json.erreur ?? 'Ajout impossible')
+    notifier.succes("Jour d'accès libre ajouté.")
     setAccesLibre(json)
     setJourLibre({ ...jourLibre, date: '' })
   }
 
   async function supprimerJourLibre(id) {
     const { ok, json } = await envoyer(`/api/admin/acces-libre/${id}`, 'DELETE')
-    if (!ok) return setErreur(json.erreur ?? 'Suppression impossible')
+    if (!ok) return notifier.erreur(json.erreur ?? 'Suppression impossible')
+    notifier.succes("Jour d'accès libre retiré.")
     setAccesLibre(json)
   }
 
   // Toutes les actions de l'API renvoient la liste à jour : on la remplace simplement.
-  function appliquer({ ok, json }) {
+  // « succes » : le texte du toast à afficher si l'action a réussi.
+  function appliquer({ ok, json }, succes) {
     if (!ok) {
-      setErreur(json.erreur ?? 'Action impossible')
+      notifier.erreur(json.erreur ?? 'Action impossible')
       return false
     }
-    setErreur(null)
+    notifier.succes(succes)
     setSeances(json)
     surChangement(json.length)
     return true
@@ -119,18 +122,18 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
 
   async function generer(e) {
     e.preventDefault()
-    appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances/generer`, 'POST', { creneaux }))
+    appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances/generer`, 'POST', { creneaux }), 'Séances générées.')
   }
 
   async function enregistrerSeance(e) {
     e.preventDefault()
     const { id, ...valeurs } = seanceEditee
-    if (appliquer(await envoyer(`/api/admin/seances/${id}`, 'PUT', valeurs))) setSeanceEditee(null)
+    if (appliquer(await envoyer(`/api/admin/seances/${id}`, 'PUT', valeurs), 'Séance modifiée.')) setSeanceEditee(null)
   }
 
   async function ajouterSeance(e) {
     e.preventDefault()
-    if (appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances`, 'POST', nouvelle))) {
+    if (appliquer(await envoyer(`/api/admin/sessions/${session.id}/seances`, 'POST', nouvelle), 'Séance ajoutée.')) {
       setNouvelle({ ...nouvelle, date: '' })
     }
   }
@@ -147,7 +150,6 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
         <button type="button" className="bouton-secondaire" onClick={surFermer}>Fermer</button>
       </div>
 
-      {erreur && <p className="erreur">{erreur}</p>}
 
       {/* 1. Générer : on choisit les jours et horaires, l'app crée toutes les séances.
           <details> = bloc repliable sans JavaScript ; ouvert d'office s'il n'y a encore aucune séance. */}
@@ -226,7 +228,7 @@ function SeancesSession({ session, dureeFormation, surChangement, surFermer }) {
                     <span className="actions">
                       <button type="button" className="bouton-secondaire" onClick={() => setSeanceEditee(s)}>Modifier</button>
                       <button type="button" className="bouton-secondaire"
-                        onClick={async () => appliquer(await envoyer(`/api/admin/seances/${s.id}`, 'DELETE'))}>
+                        onClick={async () => appliquer(await envoyer(`/api/admin/seances/${s.id}`, 'DELETE'), 'Séance supprimée.')}>
                         Supprimer
                       </button>
                     </span>

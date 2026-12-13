@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNotifier } from '../../composants/notifier.js'
 
 const LIBELLES_ROLES = { admin: 'Admin', formateur: 'Formateur' }
 const LIBELLES_STATUTS = { en_attente: 'En attente', utilisee: 'Utilisée', expiree: 'Expirée' }
@@ -13,6 +14,7 @@ function formaterDate(texte) {
 function Invitations() {
   const [donnees, setDonnees] = useState(null) // { membres, invitations }
   const [erreur, setErreur] = useState(null)
+  const notifier = useNotifier()
   const [champs, setChamps] = useState({ email: '', role: 'admin' })
   const [lienCree, setLienCree] = useState(null) // le lien, visible une seule fois
   const [copie, setCopie] = useState(false)
@@ -46,6 +48,7 @@ function Invitations() {
       setErreur(json.erreur ?? 'Invitation impossible')
       return
     }
+    notifier.succes("Lien d'invitation créé. Copiez-le et envoyez-le à la personne.")
     setLienCree(json.lien)
     setChamps({ email: '', role: 'admin' })
     setVersion(version + 1) // la liste des invitations a changé
@@ -54,6 +57,7 @@ function Invitations() {
   async function copierLien() {
     await navigator.clipboard.writeText(lienCree)
     setCopie(true)
+    notifier.succes('Lien copié.')
   }
 
   async function annuler(id) {

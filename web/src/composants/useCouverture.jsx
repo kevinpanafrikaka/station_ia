@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useNotifier } from './notifier.js'
 
 // Taille de l'image enregistrée : format 4/5 (portrait, celui des posts Instagram), choix de Kevin :
 // les affiches de formation déjà faites pour les réseaux sociaux passent sans être coupées.
@@ -40,7 +41,7 @@ async function preparerImage(fichier) {
 export function useCouverture({ formation, apercu, surFichier, surChangement }) {
   const champ = useRef(null)
   const [envoi, setEnvoi] = useState(false)
-  const [erreur, setErreur] = useState(null)
+  const notifier = useNotifier()
   const creation = !formation.id
   const aUneImage = creation ? Boolean(apercu) : Boolean(formation.couverture_version)
 
@@ -48,12 +49,11 @@ export function useCouverture({ formation, apercu, surFichier, surChangement }) 
     const fichier = evenement.target.files[0]
     evenement.target.value = '' // pour pouvoir rechoisir le même fichier ensuite
     if (!fichier) return
-    setErreur(null)
     let image
     try {
       image = await preparerImage(fichier)
     } catch {
-      setErreur("Ce fichier n'est pas une image lisible. Choisissez une image JPEG, PNG ou WebP.")
+      notifier.erreur("Ce fichier n'est pas une image lisible. Choisissez une image JPEG, PNG ou WebP.")
       return
     }
     if (creation) {
@@ -64,25 +64,29 @@ export function useCouverture({ formation, apercu, surFichier, surChangement }) 
     const reponse = await fetch(`/api/admin/formations/${formation.id}/couverture`, { method: 'PUT', body: image })
     const json = await reponse.json()
     setEnvoi(false)
-    if (!reponse.ok) setErreur(json.erreur ?? 'Envoi impossible')
-    else surChangement(json.couverture_version)
+    if (!reponse.ok) notifier.erreur(json.erreur ?? 'Envoi impossible')
+    else {
+      notifier.succes('Image enregistrée.')
+      surChangement(json.couverture_version)
+    }
   }
 
   async function retirer() {
-    setErreur(null)
     if (creation) {
       surFichier(null)
       return
     }
     const reponse = await fetch(`/api/admin/formations/${formation.id}/couverture`, { method: 'DELETE' })
-    if (!reponse.ok) setErreur('Suppression impossible')
-    else surChangement(null)
+    if (!reponse.ok) notifier.erreur('Suppression impossible')
+    else {
+      notifier.succes('Image retirée.')
+      surChangement(null)
+    }
   }
 
   return {
     aUneImage,
     envoi,
-    erreur,
     retirer,
     // Ouvre la fenêtre de choix de fichier du système, en « cliquant » sur le champ caché.
     ouvrir: () => champ.current.click(),
