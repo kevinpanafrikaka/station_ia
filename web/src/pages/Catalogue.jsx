@@ -17,7 +17,7 @@ function CarteFormation({ formation }) {
     <article className="carte">
       <h3>
         {/* Le titre est un lien vers la page de la formation, où l'on peut candidater. */}
-        <Link to={`/formations/${formation.id}`}>{formation.titre}</Link>
+        <Link to={`/formations/${formation.slug}`}>{formation.titre}</Link>
       </h3>
       {formation.certifiante === 1 && <p className="badge certifiante">Certifiante</p>}
       <p>{formation.description}</p>
@@ -33,7 +33,7 @@ function CarteFormation({ formation }) {
         <p className="badge">Bientôt</p>
       )}
       <p>
-        <Link to={`/formations/${formation.id}`}>
+        <Link to={`/formations/${formation.slug}`}>
           {formation.candidatures_ouvertes === 1 ? 'Voir et candidater →' : 'Voir la formation →'}
         </Link>
       </p>
@@ -73,7 +73,7 @@ function Catalogue() {
       <div className="grille">
         {/* map() crée une carte par formation. "key" aide React à suivre chaque élément. */}
         {formations.map((formation) => (
-          <CarteFormation key={formation.id} formation={formation} />
+          <CarteFormation key={formation.slug} formation={formation} />
         ))}
       </div>
     </>
