@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
 import SeancesSession from './SeancesSession.jsx'
 import CarteFormation from '../../composants/CarteFormation.jsx'
@@ -50,6 +50,11 @@ function ContenuFiche({ id }) {
   const creation = id === 'nouvelle'
   const naviguer = useNavigate()
   const { hash } = useLocation()
+  // « Assistant de création » : juste après « Créer la formation », on reste dans le parcours
+  // en 2 étapes (titre « Nouvelle formation », étapes 1 et 2) au lieu d'ouvrir la fiche normale.
+  // L'adresse le dit : /espace/formations/4?assistant=1#sessions
+  const [parametres] = useSearchParams()
+  const assistant = !creation && parametres.get('assistant') === '1'
   const onglet = ONGLETS.some((o) => '#' + o.valeur === hash) ? hash.slice(1) : 'informations'
 
   // Création : image choisie avant que la formation existe. On garde le fichier préparé
@@ -127,8 +132,11 @@ function ContenuFiche({ id }) {
       if (imageEnAttente) {
         await fetch(`/api/admin/formations/${json.id}/couverture`, { method: 'PUT', body: imageEnAttente.fichier })
       }
-      // Puis on ouvre la fiche, directement sur l'onglet Sessions : c'est l'étape suivante.
-      naviguer(`/espace/formations/${json.id}#sessions`)
+      // Puis l'étape 2 de l'assistant : les sessions de cette nouvelle formation.
+      naviguer(`/espace/formations/${json.id}?assistant=1#sessions`)
+    } else if (assistant) {
+      // Retour à l'étape 1 puis « Enregistrer et continuer » : on repasse à l'étape 2.
+      naviguer({ search: '?assistant=1', hash: 'sessions' })
     } else {
       setMessage({ type: 'info', texte: 'Formation enregistrée.' })
     }
@@ -206,11 +214,13 @@ function ContenuFiche({ id }) {
         </Link>
         <div className="titre-fiche">
           <div className="ligne-titre">
-            <h1>{creation ? 'Nouvelle formation' : formation.titre}</h1>
-            {!creation && (formation.publiee
+            <h1>{creation || assistant ? 'Nouvelle formation' : formation.titre}</h1>
+            {!creation && !assistant && (formation.publiee
               ? <span className="badge ouvert">Publiée</span>
               : <span className="badge">Masquée</span>)}
           </div>
+          {/* Dans l'assistant, on rappelle discrètement de quelle formation il s'agit. */}
+          {assistant && <p className="sous-titre-fiche">{formation.titre}</p>}
         </div>
 
         {/* En création : deux étapes reliées par un trait, la seconde (Sessions) vient après « Créer ». */}
@@ -221,8 +231,33 @@ function ContenuFiche({ id }) {
             <li><span>2</span> Sessions</li>
           </ol>
         )}
+        {/* Assistant : la formation existe, on peut aller et venir entre les deux étapes. */}
+        {assistant && (
+          <nav className="etapes-creation onglets-fiche" aria-label="Étapes de la création">
+            {[{ valeur: 'informations', libelle: 'Informations' }, { valeur: 'sessions', libelle: 'Sessions' }].map((e, i) => (
+              <Fragment key={e.valeur}>
+                {i > 0 && <span className="trait" aria-hidden="true" />}
+                <button
+                  type="button"
+                  className={onglet === e.valeur ? 'active' : ''}
+                  aria-current={onglet === e.valeur ? 'step' : undefined}
+                  title={e.libelle}
+                  onClick={() => { setMessage(null); naviguer({ search: '?assistant=1', hash: e.valeur === 'informations' ? '' : e.valeur }, { replace: true }) }}
+                >
+                  {/* Étape 1 déjà faite : une coche à la place du numéro. */}
+                  <span className={'numero' + (i === 0 && onglet !== 'informations' ? ' faite' : '')}>
+                    {i === 0 && onglet !== 'informations'
+                      ? <svg viewBox="0 0 24 24" width="14" height="14" aria-label="faite"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      : i + 1}
+                  </span>
+                  <span className="libelle">{e.libelle}</span>
+                </button>
+              </Fragment>
+            ))}
+          </nav>
+        )}
         {/* En modification : les trois onglets, avec le même style que les étapes de création. */}
-        {!creation && (
+        {!creation && !assistant && (
           <nav className="etapes-creation onglets-fiche" aria-label="Sections de la formation">
             {ONGLETS.map((o, i) => (
               <Fragment key={o.valeur}>
@@ -355,14 +390,15 @@ function ContenuFiche({ id }) {
               </span>
             </label>
             <Link to="/espace/formations" className="bouton-secondaire">Annuler</Link>
-            <button type="submit">{creation ? 'Créer la formation' : 'Enregistrer'}</button>
+            <button type="submit">{creation ? 'Créer la formation' : assistant ? 'Enregistrer et continuer' : 'Enregistrer'}</button>
           </div>
         </form>
       )}
 
       {onglet === 'sessions' && (
         <>
-          <LienPublic id={id} />
+          {/* Le lien à partager n'a de sens qu'une fois la formation prête : pas dans l'assistant. */}
+          {!assistant && <LienPublic id={id} />}
 
           {sessions.length === 0 ? (
             <p>Aucune session pour cette formation.</p>
@@ -453,6 +489,21 @@ function ContenuFiche({ id }) {
               {sessionEditee && <button type="button" className="bouton-secondaire" onClick={annulerSession}>Annuler</button>}
             </div>
           </form>
+
+          {/* Fin de l'assistant : retour à l'étape 1, ou « Terminer » qui ramène à Mes formations. */}
+          {assistant && (
+            <div className="pied-fiche pied-assistant">
+              <span className="detail">
+                {sessions.length === 0
+                  ? 'Vous pourrez ajouter les sessions plus tard.'
+                  : `${sessions.length} session${sessions.length > 1 ? 's' : ''} ajoutée${sessions.length > 1 ? 's' : ''}.`}
+              </span>
+              <button type="button" className="bouton-secondaire" onClick={() => naviguer({ search: '?assistant=1', hash: '' })}>
+                Retour aux informations
+              </button>
+              <Link to="/espace/formations" className="bouton">Terminer</Link>
+            </div>
+          )}
         </>
       )}
 
