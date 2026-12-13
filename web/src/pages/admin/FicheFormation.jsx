@@ -48,6 +48,7 @@ async function envoyer(url, methode, donnees) {
 // dont les dates se remplissent directement dans l'onglet Informations.
 const ONGLETS = [
   { valeur: 'informations', libelle: 'Informations' },
+  { valeur: 'seances', libelle: 'Séances' },
   { valeur: 'candidatures', libelle: 'Candidatures' },
 ]
 
@@ -162,7 +163,7 @@ function ContenuFiche({ id }) {
       }
       // Puis on ouvre la fiche de la formation. Le toast survit au changement de page.
       // replace: true : le bouton « Précédent » du navigateur ne ramène pas au formulaire vide.
-      notifier.succes('Formation créée. Planifiez maintenant ses sessions, en bas de la page.')
+      notifier.succes('Formation créée. Planifiez maintenant ses séances dans l\'onglet Séances.')
       naviguer(`/espace/formations/${json.id}`, { replace: true })
     } else {
       notifier.succes('Formation enregistrée.')
@@ -228,7 +229,7 @@ function ContenuFiche({ id }) {
           <ol className="etapes-creation" aria-label="Étapes de la création">
             <li className="active" aria-current="step"><span>1</span> Informations</li>
             <li className="trait" aria-hidden="true" />
-            <li><span>2</span> Sessions</li>
+            <li><span>2</span> Séances</li>
           </ol>
         )}
         {/* En modification : les trois onglets, avec le même style que les étapes de création. */}
@@ -247,6 +248,7 @@ function ContenuFiche({ id }) {
                 >
                   <span className="numero">{i + 1}</span>
                   <span className="libelle">{o.libelle}</span>
+                  {o.valeur === 'seances' && <span className="compte">{formation.nb_seances ?? 0}</span>}
                   {o.valeur === 'candidatures' && <span className="compte">{formation.nb_candidatures ?? 0}</span>}
                 </button>
               </Fragment>
@@ -435,20 +437,27 @@ function ContenuFiche({ id }) {
       )}
 
       {/* Sous le formulaire (en modification) : le lien à partager, puis les séances. */}
+      {/* Sous le formulaire (en modification) : le lien à partager. */}
       {onglet === 'informations' && !creation && (
         <div className="suite-fiche">
           <LienPublic formation={formation} />
+        </div>
+      )}
+
+      {/* Onglet Séances : les jours et horaires de cours de la formation. */}
+      {onglet === 'seances' && (
+        <div className="suite-fiche">
           {formation.date_debut ? (
             <SeancesFormation
               key={`${formation.date_debut}-${formation.date_fin}`}
               formation={formation}
-              // Met à jour le nombre de séances, sans tout recharger.
+              // Met à jour le nombre de séances (et le compteur de l'onglet), sans tout recharger.
               surChangement={(n) => setFormation({ ...formation, nb_seances: n })}
             />
           ) : (
             <section className="panneau panneau-seances">
-              <h3>Sessions</h3>
-              <p className="detail">Choisissez les dates de la formation et enregistrez : vous pourrez ensuite planifier ses sessions ici.</p>
+              <h3>Séances</h3>
+              <p className="detail">Choisissez d'abord les dates de la formation dans l'onglet Informations, puis enregistrez.</p>
             </section>
           )}
         </div>
