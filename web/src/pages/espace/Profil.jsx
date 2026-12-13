@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router'
 import Avatar from '../../composants/Avatar.jsx'
 import { prenomAffiche } from '../../nom.js'
 import ChangerMotDePasse from './ChangerMotDePasse.jsx'
+import { useNotifier } from '../../composants/notifier.js'
 
 const LIBELLES_ROLES = { admin: 'Admin', formateur: 'Formateur', apprenant: 'Apprenant' }
 const COTE_PHOTO = 256 // la photo est enregistrée en carré de 256 x 256 pixels
@@ -51,14 +52,13 @@ function Profil() {
   const zonePhoto = useRef(null)
   const [menuPhoto, setMenuPhoto] = useState(false)
   const [enCours, setEnCours] = useState(false)
-  const [erreur, setErreur] = useState(null)
+  const notifier = useNotifier()
   const [resume, setResume] = useState(null)
   // Carte « Identité » : null = lecture, sinon les valeurs en cours de saisie.
   const [edition, setEdition] = useState(null)
   const [erreurEdition, setErreurEdition] = useState(null)
   // Carte « Compte et sécurité » : formulaire du mot de passe ouvert ou non, et message de réussite.
   const [motDePasseOuvert, setMotDePasseOuvert] = useState(false)
-  const [messageSecurite, setMessageSecurite] = useState(null)
 
   useEffect(() => {
     fetch('/api/moi/resume')
@@ -93,6 +93,7 @@ function Profil() {
     })
     if (reponse.ok) {
       setEdition(null)
+      notifier.succes('Profil enregistré.')
       recharger() // le nouveau prénom s'affiche aussitôt partout
     } else {
       const donnees = await reponse.json().catch(() => ({}))
@@ -109,35 +110,36 @@ function Profil() {
     const fichier = evenement.target.files[0]
     evenement.target.value = '' // pour pouvoir rechoisir le même fichier ensuite
     if (!fichier) return
-    setErreur(null)
     setEnCours(true)
     let photo
     try {
       photo = await preparerPhoto(fichier)
     } catch {
       // createImageBitmap échoue si le fichier n'est pas une image lisible
-      setErreur("Ce fichier n'est pas une image lisible. Choisissez une photo JPEG, PNG ou WebP.")
+      notifier.erreur("Ce fichier n'est pas une image lisible. Choisissez une photo JPEG, PNG ou WebP.")
       setEnCours(false)
       return
     }
     const reponse = await fetch('/api/moi/photo', { method: 'PUT', body: photo })
     setEnCours(false)
     if (reponse.ok) {
+      notifier.succes('Photo enregistrée.')
       recharger() // EspaceLayout relit l'utilisateur : la nouvelle photo s'affiche partout
     } else {
       const donnees = await reponse.json().catch(() => ({}))
-      setErreur(donnees.erreur ?? "La photo n'a pas pu être enregistrée.")
+      notifier.erreur(donnees.erreur ?? "La photo n'a pas pu être enregistrée.")
     }
   }
 
   async function retirer() {
     setMenuPhoto(false)
-    setErreur(null)
     setEnCours(true)
     const reponse = await fetch('/api/moi/photo', { method: 'DELETE' })
     setEnCours(false)
-    if (reponse.ok) recharger()
-    else setErreur("La photo n'a pas pu être retirée.")
+    if (reponse.ok) {
+      notifier.succes('Photo retirée.')
+      recharger()
+    } else notifier.erreur("La photo n'a pas pu être retirée.")
   }
 
   return (
@@ -170,7 +172,6 @@ function Profil() {
         </div>
       </div>
       {enCours && <p className="detail centre-mobile">Envoi de la photo…</p>}
-      {erreur && <p className="erreur centre-mobile">{erreur}</p>}
 
       {/* Chiffres clés : rien tant que l'API n'a pas répondu */}
       {resume && (
@@ -222,16 +223,15 @@ function Profil() {
             Compte et sécurité
             {!motDePasseOuvert && (
               <button type="button" className="lien-action"
-                onClick={() => { setMessageSecurite(null); setMotDePasseOuvert(true) }}>
+                onClick={() => setMotDePasseOuvert(true)}>
                 Changer le mot de passe
               </button>
             )}
           </h2>
-          {messageSecurite && <p className="info">{messageSecurite}</p>}
           {motDePasseOuvert ? (
             <ChangerMotDePasse
               fermer={() => setMotDePasseOuvert(false)}
-              surSucces={() => setMessageSecurite('Mot de passe changé. Vos autres appareils ont été déconnectés.')}
+              surSucces={() => notifier.succes('Mot de passe changé. Vos autres appareils ont été déconnectés.')}
             />
           ) : (
           <dl className="lignes-profil">

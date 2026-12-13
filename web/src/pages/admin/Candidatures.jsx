@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNotifier } from '../../composants/notifier.js'
 
 const LIBELLES = { en_attente: 'En attente', retenue: 'Retenue', refusee: 'Refusée' }
 
@@ -13,7 +14,11 @@ function Candidatures({ formationId }) {
   const [liste, setListe] = useState(null)
   const [filtre, setFiltre] = useState('en_attente')
   const [ouverte, setOuverte] = useState(null) // id de la candidature dont on voit le détail
-  const [message, setMessage] = useState(null) // { type: 'info' | 'erreur', texte, lien? }
+  const [erreurChargement, setErreurChargement] = useState(null)
+  // Le lien d'inscription d'un candidat retenu reste affiché dans la page (il faut pouvoir le copier) :
+  // { nom, lien, copie } ou null. Les autres retours passent par des toasts.
+  const [lienAffiche, setLienAffiche] = useState(null)
+  const notifier = useNotifier()
   const [version, setVersion] = useState(0) // +1 = recharger la liste
 
   useEffect(() => {
@@ -21,13 +26,13 @@ function Candidatures({ formationId }) {
       .then(async (reponse) => {
         const json = await reponse.json()
         if (reponse.ok) setListe(json)
-        else setMessage({ type: 'erreur', texte: json.erreur ?? 'Chargement impossible' })
+        else setErreurChargement(json.erreur ?? 'Chargement impossible')
       })
-      .catch(() => setMessage({ type: 'erreur', texte: 'Chargement impossible' }))
+      .catch(() => setErreurChargement('Chargement impossible'))
   }, [formationId, version])
 
   async function changerStatut(candidature, statut) {
-    setMessage(null)
+    setLienAffiche(null)
     const reponse = await fetch(`/api/admin/candidatures/${candidature.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -35,22 +40,18 @@ function Candidatures({ formationId }) {
     })
     const json = await reponse.json()
     if (!reponse.ok) {
-      setMessage({ type: 'erreur', texte: json.erreur ?? 'Action impossible' })
+      notifier.erreur(json.erreur ?? 'Action impossible')
       return
     }
     const nom = `${candidature.prenom} ${candidature.nom}`
     if (statut === 'retenue') {
-      setMessage({
-        type: 'info',
-        texte: json.emailEnvoye
-          ? `${nom} est retenu(e). Le lien d'inscription lui a été envoyé par email.`
-          : `${nom} est retenu(e), mais l'email n'est pas parti. Copiez le lien et envoyez-le lui (WhatsApp, SMS…).`,
-        lien: json.lien,
-      })
+      if (json.emailEnvoye) notifier.succes(`${nom} est retenu(e). Le lien d'inscription lui a été envoyé par email.`)
+      else notifier.erreur(`${nom} est retenu(e), mais l'email n'est pas parti. Copiez le lien et envoyez-le lui (WhatsApp, SMS…).`)
+      setLienAffiche({ nom, lien: json.lien })
     } else if (statut === 'refusee') {
-      setMessage({ type: 'info', texte: `${nom} est refusé(e).${json.emailEnvoye ? ' Un email l\'en a informé(e).' : ''}` })
+      notifier.succes(`${nom} est refusé(e).${json.emailEnvoye ? ' Un email l\'en a informé(e).' : ''}`)
     } else {
-      setMessage({ type: 'info', texte: `${nom} est remis(e) en attente.` })
+      notifier.succes(`${nom} est remis(e) en attente.`)
     }
     setOuverte(null)
     setVersion(version + 1)
@@ -60,22 +61,21 @@ function Candidatures({ formationId }) {
     const reponse = await fetch(`/api/admin/candidatures/${candidature.id}/lien`, { method: 'POST' })
     const json = await reponse.json()
     if (!reponse.ok) {
-      setMessage({ type: 'erreur', texte: json.erreur ?? 'Action impossible' })
+      notifier.erreur(json.erreur ?? 'Action impossible')
       return
     }
-    setMessage({
-      type: 'info',
-      texte: `Nouveau lien pour ${candidature.prenom} ${candidature.nom}${json.emailEnvoye ? ', envoyé par email' : ''}. L'ancien ne marche plus.`,
-      lien: json.lien,
-    })
+    const nom = `${candidature.prenom} ${candidature.nom}`
+    notifier.succes(`Nouveau lien pour ${nom}${json.emailEnvoye ? ', envoyé par email' : ''}. L'ancien ne marche plus.`)
+    setLienAffiche({ nom, lien: json.lien })
   }
 
   async function copier(lien) {
     await navigator.clipboard.writeText(lien)
-    setMessage({ ...message, copie: true })
+    setLienAffiche({ ...lienAffiche, copie: true })
+    notifier.succes('Lien copié.')
   }
 
-  if (!liste) return message ? <p className="erreur">{message.texte}</p> : <p>Chargement…</p>
+  if (!liste) return erreurChargement ? <p className="erreur">{erreurChargement}</p> : <p>Chargement…</p>
 
   // Compte par statut, pour les onglets du filtre.
   const compte = (statut) => liste.filter((c) => c.statut === statut).length
@@ -94,15 +94,13 @@ function Candidatures({ formationId }) {
         </button>
       </div>
 
-      {message && (
-        <div className={`carte message-action ${message.type}`}>
-          <p>{message.texte}</p>
-          {message.lien && (
-            <p className="ligne-lien">
-              <input value={message.lien} readOnly onFocus={(e) => e.target.select()} />
-              <button type="button" onClick={() => copier(message.lien)}>{message.copie ? 'Lien copié' : 'Copier le lien'}</button>
-            </p>
-          )}
+      {lienAffiche && (
+        <div className="carte message-action info">
+          <p>Lien d'inscription de {lienAffiche.nom} (valable 7 jours) :</p>
+          <p className="ligne-lien">
+            <input value={lienAffiche.lien} readOnly onFocus={(e) => e.target.select()} />
+            <button type="button" onClick={() => copier(lienAffiche.lien)}>{lienAffiche.copie ? 'Lien copié' : 'Copier le lien'}</button>
+          </p>
         </div>
       )}
 

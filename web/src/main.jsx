@@ -6,12 +6,16 @@ import { BrowserRouter } from 'react-router'
 import '@fontsource-variable/fraunces'
 import './index.css'
 import App from './App.jsx'
+import { FournisseurNotifications } from './composants/Notifications.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {/* BrowserRouter permet de changer de page sans recharger tout le site */}
     <BrowserRouter>
-      <App />
+      {/* Les toasts (notifications) sont disponibles dans toutes les pages */}
+      <FournisseurNotifications>
+        <App />
+      </FournisseurNotifications>
     </BrowserRouter>
   </StrictMode>,
 )
