@@ -14,7 +14,19 @@ import { useNotifier } from '../../composants/notifier.js'
 const FORMATION_VIDE = { titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false, certifiante: true }
 const SESSION_VIDE = {
   date_debut: '', date_fin: '', places_max: '', formateur_id: '',
-  candidatures_ouvertes: false, date_limite_candidature: '',
+  date_ouverture_candidature: '', date_limite_candidature: '',
+}
+
+// Date du jour au format AAAA-MM-JJ ('sv-SE' donne justement ce format).
+function aujourdhuiIso() {
+  return new Date().toLocaleDateString('sv-SE')
+}
+
+// Texte de la période de candidature d'une session, ex. « 16/12/2026 au 08/01/2027 ».
+function periodeCandidature(s) {
+  if (!s.date_ouverture_candidature) return 'Pas de date d\'ouverture'
+  const debut = formaterDate(s.date_ouverture_candidature)
+  return s.date_limite_candidature ? `${debut} au ${formaterDate(s.date_limite_candidature)}` : `Dès le ${debut}`
 }
 
 // "2027-01-12" → "12/01/2027"
@@ -148,7 +160,8 @@ function ContenuFiche({ id }) {
 
   function nouvelleSession() {
     setSessionEditee(null)
-    setSession(SESSION_VIDE)
+    // Par défaut, les candidatures ouvrent aujourd'hui : l'admin change la date s'il veut ouvrir plus tard.
+    setSession({ ...SESSION_VIDE, date_ouverture_candidature: aujourdhuiIso() })
     setFormulaireOuvert(true)
   }
 
@@ -160,7 +173,7 @@ function ContenuFiche({ id }) {
       date_fin: s.date_fin,
       places_max: String(s.places_max),
       formateur_id: s.formateur_id ? String(s.formateur_id) : '',
-      candidatures_ouvertes: s.candidatures_ouvertes === 1,
+      date_ouverture_candidature: s.date_ouverture_candidature ?? '',
       date_limite_candidature: s.date_limite_candidature ?? '',
     })
   }
@@ -180,6 +193,10 @@ function ContenuFiche({ id }) {
     }
     if (!(Number(session.places_max) >= 1)) {
       notifier.erreur('Indiquez le nombre de places (au moins 1).')
+      return
+    }
+    if (!session.date_ouverture_candidature) {
+      notifier.erreur("Choisissez la date d'ouverture des candidatures.")
       return
     }
     const { ok, json } = sessionEditee
@@ -434,25 +451,20 @@ function ContenuFiche({ id }) {
               </div>
 
               <div className="bloc-candidatures-session">
-                {/* Même interrupteur que « Publiée / Masquée » de la formation. */}
-                <label className="interrupteur">
-                  <input name="candidatures_ouvertes" type="checkbox" role="switch"
-                    checked={session.candidatures_ouvertes} onChange={changerSession} />
-                  <span className="glissiere" aria-hidden="true" />
-                  <span>
-                    <strong>{session.candidatures_ouvertes ? 'Candidatures ouvertes' : 'Candidatures fermées'}</strong>
-                    <span className="detail">
-                      {session.candidatures_ouvertes
-                        ? 'Le formulaire est visible sur la page publique'
-                        : 'Personne ne peut encore candidater'}
-                    </span>
-                  </span>
-                </label>
+                {/* Plus d'interrupteur : les candidatures s'ouvrent et se ferment toutes seules selon ces dates. */}
+                <div className="champ">
+                  <span className="libelle">Ouverture des candidatures</span>
+                  {/* Elle doit être avant le début de la session. */}
+                  <ChampDate etiquette="Ouverture des candidatures"
+                    valeur={session.date_ouverture_candidature} max={session.date_debut || undefined}
+                    surChangement={(v) => setSession({ ...session, date_ouverture_candidature: v })} />
+                </div>
                 <div className="champ">
                   <span className="libelle">Date limite de candidature <span className="facultatif">(facultatif)</span></span>
-                  {/* La date limite ne peut pas être après la fin de la session. */}
-                  <ChampDate etiquette="Date limite de candidature" facultatif texteVide="Aucune date limite"
-                    valeur={session.date_limite_candidature} max={session.date_fin || undefined}
+                  {/* Entre l'ouverture et le début de la session. Sans date limite : jusqu'à la veille du début. */}
+                  <ChampDate etiquette="Date limite de candidature" facultatif texteVide="Jusqu'à la veille du début"
+                    valeur={session.date_limite_candidature}
+                    min={session.date_ouverture_candidature || undefined} max={session.date_debut || undefined}
                     surChangement={(v) => setSession({ ...session, date_limite_candidature: v })} />
                 </div>
               </div>
@@ -479,7 +491,7 @@ function ContenuFiche({ id }) {
                   <div><dt>Places</dt><dd>{s.places_max}</dd></div>
                   <div><dt>Formateur</dt><dd>{s.formateur ?? 'Pas encore choisi'}</dd></div>
                   <div><dt>Candidatures</dt><dd>{s.nb_candidatures} · {s.candidatures_ouvertes === 1 ? 'ouvertes' : 'fermées'}</dd></div>
-                  <div><dt>Date limite</dt><dd>{s.date_limite_candidature ? formaterDate(s.date_limite_candidature) : 'Aucune'}</dd></div>
+                  <div><dt>Période de candidature</dt><dd>{periodeCandidature(s)}</dd></div>
                 </dl>
                 <div className="actions-carte-session">
                   <button type="button" onClick={() => setSessionOuverte(s.id === sessionOuverte ? null : s.id)}>
@@ -521,18 +533,21 @@ function LienPublic({ slug, titre, publiee, sessions }) {
   // Le lien utilise le slug (tiré du titre), pas le numéro de la formation.
   const lien = `${window.location.origin}/formations/${slug}`
 
-  // Mêmes règles que l'API (candidatures.js) : candidatures ouvertes, session pas commencée,
-  // date limite pas dépassée. « aujourdhui » au format 'AAAA-MM-JJ' se compare comme du texte.
-  // useState(() => ...) : la date est lue une seule fois, à l'affichage de la carte ('sv-SE' donne AAAA-MM-JJ).
-  const [aujourdhui] = useState(() => new Date().toLocaleDateString('sv-SE'))
-  const ouvertes = sessions.filter((s) => s.candidatures_ouvertes === 1
-    && s.date_debut > aujourdhui
-    && (!s.date_limite_candidature || s.date_limite_candidature >= aujourdhui))
+  // « candidatures_ouvertes » est calculé par le serveur à partir des dates (ouverture, début, limite).
+  const ouvertes = sessions.filter((s) => s.candidatures_ouvertes === 1)
+  // Prochaine ouverture programmée (date à venir), pour l'annoncer dans l'avertissement.
+  // useState(() => ...) : la date du jour est lue une seule fois, à l'affichage de la carte.
+  const [aujourdhui] = useState(aujourdhuiIso)
+  const prochaine = sessions
+    .map((s) => s.date_ouverture_candidature)
+    .filter((d) => d && d > aujourdhui)
+    .sort()[0]
 
   // Avertissement en texte simple, seulement quand le lien ne mène pas encore à un formulaire ouvert.
   let avertissement = null
   if (!publiee) avertissement = 'Pas encore visible : la formation est masquée.'
   else if (sessions.length === 0) avertissement = "Pas encore visible : ajoutez d'abord une session."
+  else if (ouvertes.length === 0 && prochaine) avertissement = `Pas encore visible : les candidatures ouvrent le ${formaterDate(prochaine)}.`
   else if (ouvertes.length === 0) avertissement = "Pas encore visible : aucune session n'a ses candidatures ouvertes."
 
   async function copier() {
