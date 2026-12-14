@@ -3062,3 +3062,6 @@ fieldset.panneau legend {
 .candidatures-recues > p {
   margin: 0;
 }
+.candidatures-recues .places-candidatures {
+  margin: -6px 0 0;
+}

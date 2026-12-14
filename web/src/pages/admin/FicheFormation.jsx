@@ -427,7 +427,7 @@ function ContenuFiche({ id }) {
             {/* Les filtres et la liste des candidatures, dans leur propre carte. */}
             <section className="carte lien-public candidatures-recues">
               <h2>Candidatures reçues</h2>
-              <Candidatures formationId={id} />
+              <Candidatures formationId={id} placesMax={formation.places_max} />
             </section>
           </div>
         </>

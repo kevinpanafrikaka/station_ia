@@ -9,8 +9,8 @@ function formaterDate(iso) {
 
 // Les candidatures d'UNE formation (onglet Candidatures de sa fiche), avec un filtre par statut.
 // Un clic sur une ligne ouvre le détail (motivation, téléphone) et les boutons Retenir / Refuser.
-// « formationId » vient de la page FicheFormation.
-function Candidatures({ formationId }) {
+// « formationId » et « placesMax » viennent de la page FicheFormation.
+function Candidatures({ formationId, placesMax }) {
   const [liste, setListe] = useState(null)
   const [filtre, setFiltre] = useState('en_attente')
   const [ouverte, setOuverte] = useState(null) // id de la candidature dont on voit le détail
@@ -80,9 +80,17 @@ function Candidatures({ formationId }) {
   // Compte par statut, pour les onglets du filtre.
   const compte = (statut) => liste.filter((c) => c.statut === statut).length
   const visibles = filtre === 'toutes' ? liste : liste.filter((c) => c.statut === filtre)
+  // Les places se comptent une seule fois pour toute la formation (et non sur chaque candidature).
+  const retenues = compte('retenue')
+  const complet = placesMax ? retenues >= placesMax : false
 
   return (
     <>
+      {placesMax ? (
+        <p className="detail places-candidatures">
+          {retenues} retenue(s) sur {placesMax} places{complet ? ' · complet' : ''}
+        </p>
+      ) : null}
       <div className="filtres">
         {['en_attente', 'retenue', 'refusee'].map((s) => (
           <button key={s} type="button" className={filtre === s ? 'actif' : ''} onClick={() => setFiltre(s)}>
@@ -109,14 +117,12 @@ function Candidatures({ formationId }) {
       ) : (
         <ul className="liste-candidatures">
           {visibles.map((ca) => {
-            const complet = ca.retenues >= ca.places_max
             return (
               <li key={ca.id} className="carte">
                 <button type="button" className="entete-candidature" onClick={() => setOuverte(ouverte === ca.id ? null : ca.id)}
                   aria-expanded={ouverte === ca.id}>
                   <span>
                     <strong>{ca.prenom} {ca.nom}</strong>
-                    <span className="detail"> · début le {formaterDate(ca.date_debut)}</span>
                   </span>
                   <span className={`badge ${ca.statut}`}>{ca.inscrit ? 'Inscrit(e)' : LIBELLES[ca.statut]}</span>
                 </button>
@@ -128,7 +134,6 @@ function Candidatures({ formationId }) {
                       <dt>Téléphone</dt><dd>{ca.telephone}</dd>
                       <dt>Profession</dt><dd>{ca.profession || '—'}</dd>
                       <dt>Reçue le</dt><dd>{formaterDate(ca.cree_le)}</dd>
-                      <dt>Places</dt><dd>{ca.retenues} retenue(s) sur {ca.places_max}{complet ? ' · complet' : ''}</dd>
                     </dl>
                     <p className="motivation">{ca.motivation}</p>
                     {ca.inscrit ? (
