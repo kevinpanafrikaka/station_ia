@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Avatar from '../../composants/Avatar.jsx'
 import { useNotifier } from '../../composants/notifier.js'
+import './DetailCandidature.css'
 import { GENRES, NIVEAUX_IA, ORDINATEUR, SOURCES, TRANCHES_AGE, libelle } from '../../choixCandidature.js'
 
 const LIBELLES = { en_attente: 'En attente', retenue: 'Retenue', refusee: 'Refusée' }
