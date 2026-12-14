@@ -42,3 +42,45 @@
   text-decoration: none;
   cursor: default;
 }
+
+/* Page d'une formation : sous l'en-tête, programme et candidature côte à côte sur ordinateur. */
+.colonnes-fiche-publique {
+  display: flex;
+  flex-direction: column; /* téléphone et tablette : empilés (programme, puis formulaire) */
+  gap: 32px;
+  margin-top: 36px;
+}
+.colonnes-fiche-publique .corps-fiche-publique {
+  margin-top: 0;
+}
+.colonne-candidature {
+  scroll-margin-top: 16px; /* le bouton « Candidater » ne colle pas le formulaire au bord de l'écran */
+}
+.colonne-candidature .formulaire-large {
+  max-width: none;
+}
+.candidature-indisponible h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.candidature-indisponible p {
+  margin: 0;
+  color: #4b5563;
+}
+.etapes-selection {
+  margin: 0 0 8px;
+  padding-left: 22px;
+  line-height: 1.7;
+}
+@media (min-width: 1000px) {
+  .colonnes-fiche-publique {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+    gap: 40px;
+    align-items: start;
+  }
+  /* Le formulaire est déjà à droite : le bouton qui y descend ne sert plus. */
+  .bloc-candidater .aller-formulaire {
+    display: none;
+  }
+}

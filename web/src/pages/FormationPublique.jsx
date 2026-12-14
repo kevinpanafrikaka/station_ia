@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import MenuDeroulant from '../composants/MenuDeroulant.jsx'
 import { useNotifier } from '../composants/notifier.js'
 import './FormationPublique.css'
@@ -157,13 +157,6 @@ function FormulaireCandidature({ formation }) {
   const [envoi, setEnvoi] = useState(false) // true pendant l'envoi : évite le double clic
   const [envoyee, setEnvoyee] = useState(null) // la réponse de l'API une fois la candidature acceptée
   const [code, setCode] = useState(null) // le code qui a validé l'email ; null tant que l'email n'est pas validé
-  const zone = useRef(null) // une référence vers l'élément du formulaire dans la page
-
-  // Quand le formulaire apparaît, on fait défiler la page jusqu'à lui (utile sur téléphone,
-  // où il s'affiche loin sous le bouton « Candidater »).
-  useEffect(() => {
-    zone.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [])
 
   function modifier(evenement) {
     const { name, type, value, checked } = evenement.target
@@ -209,7 +202,7 @@ function FormulaireCandidature({ formation }) {
 
   if (envoyee) {
     return (
-      <div className="carte confirmation" ref={zone}>
+      <div className="carte confirmation">
         <h3>Merci, votre candidature est envoyée</h3>
         <p>
           Vous avez candidaté à « {formation.titre} », qui commence le {formaterDate(formation.date_debut)}. L'équipe de la Station IA
@@ -221,7 +214,7 @@ function FormulaireCandidature({ formation }) {
   }
 
   return (
-    <form className="formulaire formulaire-large carte" onSubmit={soumettre} ref={zone}>
+    <form className="formulaire formulaire-large carte" onSubmit={soumettre}>
       <h3>Candidater à cette formation</h3>
       {code === null ? (
         <VerificationEmail slug={formation.slug} surValidation={(email, codeValide) => {
@@ -318,7 +311,6 @@ function FormulaireCandidature({ formation }) {
 function FormationPublique() {
   const { slug } = useParams()
   const [formation, setFormation] = useState(undefined) // undefined = chargement, null = introuvable
-  const [formulaireOuvert, setFormulaireOuvert] = useState(false)
   // La date du jour (AAAA-MM-JJ), calculée une seule fois au premier affichage.
   const [aujourdhui] = useState(() => new Date().toLocaleDateString('sv-SE'))
 
@@ -417,7 +409,10 @@ function FormationPublique() {
           <div className={`bloc-candidater ${etatCandidatures}`}>
             {etatCandidatures === 'ouvertes' && (
               <>
-                <button type="button" onClick={() => setFormulaireOuvert(true)} disabled={formulaireOuvert}>
+                {/* Sur téléphone, le formulaire est loin en bas : ce bouton y descend.
+                    Sur ordinateur, il est caché (CSS) : le formulaire est déjà visible à droite. */}
+                <button type="button" className="aller-formulaire"
+                  onClick={() => document.getElementById('candidater')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
                   Candidater
                 </button>
                 <p>
@@ -435,6 +430,9 @@ function FormationPublique() {
         </div>
       </div>
 
+      {/* Sous l'en-tête : deux colonnes sur ordinateur (programme à gauche, candidature à droite),
+          empilées sur téléphone. */}
+      <div className="colonnes-fiche-publique">
       <div className="corps-fiche-publique">
         <section>
           <h2>Présentation</h2>
@@ -470,9 +468,36 @@ function FormationPublique() {
             </ol>
           </section>
         )}
+        {!libre && (
+          <section>
+            <h2>Comment se passe la sélection</h2>
+            <ol className="etapes-selection">
+              <li>Vous envoyez votre candidature avec ce formulaire.</li>
+              <li>L'équipe de la Station IA étudie les candidatures.</li>
+              <li>Vous recevez la réponse par email.</li>
+              <li>Si vous êtes retenu, vous créez votre compte et vous êtes inscrit à la formation.</li>
+            </ol>
+            <p className="detail">Envoyer une candidature ne garantit pas une place.</p>
+          </section>
+        )}
       </div>
 
-      {formulaireOuvert && <FormulaireCandidature formation={formation} />}
+      {/* id="candidater" : la cible du bouton « Candidater » de l'en-tête. */}
+      <aside className="colonne-candidature" id="candidater">
+        {etatCandidatures === 'ouvertes' ? (
+          <FormulaireCandidature formation={formation} />
+        ) : (
+          <div className="carte candidature-indisponible">
+            <h2>Candidater</h2>
+            <p>
+              {etatCandidatures === 'bientot'
+                ? `Les candidatures ouvriront le ${formaterDate(formation.date_ouverture_candidature)}. Revenez à cette date pour remplir le formulaire.`
+                : 'Les candidatures sont fermées pour cette formation.'}
+            </p>
+          </div>
+        )}
+      </aside>
+      </div>
     </div>
   )
 }
