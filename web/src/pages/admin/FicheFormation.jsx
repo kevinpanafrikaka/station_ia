@@ -85,7 +85,7 @@ function ContenuFiche({ id }) {
   const [erreurChargement, setErreurChargement] = useState(null)
   const notifier = useNotifier()
 
-  // Les dates de la formation. La période de candidature se règle à part, dans l'onglet Candidatures.
+  // Les dates de la formation. La période de candidature se règle à part, dans la carte sous ce formulaire.
   const [dates, setDates] = useState(DATES_VIDES)
 
   // Passe à version + 1 pour recharger la formation.
@@ -394,6 +394,19 @@ function ContenuFiche({ id }) {
         </form>
       )}
 
+      {/* Sous le formulaire de l'onglet Informations (choix de Kevin, 14/12) : la période de candidature,
+          avec son propre bouton « Enregistrer ». Absente à la création : la formation n'existe pas encore. */}
+      {onglet === 'informations' && !creation && (
+        <div className="suite-fiche">
+          <PeriodeCandidatures
+            // La clé change quand les dates enregistrées changent : le petit formulaire repart des bonnes valeurs.
+            key={`${formation.date_debut}-${formation.date_ouverture_candidature}-${formation.date_limite_candidature}`}
+            formation={formation}
+            surEnregistrement={() => setVersion((v) => v + 1)}
+          />
+        </div>
+      )}
+
       {/* Onglet Séances : les jours et horaires de cours de la formation. */}
       {onglet === 'seances' && (
         <div className="suite-fiche">
@@ -413,16 +426,10 @@ function ContenuFiche({ id }) {
         </div>
       )}
 
-      {/* Onglet Candidatures : la période de candidature, le lien à partager, puis les candidatures reçues. */}
+      {/* Onglet Candidatures : le lien à partager, puis les candidatures reçues. */}
       {onglet === 'candidatures' && (
         <>
           <div className="suite-fiche">
-            <PeriodeCandidatures
-              // La clé change quand les dates enregistrées changent : le petit formulaire repart des bonnes valeurs.
-              key={`${formation.date_debut}-${formation.date_ouverture_candidature}-${formation.date_limite_candidature}`}
-              formation={formation}
-              surEnregistrement={() => setVersion((v) => v + 1)}
-            />
             <LienPublic formation={formation} />
             {/* Les filtres et la liste des candidatures, dans leur propre carte. */}
             <section className="carte lien-public candidatures-recues">
@@ -437,7 +444,7 @@ function ContenuFiche({ id }) {
 }
 
 // La période pendant laquelle le formulaire public accepte des candidatures.
-// Elle a son propre bouton « Enregistrer » : elle n'est pas dans le formulaire de l'onglet Informations.
+// Elle a son propre bouton « Enregistrer » : elle est sous le formulaire de l'onglet Informations, pas dedans.
 function PeriodeCandidatures({ formation, surEnregistrement }) {
   const notifier = useNotifier()
   // Valeurs de départ : celles de la base. Si rien n'est encore réglé, on propose d'ouvrir aujourd'hui.
