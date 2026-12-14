@@ -18,14 +18,19 @@ const TYPES = [
   { valeur: 'formation', libelle: 'Formation' },
   { valeur: 'acces_libre', libelle: 'Accès libre' },
 ]
-// Les dates de la formation (rangées dans la table formations depuis la suppression des sessions).
-const DATES_VIDES = {
-  date_debut: '', date_fin: '', places_max: '', formateur_id: '',
-}
-
 // Date du jour au format AAAA-MM-JJ ('sv-SE' donne justement ce format).
 function aujourdhuiIso() {
   return new Date().toLocaleDateString('sv-SE')
+}
+
+// Les dates et la période de candidature d'une formation encore vide.
+// Une fonction (et pas une constante) : la date du jour est relue à chaque appel.
+// Par défaut, les candidatures ouvrent aujourd'hui, sans date limite.
+function datesVides() {
+  return {
+    date_debut: '', date_fin: '', places_max: '', formateur_id: '',
+    date_ouverture_candidature: aujourdhuiIso(), date_limite_candidature: '',
+  }
 }
 
 // "2027-01-12" → "12/01/2027"
@@ -85,8 +90,8 @@ function ContenuFiche({ id }) {
   const [erreurChargement, setErreurChargement] = useState(null)
   const notifier = useNotifier()
 
-  // Les dates de la formation. La période de candidature se règle à part, dans la carte sous ce formulaire.
-  const [dates, setDates] = useState(DATES_VIDES)
+  // Les dates de la formation et sa période de candidature (blocs 3 et 4 du formulaire).
+  const [dates, setDates] = useState(datesVides)
 
   // Passe à version + 1 pour recharger la formation.
   const [version, setVersion] = useState(0)
@@ -108,9 +113,11 @@ function ContenuFiche({ id }) {
             date_fin: json.date_fin,
             places_max: String(json.places_max),
             formateur_id: json.formateur_id ? String(json.formateur_id) : '',
+            date_ouverture_candidature: json.date_ouverture_candidature ?? aujourdhuiIso(),
+            date_limite_candidature: json.date_limite_candidature ?? '',
           })
         } else {
-          setDates(DATES_VIDES)
+          setDates(datesVides())
         }
       })
   }, [id, creation, version])
@@ -139,7 +146,11 @@ function ContenuFiche({ id }) {
       notifier.erreur('Indiquez le nombre de places (au moins 1).')
       return
     }
-    // Formation et dates partent ensemble, dans un seul objet.
+    if (!dates.date_ouverture_candidature) {
+      notifier.erreur("Choisissez la date d'ouverture des candidatures.")
+      return
+    }
+    // Formation, dates et période de candidature partent ensemble, dans un seul objet.
     const donnees = { ...formation, ...dates }
     const { ok, json } = creation
       ? await envoyer('/api/admin/formations', 'POST', donnees)
@@ -375,6 +386,27 @@ function ContenuFiche({ id }) {
             </div>
           </fieldset>
 
+          {/* La période de candidature : le formulaire public s'ouvre et se ferme tout seul selon ces deux dates. */}
+          <fieldset className="panneau dates-fiche">
+            <legend><span className="numero">4</span> Candidatures</legend>
+            <div className="bloc-candidatures-session">
+              <div className="champ">
+                <span className="libelle">Ouverture des candidatures</span>
+                {/* L'ouverture doit précéder le début de la formation. */}
+                <ChampDate etiquette="Ouverture des candidatures" valeur={dates.date_ouverture_candidature}
+                  max={dates.date_debut || undefined}
+                  surChangement={(v) => setDates({ ...dates, date_ouverture_candidature: v })} />
+              </div>
+              <div className="champ">
+                <span className="libelle">Date limite de candidature <span className="facultatif">(facultatif)</span></span>
+                <ChampDate etiquette="Date limite de candidature" facultatif texteVide="Jusqu'à la veille du début"
+                  valeur={dates.date_limite_candidature}
+                  min={dates.date_ouverture_candidature || undefined} max={dates.date_debut || undefined}
+                  surChangement={(v) => setDates({ ...dates, date_limite_candidature: v })} />
+              </div>
+            </div>
+          </fieldset>
+
           {/* Barre d'actions collée en bas de l'écran : les boutons restent toujours à portée. */}
           <div className="pied-fiche">
             {/* Publication : une case à cocher habillée en interrupteur (role="switch" le dit aux lecteurs d'écran). */}
@@ -392,19 +424,6 @@ function ContenuFiche({ id }) {
             <button type="submit">{creation ? 'Créer la formation' : 'Enregistrer'}</button>
           </div>
         </form>
-      )}
-
-      {/* Sous le formulaire de l'onglet Informations (choix de Kevin, 14/12) : la période de candidature,
-          avec son propre bouton « Enregistrer ». Absente à la création : la formation n'existe pas encore. */}
-      {onglet === 'informations' && !creation && (
-        <div className="suite-fiche">
-          <PeriodeCandidatures
-            // La clé change quand les dates enregistrées changent : le petit formulaire repart des bonnes valeurs.
-            key={`${formation.date_debut}-${formation.date_ouverture_candidature}-${formation.date_limite_candidature}`}
-            formation={formation}
-            surEnregistrement={() => setVersion((v) => v + 1)}
-          />
-        </div>
       )}
 
       {/* Onglet Séances : les jours et horaires de cours de la formation. */}
@@ -440,69 +459,6 @@ function ContenuFiche({ id }) {
         </>
       )}
     </>
-  )
-}
-
-// La période pendant laquelle le formulaire public accepte des candidatures.
-// Elle a son propre bouton « Enregistrer » : elle est sous le formulaire de l'onglet Informations, pas dedans.
-function PeriodeCandidatures({ formation, surEnregistrement }) {
-  const notifier = useNotifier()
-  // Valeurs de départ : celles de la base. Si rien n'est encore réglé, on propose d'ouvrir aujourd'hui.
-  const [ouverture, setOuverture] = useState(formation.date_ouverture_candidature ?? aujourdhuiIso())
-  const [limite, setLimite] = useState(formation.date_limite_candidature ?? '')
-  const [envoi, setEnvoi] = useState(false)
-
-  // Sans date de début, impossible de savoir jusqu'à quand on peut candidater.
-  if (!formation.date_debut) {
-    return (
-      <section className="carte lien-public">
-        <h2>Période de candidature</h2>
-        <p className="detail">Choisissez d'abord les dates de la formation dans l'onglet Informations, puis enregistrez.</p>
-      </section>
-    )
-  }
-
-  async function enregistrer(e) {
-    e.preventDefault()
-    if (!ouverture) {
-      notifier.erreur("Choisissez la date d'ouverture des candidatures.")
-      return
-    }
-    setEnvoi(true)
-    const { ok, json } = await envoyer(`/api/admin/formations/${formation.id}/periode-candidatures`, 'PUT', {
-      date_ouverture_candidature: ouverture,
-      date_limite_candidature: limite,
-    })
-    setEnvoi(false)
-    if (!ok) {
-      notifier.erreur(json.erreur ?? 'Enregistrement impossible')
-      return
-    }
-    notifier.succes('Période de candidature enregistrée')
-    surEnregistrement()
-  }
-
-  return (
-    <form className="carte lien-public periode-candidatures" onSubmit={enregistrer}>
-      <h2>Période de candidature</h2>
-      {/* Les candidatures s'ouvrent et se ferment toutes seules selon ces deux dates. */}
-      <div className="bloc-candidatures-session">
-        <div className="champ">
-          <span className="libelle">Ouverture des candidatures</span>
-          <ChampDate etiquette="Ouverture des candidatures" valeur={ouverture}
-            max={formation.date_debut} surChangement={setOuverture} />
-        </div>
-        <div className="champ">
-          <span className="libelle">Date limite de candidature <span className="facultatif">(facultatif)</span></span>
-          <ChampDate etiquette="Date limite de candidature" facultatif texteVide="Jusqu'à la veille du début"
-            valeur={limite} min={ouverture || undefined} max={formation.date_debut}
-            surChangement={setLimite} />
-        </div>
-      </div>
-      <div className="actions-periode">
-        <button type="submit" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</button>
-      </div>
-    </form>
   )
 }
 

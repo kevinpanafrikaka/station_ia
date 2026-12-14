@@ -3035,21 +3035,21 @@ fieldset.panneau legend {
   flex-direction: column;
   gap: 16px;
 }
+/* Les blocs 3 et 4 sont posés dans la grille : c'est son « gap » qui les espace, pas la marge du panneau. */
+.grille-fiche > .dates-fiche {
+  margin-bottom: 0;
+}
 
-/* Onglet Candidatures : période de candidature (petit formulaire à part, avec son propre bouton). */
+/* Cartes sous les onglets Séances et Candidatures : l'espacement vient du conteneur. */
 .suite-fiche .panneau,
 .suite-fiche .carte {
   margin: 0;
 }
-.periode-candidatures .bloc-candidatures-session {
+/* Bloc « 4 Candidatures » du formulaire : pas de trait au-dessus, le titre du bloc suffit. */
+.dates-fiche .bloc-candidatures-session {
   margin-top: 4px;
   padding-top: 0;
   border-top: 0;
-}
-.actions-periode {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 14px;
 }
 /* Carte « Candidatures reçues » : les filtres collent au titre, la liste finit sans marge en trop. */
 .candidatures-recues .filtres {
