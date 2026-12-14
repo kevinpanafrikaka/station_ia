@@ -3154,3 +3154,15 @@ fieldset.panneau legend {
 .detail-candidat .motivation {
   margin: 0;
 }
+
+/* Avertissement quand on retient un candidat alors que toutes les places sont prises. */
+.alerte-complet {
+  margin: 4px 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff4e5;
+  color: #7a4a00;
+}
+.alerte-complet p {
+  margin: 0 0 10px;
+}

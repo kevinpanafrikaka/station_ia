@@ -31,11 +31,13 @@ function InscriptionCandidat() {
   async function soumettre(evenement) {
     evenement.preventDefault()
     setErreur(null)
-    if (champs.motDePasse !== champs.confirmation) {
+    // Compte déjà existant : on vérifie seulement son mot de passe habituel.
+    const confirmation = candidat.compte_existant
+    if (!confirmation && champs.motDePasse !== champs.confirmation) {
       setErreur('Les deux mots de passe ne sont pas identiques')
       return
     }
-    const reponse = await fetch(`/api/inscription/${jeton}`, {
+    const reponse = await fetch(`/api/inscription/${jeton}${confirmation ? '/confirmer' : ''}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ motDePasse: champs.motDePasse }),
@@ -56,6 +58,28 @@ function InscriptionCandidat() {
           <h1>Lien non valable</h1>
           <p>Ce lien est invalide, expiré ou déjà utilisé. Contactez la Station IA pour en recevoir un nouveau.</p>
         </div>
+      </div>
+    )
+  }
+
+  if (candidat.compte_existant) {
+    return (
+      <div className="page-auth">
+        <form className="carte-auth" onSubmit={soumettre}>
+          <h1>Bon retour {candidat.prenom}</h1>
+          <p className="detail">
+            Votre candidature à <strong>{candidat.formation}</strong> (début le {formaterDate(candidat.date_debut)}) est
+            retenue. Vous avez déjà un compte : saisissez votre mot de passe habituel pour confirmer votre inscription.
+          </p>
+          <label>Email<input value={candidat.email} disabled /></label>
+          <label>
+            Mot de passe
+            <ChampSecret name="motDePasse" value={champs.motDePasse} onChange={modifier}
+              autoComplete="current-password" required />
+          </label>
+          {erreur && <p className="erreur">{erreur}</p>}
+          <button type="submit">Confirmer mon inscription</button>
+        </form>
       </div>
     )
   }
