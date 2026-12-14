@@ -14,10 +14,9 @@ import { useNotifier } from '../../composants/notifier.js'
 const FORMATION_VIDE = { type: 'formation', titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false, certifiante: true }
 
 // Les deux types d'activité : un accès libre fonctionne comme une formation, mais n'est jamais certifiant.
-// « aide » : la phrase grise affichée sous le choix.
 const TYPES = [
-  { valeur: 'formation', libelle: 'Formation', aide: 'Encadrée par un formateur, avec certificat.' },
-  { valeur: 'acces_libre', libelle: 'Accès libre', aide: 'Jours de pratique libre, sans certificat.' },
+  { valeur: 'formation', libelle: 'Formation' },
+  { valeur: 'acces_libre', libelle: 'Accès libre' },
 ]
 // Date du jour au format AAAA-MM-JJ ('sv-SE' donne justement ce format).
 function aujourdhuiIso() {
@@ -264,7 +263,6 @@ function ContenuFiche({ id }) {
                       </button>
                     ))}
                   </div>
-                  <span className="aide-type">{TYPES.find((t) => t.valeur === formation.type)?.aide}</span>
                 </div>
                 <label className="champ-duree">
                   Durée totale

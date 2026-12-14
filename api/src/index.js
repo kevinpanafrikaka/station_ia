@@ -11,6 +11,7 @@ import { candidaturesAdmin, inscriptionPublique } from './candidaturesAdmin.js'
 import { membres } from './membres.js'
 import { moi, photos } from './moi.js'
 import { slugValide } from './slug.js'
+import { reponseImage } from './images.js'
 
 // On crée l'application Hono : c'est elle qui reçoit les requêtes HTTP.
 const app = new Hono()
@@ -82,6 +83,20 @@ app.get('/api/formations', async (c) => {
 
 // GET /api/formations/:slug : le détail d'une formation, ses dates et son planning.
 // Le lien public utilise le slug (ex. creation-de-skills-ia), jamais le numéro de la formation.
+// GET /api/formations/:slug/couverture : l'affiche d'une formation PUBLIÉE, visible par tous.
+// (Les admins ont leur propre route, qui montre aussi les formations masquées.)
+app.get('/api/formations/:slug/couverture', async (c) => {
+  const slug = c.req.param('slug')
+  if (!slugValide(slug)) return c.json({ erreur: 'Image introuvable' }, 404)
+  const formation = await c.env.DB.prepare('SELECT id FROM formations WHERE slug = ? AND publiee = 1')
+    .bind(slug)
+    .first()
+  if (!formation) return c.json({ erreur: 'Image introuvable' }, 404)
+  const objet = await c.env.FICHIERS.get(`couvertures/${formation.id}`)
+  if (!objet) return c.json({ erreur: 'Image introuvable' }, 404)
+  return reponseImage(objet)
+})
+
 app.get('/api/formations/:slug', async (c) => {
   // c.req.param('slug') lit le ":slug" de l'adresse, par exemple creation-de-skills-ia.
   const slug = c.req.param('slug')
@@ -94,7 +109,8 @@ app.get('/api/formations/:slug', async (c) => {
   // c'est ce qui protège contre l'injection SQL.
   const formation = await c.env.DB.prepare(
     `SELECT id, slug, titre, description, public_vise, prerequis, duree_heures, certifiante, type,
-       date_debut, date_fin, places_max, date_limite_candidature,
+       date_debut, date_fin, places_max, date_ouverture_candidature, date_limite_candidature,
+       couverture_version,
        -- 1 seulement si on peut VRAIMENT candidater aujourd'hui (mêmes règles que dans candidatures.js).
        CASE WHEN date_ouverture_candidature <= date('now') AND date_debut > date('now')
              AND (date_limite_candidature IS NULL OR date_limite_candidature >= date('now'))
