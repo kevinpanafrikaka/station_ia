@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import ChampSecret from '../composants/ChampSecret.jsx'
+import { useNotifier } from '../composants/notifier.js'
 import { useNavigate } from 'react-router'
 
 // Page de connexion. Pas de lien "Créer un compte" : les comptes viennent des invitations.
 function Connexion() {
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
-  const [erreur, setErreur] = useState(null)
+  const notifier = useNotifier() // erreurs affichées en toasts
   const [envoi, setEnvoi] = useState(false)
   const naviguer = useNavigate()
 
   async function soumettre(evenement) {
     evenement.preventDefault() // empêche le navigateur de recharger la page
-    setErreur(null)
     setEnvoi(true)
     try {
       const reponse = await fetch('/api/auth/connexion', {
@@ -22,12 +22,12 @@ function Connexion() {
       })
       const donnees = await reponse.json()
       if (!reponse.ok) {
-        setErreur(donnees.erreur ?? 'Connexion impossible')
+        notifier.erreur(donnees.erreur ?? 'Connexion impossible')
         return
       }
       naviguer('/espace') // connecté : on va vers l'espace privé
     } catch {
-      setErreur('Impossible de joindre le serveur')
+      notifier.erreur('Impossible de joindre le serveur')
     } finally {
       setEnvoi(false)
     }
@@ -45,7 +45,6 @@ function Connexion() {
           Mot de passe
           <ChampSecret value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} autoComplete="current-password" required />
         </label>
-        {erreur && <p className="erreur">{erreur}</p>}
         <button type="submit" disabled={envoi}>
           {envoi ? 'Connexion…' : 'Se connecter'}
         </button>

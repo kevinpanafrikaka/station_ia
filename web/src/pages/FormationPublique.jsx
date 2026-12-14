@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import MenuDeroulant from '../composants/MenuDeroulant.jsx'
+import { useNotifier } from '../composants/notifier.js'
 import './FormationPublique.css'
 import { GENRES, NIVEAUX_IA, ORDINATEUR, SOURCES, TRANCHES_AGE } from '../choixCandidature.js'
 import { Link, useParams } from 'react-router'
@@ -44,8 +45,9 @@ function VerificationEmail({ slug, surValidation }) {
   const [code, setCode] = useState('')
   const [codeEnvoye, setCodeEnvoye] = useState(false)
   const [attente, setAttente] = useState(0) // secondes avant de pouvoir redemander un code
-  const [erreur, setErreur] = useState(null)
   const [occupe, setOccupe] = useState(false)
+  // Les erreurs s'affichent en toasts (rouges, en haut de l'écran), comme dans l'espace connecté.
+  const notifier = useNotifier()
 
   // Compte à rebours : une seconde de moins à chaque tour, jusqu'à 0.
   useEffect(() => {
@@ -55,7 +57,6 @@ function VerificationEmail({ slug, surValidation }) {
   }, [attente])
 
   async function appeler(url, corps) {
-    setErreur(null)
     setOccupe(true)
     try {
       const reponse = await fetch(url, {
@@ -65,12 +66,12 @@ function VerificationEmail({ slug, surValidation }) {
       })
       const donnees = await reponse.json()
       if (!reponse.ok) {
-        setErreur(donnees.erreur ?? 'Action impossible')
+        notifier.erreur(donnees.erreur ?? 'Action impossible')
         return false
       }
       return true
     } catch {
-      setErreur('Connexion impossible. Vérifiez votre accès à Internet et réessayez.')
+      notifier.erreur('Connexion impossible. Vérifiez votre accès à Internet et réessayez.')
       return false
     } finally {
       setOccupe(false)
@@ -79,18 +80,22 @@ function VerificationEmail({ slug, surValidation }) {
 
   async function envoyerCode() {
     if (!email.includes('@')) {
-      setErreur('Saisissez votre adresse email.')
+      notifier.erreur('Saisissez votre adresse email.')
       return
     }
     if (await appeler('/api/candidatures/code', { email, slug })) {
       setCodeEnvoye(true)
+      notifier.succes('Code envoyé')
       setCode('')
       setAttente(60)
     }
   }
 
   async function valider() {
-    if (await appeler('/api/candidatures/code/verifier', { email, code })) surValidation(email, code)
+    if (await appeler('/api/candidatures/code/verifier', { email, code })) {
+      notifier.succes('Email vérifié')
+      surValidation(email, code)
+    }
   }
 
   // La touche Entrée déclenche le bon bouton (ce bloc n'est pas un <form> : il est dans le formulaire).
@@ -131,13 +136,12 @@ function VerificationEmail({ slug, surValidation }) {
             <button type="button" className="bouton-lien-code" onClick={envoyerCode} disabled={occupe || attente > 0}>
               {attente > 0 ? `Renvoyer le code (${attente} s)` : 'Renvoyer le code'}
             </button>
-            <button type="button" className="bouton-lien-code" onClick={() => { setCodeEnvoye(false); setErreur(null) }}>
+            <button type="button" className="bouton-lien-code" onClick={() => setCodeEnvoye(false)}>
               Changer d'email
             </button>
           </p>
         </>
       )}
-      {erreur && <p className="erreur">{erreur}</p>}
     </div>
   )
 }
@@ -146,7 +150,7 @@ function VerificationEmail({ slug, surValidation }) {
 // "formation" est une prop transmise par la page.
 function FormulaireCandidature({ formation }) {
   const [champs, setChamps] = useState(CHAMPS_VIDES)
-  const [erreur, setErreur] = useState(null)
+  const notifier = useNotifier()
   const [envoi, setEnvoi] = useState(false) // true pendant l'envoi : évite le double clic
   const [envoyee, setEnvoyee] = useState(null) // la réponse de l'API une fois la candidature acceptée
   const [code, setCode] = useState(null) // le code qui a validé l'email ; null tant que l'email n'est pas validé
@@ -167,15 +171,13 @@ function FormulaireCandidature({ formation }) {
   // Pour nos menus déroulants « maison » : ils renvoient directement la valeur choisie (pas un événement).
   const choisir = (nom) => (valeur) => {
     setChamps({ ...champs, [nom]: valeur })
-    setErreur(null)
   }
 
   async function soumettre(evenement) {
     evenement.preventDefault()
-    setErreur(null)
     // Nos menus ne sont pas des <select required> : on vérifie nous-mêmes avant d'envoyer.
     if (!champs.genre || !champs.tranche_age || !champs.niveau_ia || !champs.ordinateur) {
-      setErreur('Répondez à toutes les questions marquées d\'une étoile.')
+      notifier.erreur('Répondez à toutes les questions marquées d\'une étoile.')
       return
     }
     setEnvoi(true)
@@ -189,12 +191,13 @@ function FormulaireCandidature({ formation }) {
       })
       const donnees = await reponse.json()
       if (!reponse.ok) {
-        setErreur(donnees.erreur ?? 'Envoi impossible')
+        notifier.erreur(donnees.erreur ?? 'Envoi impossible')
         return
       }
       setEnvoyee(donnees)
+      notifier.succes('Candidature envoyée')
     } catch {
-      setErreur('Connexion impossible. Vérifiez votre accès à Internet et réessayez.')
+      notifier.erreur('Connexion impossible. Vérifiez votre accès à Internet et réessayez.')
     } finally {
       setEnvoi(false) // "finally" s'exécute dans tous les cas, succès ou erreur
     }
@@ -297,7 +300,6 @@ function FormulaireCandidature({ formation }) {
         </span>
       </label>
 
-      {erreur && <p className="erreur">{erreur}</p>}
       <button type="submit" disabled={envoi}>
         {envoi ? 'Envoi…' : 'Envoyer ma candidature'}
       </button>

@@ -1,15 +1,15 @@
 import { useState } from 'react'
+import { useNotifier } from './notifier.js'
 
 // Formulaire « Vérifiez votre email » : la personne saisit le code à 6 chiffres reçu par email.
 // « surValidation » est une fonction fournie par la page parente, appelée quand le code est bon.
 // « className » permet à la page de choisir la présentation (ici : la carte centrée des pages de connexion).
 function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
   const [code, setCode] = useState('')
-  const [message, setMessage] = useState(null) // { type: 'erreur' | 'info', texte }
+  const notifier = useNotifier() // retours affichés en toasts
 
   async function valider(evenement) {
     evenement.preventDefault()
-    setMessage(null)
     const reponse = await fetch('/api/auth/verification/valider', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -17,21 +17,17 @@ function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
     })
     const donnees = await reponse.json()
     if (!reponse.ok) {
-      setMessage({ type: 'erreur', texte: donnees.erreur ?? 'Vérification impossible' })
+      notifier.erreur(donnees.erreur ?? 'Vérification impossible')
       return
     }
     surValidation()
   }
 
   async function renvoyer() {
-    setMessage(null)
     const reponse = await fetch('/api/auth/verification/renvoyer', { method: 'POST' })
     const donnees = await reponse.json()
-    setMessage(
-      reponse.ok
-        ? { type: 'info', texte: 'Nouveau code envoyé. Pensez à regarder dans les spams.' }
-        : { type: 'erreur', texte: donnees.erreur ?? 'Envoi impossible' }
-    )
+    if (reponse.ok) notifier.succes('Nouveau code envoyé. Pensez à regarder dans les spams.')
+    else notifier.erreur(donnees.erreur ?? 'Envoi impossible')
   }
 
   return (
@@ -57,7 +53,6 @@ function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
           required
         />
       </label>
-      {message && <p className={message.type === 'erreur' ? 'erreur' : 'info'}>{message.texte}</p>}
       <button type="submit">Valider</button>
       <button type="button" className="bouton-secondaire" onClick={renvoyer}>Renvoyer un code</button>
     </form>
