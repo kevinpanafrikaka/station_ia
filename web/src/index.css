@@ -3035,3 +3035,19 @@ fieldset.panneau legend {
   flex-direction: column;
   gap: 16px;
 }
+
+/* Onglet Candidatures : période de candidature (petit formulaire à part, avec son propre bouton). */
+.suite-fiche .panneau,
+.suite-fiche .carte {
+  margin: 0;
+}
+.periode-candidatures .bloc-candidatures-session {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+}
+.actions-periode {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
