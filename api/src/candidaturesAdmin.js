@@ -26,6 +26,7 @@ candidaturesAdmin.get('/', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT ca.id, ca.nom, ca.prenom, ca.email, ca.telephone, ca.profession, ca.motivation,
        ca.statut, ca.cree_le, ca.jeton_expire_le,
+       ca.genre, ca.tranche_age, ca.structure, ca.niveau_ia, ca.ordinateur, ca.source,
        f.id AS formation_id, f.date_debut, f.places_max, f.titre AS formation,
        (SELECT COUNT(*) FROM candidatures r WHERE r.formation_id = f.id AND r.statut = 'retenue') AS retenues,
        EXISTS (SELECT 1 FROM inscriptions i WHERE i.candidature_id = ca.id) AS inscrit

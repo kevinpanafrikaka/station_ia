@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import MenuDeroulant from '../composants/MenuDeroulant.jsx'
+import { GENRES, NIVEAUX_IA, ORDINATEUR, SOURCES, TRANCHES_AGE } from '../choixCandidature.js'
 import { Link, useParams } from 'react-router'
 
 // Transforme "2027-01-12" en "12 janvier 2027".
@@ -23,6 +25,12 @@ const CHAMPS_VIDES = {
   email: '',
   telephone: '',
   profession: '',
+  structure: '',
+  genre: '',
+  tranche_age: '',
+  niveau_ia: '',
+  ordinateur: '',
+  source: '',
   motivation: '',
   consentement: false,
   site_web: '', // piège à robots : jamais visible pour un humain
@@ -49,9 +57,20 @@ function FormulaireCandidature({ formation }) {
     setChamps({ ...champs, [name]: type === 'checkbox' ? checked : value })
   }
 
+  // Pour nos menus déroulants « maison » : ils renvoient directement la valeur choisie (pas un événement).
+  const choisir = (nom) => (valeur) => {
+    setChamps({ ...champs, [nom]: valeur })
+    setErreur(null)
+  }
+
   async function soumettre(evenement) {
     evenement.preventDefault()
     setErreur(null)
+    // Nos menus ne sont pas des <select required> : on vérifie nous-mêmes avant d'envoyer.
+    if (!champs.genre || !champs.tranche_age || !champs.niveau_ia || !champs.ordinateur) {
+      setErreur('Répondez à toutes les questions marquées d\'une étoile.')
+      return
+    }
     setEnvoi(true)
     try {
       const reponse = await fetch('/api/candidatures', {
@@ -109,15 +128,46 @@ function FormulaireCandidature({ formation }) {
           <input type="tel" name="telephone" value={champs.telephone} onChange={modifier} required maxLength={30} placeholder="+224 6XX XX XX XX" autoComplete="tel" />
         </label>
       </div>
-      <label>
-        Profession ou niveau d'études
-        <input name="profession" value={champs.profession} onChange={modifier} maxLength={150} placeholder="Ex. étudiant en L3 informatique, entrepreneur…" />
-      </label>
+      <div className="ligne">
+        <div className="champ-choix">
+          <span>Genre *</span>
+          <MenuDeroulant etiquette="Genre" valeur={champs.genre} surChangement={choisir('genre')} options={GENRES} />
+        </div>
+        <div className="champ-choix">
+          <span>Tranche d'âge *</span>
+          <MenuDeroulant etiquette="Tranche d'âge" valeur={champs.tranche_age} surChangement={choisir('tranche_age')} options={TRANCHES_AGE} />
+        </div>
+      </div>
+      <div className="ligne">
+        <label>
+          Profession ou niveau d'études
+          <input name="profession" value={champs.profession} onChange={modifier} maxLength={150} placeholder="Ex. étudiant en L3 informatique, entrepreneur…" />
+        </label>
+        <label>
+          Structure ou école
+          <input name="structure" value={champs.structure} onChange={modifier} maxLength={150} placeholder="Ex. Université Gamal Abdel Nasser, une entreprise…" />
+        </label>
+      </div>
+      <div className="ligne">
+        <div className="champ-choix">
+          <span>Votre niveau avec l'IA *</span>
+          <MenuDeroulant etiquette="Votre niveau avec l'IA" valeur={champs.niveau_ia} surChangement={choisir('niveau_ia')} options={NIVEAUX_IA} />
+        </div>
+        <div className="champ-choix">
+          <span>Avez-vous un ordinateur portable ? *</span>
+          <MenuDeroulant etiquette="Avez-vous un ordinateur portable ?" valeur={champs.ordinateur} surChangement={choisir('ordinateur')} options={ORDINATEUR} />
+        </div>
+      </div>
       <label>
         Pourquoi voulez-vous suivre cette formation ? *
         <textarea name="motivation" value={champs.motivation} onChange={modifier} required minLength={30} maxLength={2000} rows={5} />
         <span className="detail">{champs.motivation.trim().length} / 2000 caractères (30 minimum)</span>
       </label>
+      <div className="champ-choix">
+        <span>Comment avez-vous connu la formation ?</span>
+        <MenuDeroulant etiquette="Comment avez-vous connu la formation ?" valeur={champs.source} surChangement={choisir('source')}
+          options={SOURCES} texteVide="Choisir (facultatif)" />
+      </div>
 
       {/* Piège à robots : caché à l'écran et ignoré par les lecteurs d'écran (aria-hidden),
           et retiré de la navigation au clavier (tabIndex -1). Un humain le laisse vide. */}

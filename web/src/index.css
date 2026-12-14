@@ -3065,3 +3065,111 @@ fieldset.panneau legend {
 .candidatures-recues .places-candidatures {
   margin: -6px 0 0;
 }
+
+/* Formulaire de candidature : une question à choix (menu déroulant maison) se présente comme un <label>. */
+.formulaire .champ-choix {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.ligne .champ-choix {
+  flex: 1;
+  min-width: 140px;
+}
+
+/* Candidats en cartes : avatar + nom, toute la carte est cliquable (lien vers le détail). */
+.grille-candidats {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.carte-candidat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 12px;
+  height: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.carte-candidat:hover,
+.carte-candidat:focus-visible {
+  border-color: var(--bleu);
+  box-shadow: 0 4px 14px rgba(15, 30, 61, 0.08);
+  transform: translateY(-2px);
+}
+.carte-candidat strong {
+  overflow-wrap: anywhere;
+}
+.avatar-candidat {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--bleu, #3359a2);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .grille-candidats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Écran de détail d'un candidat. */
+.identite-candidat {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.identite-candidat h2 {
+  margin: 0 0 6px;
+}
+.infos-candidat {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 20px 0;
+}
+.infos-candidat dt {
+  color: #6b7280;
+}
+.infos-candidat dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.detail-candidat h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+@media (max-width: 640px) {
+  .infos-candidat {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .infos-candidat dd {
+    margin-bottom: 10px;
+  }
+}
+/* Sur téléphone, les questions du formulaire de candidature passent les unes sous les autres :
+   les libellés et les choix (ex. le niveau avec l'IA) sont trop longs pour deux colonnes. */
+@media (max-width: 520px) {
+  .formulaire-large .ligne {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+.detail-candidat .motivation {
+  margin: 0;
+}

@@ -6,6 +6,7 @@ import Membres from './pages/admin/Membres.jsx'
 import Reserve from './composants/Reserve.jsx'
 import MesFormations from './pages/espace/MesFormations.jsx'
 import FicheFormation from './pages/admin/FicheFormation.jsx'
+import DetailCandidature from './pages/admin/DetailCandidature.jsx'
 import Accueil from './pages/Accueil.jsx'
 import Catalogue from './pages/Catalogue.jsx'
 import FormationPublique from './pages/FormationPublique.jsx'
@@ -113,6 +114,7 @@ function App() {
         <Route index element={<Espace />} />
         <Route path="formations" element={<MesFormations />} />
         <Route path="formations/:id" element={<Reserve admin><FicheFormation /></Reserve>} />
+        <Route path="formations/:id/candidatures/:candidatureId" element={<Reserve admin><DetailCandidature /></Reserve>} />
         <Route path="membres" element={<Reserve admin><Membres /></Reserve>} />
         {/* Anciennes adresses : on renvoie vers les nouvelles pages. */}
         <Route path="candidatures" element={<Navigate to="/espace/formations" replace />} />
