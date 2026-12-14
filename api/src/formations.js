@@ -45,24 +45,20 @@ function verifierFormation(corps) {
   }
 }
 
-// Les dates, les places et les candidatures de la formation. "env" sert à vérifier que le formateur existe.
+// Date du jour au format AAAA-MM-JJ (en UTC, comme date('now') de SQLite ; Conakry est à UTC+0).
+function aujourdhui() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+// Les dates, les places et le formateur de la formation (onglet Informations).
+// "env" sert à vérifier que le formateur existe.
 async function verifierDates(env, corps) {
-  const { date_debut, date_fin, date_limite_candidature } = corps
+  const { date_debut, date_fin } = corps
   const places = Number(corps.places_max)
   if (!dateValide(date_debut) || !dateValide(date_fin)) return { erreur: 'Les dates de début et de fin sont obligatoires' }
   // Au format AAAA-MM-JJ, comparer deux textes revient à comparer les dates.
   if (date_fin < date_debut) return { erreur: 'La date de fin doit être après la date de début' }
   if (!Number.isInteger(places) || places <= 0) return { erreur: 'Le nombre de places doit être positif' }
-
-  const limite = date_limite_candidature ? date_limite_candidature : null
-  if (limite && !dateValide(limite)) return { erreur: 'Date limite de candidature invalide' }
-  if (limite && limite > date_debut) return { erreur: 'La date limite de candidature doit être avant le début' }
-
-  // Date d'ouverture des candidatures : obligatoire. Les candidatures s'ouvrent toutes seules ce jour-là.
-  const ouverture = corps.date_ouverture_candidature
-  if (!dateValide(ouverture)) return { erreur: "La date d'ouverture des candidatures est obligatoire" }
-  if (ouverture >= date_debut) return { erreur: "L'ouverture des candidatures doit être avant le début de la formation" }
-  if (limite && ouverture > limite) return { erreur: "L'ouverture des candidatures doit être avant la date limite" }
 
   // Le formateur est facultatif ; s'il est indiqué, il doit exister avec le rôle formateur ou admin
   // (à la Station IA, la plupart des formateurs sont aussi admins).
@@ -76,8 +72,21 @@ async function verifierDates(env, corps) {
   }
 
   return {
-    valeurs: [formateurId, date_debut, date_fin, places, ouverture, limite],
+    valeurs: [formateurId, date_debut, date_fin, places],
   }
+}
+
+// La période de candidature (onglet Candidatures), comparée à la date de début de la formation.
+// Les candidatures s'ouvrent toutes seules le jour de l'ouverture et se ferment après la date limite.
+function verifierPeriode(corps, dateDebut) {
+  const ouverture = corps.date_ouverture_candidature
+  const limite = corps.date_limite_candidature ? corps.date_limite_candidature : null
+  if (!dateValide(ouverture)) return { erreur: "La date d'ouverture des candidatures est obligatoire" }
+  if (limite && !dateValide(limite)) return { erreur: 'Date limite de candidature invalide' }
+  if (ouverture >= dateDebut) return { erreur: "L'ouverture des candidatures doit être avant le début de la formation" }
+  if (limite && limite > dateDebut) return { erreur: 'La date limite de candidature doit être avant le début' }
+  if (limite && ouverture > limite) return { erreur: "L'ouverture des candidatures doit être avant la date limite" }
+  return { valeurs: [ouverture, limite] }
 }
 
 // Lit un identifiant dans l'adresse (ex. le 3 de /formations/3).
@@ -125,6 +134,10 @@ catalogueAdmin.post('/formations', async (c) => {
   // On vérifie les dates AVANT d'écrire quoi que ce soit.
   const dates = await verifierDates(c.env, corps)
   if (dates.erreur) return c.json({ erreur: dates.erreur }, 400)
+  // À la création, les candidatures ouvrent aujourd'hui par défaut, sans date limite.
+  // L'admin ajuste ensuite la période dans l'onglet Candidatures.
+  const periode = verifierPeriode({ date_ouverture_candidature: aujourdhui() }, dates.valeurs[1])
+  if (periode.erreur) return c.json({ erreur: 'La formation doit commencer après aujourd\'hui' }, 400)
 
   const resultat = await c.env.DB.prepare(
     `INSERT INTO formations (titre, description, public_vise, prerequis, duree_heures, publiee, certifiante, type,
@@ -132,7 +145,7 @@ catalogueAdmin.post('/formations', async (c) => {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     // Le slug (lien public lisible) est calculé UNE fois, à partir du titre : il ne changera plus.
-    .bind(...valeurs, ...dates.valeurs, await slugLibre(c.env.DB, valeurs[0]))
+    .bind(...valeurs, ...dates.valeurs, ...periode.valeurs, await slugLibre(c.env.DB, valeurs[0]))
     .run()
   // last_row_id : l'identifiant que SQLite vient d'attribuer à la nouvelle ligne.
   return c.json({ id: resultat.meta.last_row_id }, 201)
@@ -182,19 +195,52 @@ catalogueAdmin.put('/formations/:id', async (c) => {
     .bind(id, nouveauDebut, nouvelleFin)
     .first()
   if (horsDates.n > 0) {
-    return c.json({ erreur: `${horsDates.n} session(s) tomberaient en dehors des nouvelles dates : déplacez-les ou supprimez-les d'abord` }, 409)
+    return c.json({ erreur: `${horsDates.n} séance(s) tomberaient en dehors des nouvelles dates : déplacez-les ou supprimez-les d'abord` }, 409)
+  }
+
+  // La période de candidature (réglée dans l'onglet Candidatures) doit rester avant le nouveau début.
+  const actuelle = await c.env.DB.prepare(
+    'SELECT date_ouverture_candidature, date_limite_candidature FROM formations WHERE id = ?'
+  )
+    .bind(id)
+    .first()
+  if (!actuelle) return c.json({ erreur: 'Formation introuvable' }, 404)
+  if (actuelle.date_ouverture_candidature) {
+    const periode = verifierPeriode(actuelle, nouveauDebut)
+    if (periode.erreur) {
+      return c.json({ erreur: `${periode.erreur}. Modifiez d'abord la période dans l'onglet Candidatures.` }, 409)
+    }
   }
 
   const resultat = await c.env.DB.prepare(
     `UPDATE formations
      SET titre = ?, description = ?, public_vise = ?, prerequis = ?, duree_heures = ?, publiee = ?, certifiante = ?, type = ?,
-         formateur_id = ?, date_debut = ?, date_fin = ?, places_max = ?,
-         date_ouverture_candidature = ?, date_limite_candidature = ?
+         formateur_id = ?, date_debut = ?, date_fin = ?, places_max = ?
      WHERE id = ?`
   )
     .bind(...valeurs, ...dates.valeurs, id)
     .run()
   if (resultat.meta.changes === 0) return c.json({ erreur: 'Formation introuvable' }, 404)
+  return c.json({ ok: true })
+})
+
+// PUT /api/admin/formations/:id/periode-candidatures  { date_ouverture_candidature, date_limite_candidature }
+// La période de candidature, enregistrée à part depuis l'onglet Candidatures.
+catalogueAdmin.put('/formations/:id/periode-candidatures', async (c) => {
+  const id = lireId(c)
+  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
+  const formation = await c.env.DB.prepare('SELECT date_debut FROM formations WHERE id = ?').bind(id).first()
+  if (!formation) return c.json({ erreur: 'Formation introuvable' }, 404)
+  if (!formation.date_debut) return c.json({ erreur: "Choisissez d'abord les dates de la formation" }, 400)
+
+  const periode = verifierPeriode(await c.req.json(), formation.date_debut)
+  if (periode.erreur) return c.json({ erreur: periode.erreur }, 400)
+
+  await c.env.DB.prepare(
+    'UPDATE formations SET date_ouverture_candidature = ?, date_limite_candidature = ? WHERE id = ?'
+  )
+    .bind(...periode.valeurs, id)
+    .run()
   return c.json({ ok: true })
 })
 
