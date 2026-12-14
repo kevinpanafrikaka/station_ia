@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import MenuDeroulant from '../composants/MenuDeroulant.jsx'
+import './FormationPublique.css'
 import { GENRES, NIVEAUX_IA, ORDINATEUR, SOURCES, TRANCHES_AGE } from '../choixCandidature.js'
 import { Link, useParams } from 'react-router'
 
@@ -36,6 +37,111 @@ const CHAMPS_VIDES = {
   site_web: '', // piège à robots : jamais visible pour un humain
 }
 
+// Étape 1 du formulaire : valider son email avec un code à 6 chiffres reçu par email.
+// « surValidation(email, code) » est appelée quand le code est bon : le reste du formulaire s'affiche.
+function VerificationEmail({ slug, surValidation }) {
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [codeEnvoye, setCodeEnvoye] = useState(false)
+  const [attente, setAttente] = useState(0) // secondes avant de pouvoir redemander un code
+  const [erreur, setErreur] = useState(null)
+  const [occupe, setOccupe] = useState(false)
+
+  // Compte à rebours : une seconde de moins à chaque tour, jusqu'à 0.
+  useEffect(() => {
+    if (attente <= 0) return
+    const minuteur = setTimeout(() => setAttente(attente - 1), 1000)
+    return () => clearTimeout(minuteur) // nettoyage si le composant disparaît entre-temps
+  }, [attente])
+
+  async function appeler(url, corps) {
+    setErreur(null)
+    setOccupe(true)
+    try {
+      const reponse = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(corps),
+      })
+      const donnees = await reponse.json()
+      if (!reponse.ok) {
+        setErreur(donnees.erreur ?? 'Action impossible')
+        return false
+      }
+      return true
+    } catch {
+      setErreur('Connexion impossible. Vérifiez votre accès à Internet et réessayez.')
+      return false
+    } finally {
+      setOccupe(false)
+    }
+  }
+
+  async function envoyerCode() {
+    if (!email.includes('@')) {
+      setErreur('Saisissez votre adresse email.')
+      return
+    }
+    if (await appeler('/api/candidatures/code', { email, slug })) {
+      setCodeEnvoye(true)
+      setCode('')
+      setAttente(60)
+    }
+  }
+
+  async function valider() {
+    if (await appeler('/api/candidatures/code/verifier', { email, code })) surValidation(email, code)
+  }
+
+  // La touche Entrée déclenche le bon bouton (ce bloc n'est pas un <form> : il est dans le formulaire).
+  const surEntree = (action) => (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      action()
+    }
+  }
+
+  return (
+    <div className="verification-candidature">
+      <p className="detail">Pour commencer, confirmez votre adresse email : nous vous envoyons un code à 6 chiffres.</p>
+      <label>
+        Email *
+        <span className="ligne-code">
+          <input type="email" value={email} disabled={codeEnvoye} autoComplete="email"
+            onChange={(e) => setEmail(e.target.value)} onKeyDown={surEntree(envoyerCode)} />
+          {!codeEnvoye && (
+            <button type="button" onClick={envoyerCode} disabled={occupe}>{occupe ? 'Envoi…' : 'Recevoir un code'}</button>
+          )}
+        </span>
+      </label>
+      {codeEnvoye && (
+        <>
+          <p className="detail">
+            Code envoyé à <strong>{email}</strong>. Il est valable 15 minutes. Pensez à regarder dans vos spams.
+          </p>
+          <label>
+            Code reçu *
+            <span className="ligne-code">
+              <input className="champ-code" value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                placeholder="000000" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={surEntree(valider)} />
+              <button type="button" onClick={valider} disabled={occupe || code.length !== 6}>Valider</button>
+            </span>
+          </label>
+          <p className="liens-code">
+            <button type="button" className="bouton-lien-code" onClick={envoyerCode} disabled={occupe || attente > 0}>
+              {attente > 0 ? `Renvoyer le code (${attente} s)` : 'Renvoyer le code'}
+            </button>
+            <button type="button" className="bouton-lien-code" onClick={() => { setCodeEnvoye(false); setErreur(null) }}>
+              Changer d'email
+            </button>
+          </p>
+        </>
+      )}
+      {erreur && <p className="erreur">{erreur}</p>}
+    </div>
+  )
+}
+
 // Le formulaire de candidature à la formation.
 // "formation" est une prop transmise par la page.
 function FormulaireCandidature({ formation }) {
@@ -43,6 +149,7 @@ function FormulaireCandidature({ formation }) {
   const [erreur, setErreur] = useState(null)
   const [envoi, setEnvoi] = useState(false) // true pendant l'envoi : évite le double clic
   const [envoyee, setEnvoyee] = useState(null) // la réponse de l'API une fois la candidature acceptée
+  const [code, setCode] = useState(null) // le code qui a validé l'email ; null tant que l'email n'est pas validé
   const zone = useRef(null) // une référence vers l'élément du formulaire dans la page
 
   // Quand le formulaire apparaît, on fait défiler la page jusqu'à lui (utile sur téléphone,
@@ -77,7 +184,8 @@ function FormulaireCandidature({ formation }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // Le slug (tiré de l'adresse de la page) indique au serveur à quelle formation on candidate.
-        body: JSON.stringify({ ...champs, slug: formation.slug }),
+        // Le code est renvoyé avec la candidature : le serveur le revérifie avant d'enregistrer.
+        body: JSON.stringify({ ...champs, slug: formation.slug, code }),
       })
       const donnees = await reponse.json()
       if (!reponse.ok) {
@@ -108,6 +216,14 @@ function FormulaireCandidature({ formation }) {
   return (
     <form className="formulaire formulaire-large carte" onSubmit={soumettre} ref={zone}>
       <h3>Candidater à cette formation</h3>
+      {code === null ? (
+        <VerificationEmail slug={formation.slug} surValidation={(email, codeValide) => {
+          setChamps({ ...champs, email })
+          setCode(codeValide)
+        }} />
+      ) : (
+      <>
+      <p className="email-verifie">Email vérifié : <strong>{champs.email}</strong></p>
       <div className="ligne">
         <label>
           Prénom *
@@ -120,23 +236,20 @@ function FormulaireCandidature({ formation }) {
       </div>
       <div className="ligne">
         <label>
-          Email *
-          <input type="email" name="email" value={champs.email} onChange={modifier} required autoComplete="email" />
-        </label>
-        <label>
           Téléphone *
           <input type="tel" name="telephone" value={champs.telephone} onChange={modifier} required maxLength={30} placeholder="+224 6XX XX XX XX" autoComplete="tel" />
         </label>
-      </div>
-      <div className="ligne">
         <div className="champ-choix">
           <span>Genre *</span>
           <MenuDeroulant etiquette="Genre" valeur={champs.genre} surChangement={choisir('genre')} options={GENRES} />
         </div>
+      </div>
+      <div className="ligne">
         <div className="champ-choix">
           <span>Tranche d'âge *</span>
           <MenuDeroulant etiquette="Tranche d'âge" valeur={champs.tranche_age} surChangement={choisir('tranche_age')} options={TRANCHES_AGE} />
         </div>
+        <div />
       </div>
       <div className="ligne">
         <label>
@@ -189,6 +302,8 @@ function FormulaireCandidature({ formation }) {
         {envoi ? 'Envoi…' : 'Envoyer ma candidature'}
       </button>
       <p className="detail">* champ obligatoire</p>
+      </>
+      )}
     </form>
   )
 }

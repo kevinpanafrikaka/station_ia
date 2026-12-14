@@ -8,7 +8,7 @@ const ESSAIS_MAX = 5
 const DELAI_RENVOI_SECONDES = 60
 
 // Un code à 6 chiffres tiré au hasard de façon sûre (crypto, et non Math.random qui est prévisible).
-function genererCode() {
+export function genererCode() {
   const nombre = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000
   return String(nombre).padStart(6, '0') // ex. 42 devient "000042"
 }

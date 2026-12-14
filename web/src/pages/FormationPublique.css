@@ -1,0 +1,44 @@
+/* Styles propres au formulaire de candidature (fichier séparé : évite les conflits
+   quand plusieurs PR ajoutent du CSS à la fin de index.css en même temps). */
+/* Formulaire de candidature : validation de l'email par code avant le reste du formulaire. */
+.verification-candidature .ligne-code {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.verification-candidature .ligne-code input {
+  flex: 1;
+  min-width: 0;
+}
+.verification-candidature .ligne-code button {
+  flex: none;
+}
+.champ-code {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 20px;
+  letter-spacing: 6px;
+}
+.liens-code {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.email-verifie {
+  margin: 0 0 4px;
+  color: #1f7a3f;
+}
+.bouton-lien-code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--bleu, #3359a2);
+  text-decoration: underline;
+  font-size: 14px;
+  cursor: pointer;
+}
+.bouton-lien-code:disabled {
+  color: #9ca3af;
+  text-decoration: none;
+  cursor: default;
+}
