@@ -1,6 +1,6 @@
 // Couleurs des bandeaux quand une formation n'a pas d'image.
 // La couleur dépend de l'id : une formation garde toujours la même.
-const COULEURS = ['#3359a2', '#0f1e3d', '#1f7a8c', '#5b4b8a', '#2f6f4f']
+import { COULEURS } from './couleursCartes.js'
 
 // Affiche la couverture d'une formation : son image si elle en a une,
 // sinon un bandeau de couleur avec l'initiale du titre.

@@ -7,7 +7,15 @@ import { envoyerEmail, echapper, modeleEmail } from './email.js'
 export const candidaturesPubliques = new Hono()
 
 // Longueurs maximales : elles évitent qu'on remplisse la base avec des textes énormes.
-const MAX = { nom: 100, prenom: 100, telephone: 30, profession: 150, motivation: 2000 }
+const MAX = { nom: 100, prenom: 100, telephone: 30, profession: 150, structure: 150, motivation: 2000 }
+
+// Les choix autorisés (mêmes valeurs que les CHECK de la migration 0013 et que web/src/choixCandidature.js).
+const CHOIX = {
+  genre: ['femme', 'homme'],
+  tranche_age: ['moins_18', '18_25', '26_35', '36_50', 'plus_50'],
+  niveau_ia: ['jamais', 'deja_utilise', 'regulier', 'avance'],
+  source: ['whatsapp', 'facebook', 'site_ifg', 'bouche_a_oreille', 'autre'],
+}
 const MOTIVATION_MIN = 30
 
 // Nettoie un texte : enlève les espaces autour. Renvoie '' si ce n'est pas du texte.
@@ -25,7 +33,14 @@ function verifierCandidature(corps) {
     email: normaliserEmail(corps.email),
     telephone: texte(corps.telephone),
     profession: texte(corps.profession),
+    structure: texte(corps.structure),
     motivation: texte(corps.motivation),
+    genre: texte(corps.genre),
+    tranche_age: texte(corps.tranche_age),
+    niveau_ia: texte(corps.niveau_ia),
+    // « 1 » = oui, « 0 » = non ; toute autre valeur = pas répondu.
+    ordinateur: corps.ordinateur === '1' || corps.ordinateur === 1 ? 1 : corps.ordinateur === '0' || corps.ordinateur === 0 ? 0 : null,
+    source: texte(corps.source),
   }
 
   if (!valeurs.slug) return { erreur: 'Formation invalide' }
@@ -35,6 +50,13 @@ function verifierCandidature(corps) {
   if (!/^\+?[\d\s.-]+$/.test(valeurs.telephone) || valeurs.telephone.replace(/\D/g, '').length < 8) {
     return { erreur: 'Numéro de téléphone invalide' }
   }
+  // Genre, tranche d'âge et niveau IA : obligatoires, et seulement parmi les choix proposés.
+  if (!CHOIX.genre.includes(valeurs.genre)) return { erreur: 'Choisissez votre genre' }
+  if (!CHOIX.tranche_age.includes(valeurs.tranche_age)) return { erreur: "Choisissez votre tranche d'âge" }
+  if (!CHOIX.niveau_ia.includes(valeurs.niveau_ia)) return { erreur: "Choisissez votre niveau avec l'IA" }
+  if (valeurs.ordinateur === null) return { erreur: 'Indiquez si vous avez un ordinateur portable' }
+  // La source est facultative : vide, ou un des choix proposés.
+  if (valeurs.source && !CHOIX.source.includes(valeurs.source)) return { erreur: 'Choix invalide pour « Comment avez-vous connu la formation ? »' }
   if (valeurs.motivation.length < MOTIVATION_MIN) {
     return { erreur: `Votre motivation doit faire au moins ${MOTIVATION_MIN} caractères` }
   }
@@ -76,8 +98,9 @@ candidaturesPubliques.post('/', async (c) => {
 
   try {
     await c.env.DB.prepare(
-      `INSERT INTO candidatures (formation_id, nom, prenom, email, telephone, profession, motivation, consentement)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
+      `INSERT INTO candidatures (formation_id, nom, prenom, email, telephone, profession, motivation, consentement,
+         genre, tranche_age, structure, niveau_ia, ordinateur, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         formation.id,
@@ -86,7 +109,13 @@ candidaturesPubliques.post('/', async (c) => {
         valeurs.email,
         valeurs.telephone,
         valeurs.profession || null, // texte vide -> NULL en base
-        valeurs.motivation
+        valeurs.motivation,
+        valeurs.genre,
+        valeurs.tranche_age,
+        valeurs.structure || null,
+        valeurs.niveau_ia,
+        valeurs.ordinateur,
+        valeurs.source || null
       )
       .run()
   } catch (e) {

@@ -76,7 +76,7 @@ async function verifierDates(env, corps) {
   }
 }
 
-// La période de candidature (onglet Candidatures), comparée à la date de début de la formation.
+// La période de candidature (carte sous le formulaire de l'onglet Informations), comparée à la date de début de la formation.
 // Les candidatures s'ouvrent toutes seules le jour de l'ouverture et se ferment après la date limite.
 function verifierPeriode(corps, dateDebut) {
   const ouverture = corps.date_ouverture_candidature
@@ -135,7 +135,7 @@ catalogueAdmin.post('/formations', async (c) => {
   const dates = await verifierDates(c.env, corps)
   if (dates.erreur) return c.json({ erreur: dates.erreur }, 400)
   // À la création, les candidatures ouvrent aujourd'hui par défaut, sans date limite.
-  // L'admin ajuste ensuite la période dans l'onglet Candidatures.
+  // L'admin ajuste ensuite la période dans la carte « Période de candidature » (onglet Informations).
   const periode = verifierPeriode({ date_ouverture_candidature: aujourdhui() }, dates.valeurs[1])
   if (periode.erreur) return c.json({ erreur: 'La formation doit commencer après aujourd\'hui' }, 400)
 
@@ -198,7 +198,7 @@ catalogueAdmin.put('/formations/:id', async (c) => {
     return c.json({ erreur: `${horsDates.n} séance(s) tomberaient en dehors des nouvelles dates : déplacez-les ou supprimez-les d'abord` }, 409)
   }
 
-  // La période de candidature (réglée dans l'onglet Candidatures) doit rester avant le nouveau début.
+  // La période de candidature (réglée dans sa propre carte) doit rester avant le nouveau début.
   const actuelle = await c.env.DB.prepare(
     'SELECT date_ouverture_candidature, date_limite_candidature FROM formations WHERE id = ?'
   )
@@ -208,7 +208,7 @@ catalogueAdmin.put('/formations/:id', async (c) => {
   if (actuelle.date_ouverture_candidature) {
     const periode = verifierPeriode(actuelle, nouveauDebut)
     if (periode.erreur) {
-      return c.json({ erreur: `${periode.erreur}. Modifiez d'abord la période dans l'onglet Candidatures.` }, 409)
+      return c.json({ erreur: `${periode.erreur}. Modifiez d'abord la période de candidature plus bas.` }, 409)
     }
   }
 
@@ -225,7 +225,7 @@ catalogueAdmin.put('/formations/:id', async (c) => {
 })
 
 // PUT /api/admin/formations/:id/periode-candidatures  { date_ouverture_candidature, date_limite_candidature }
-// La période de candidature, enregistrée à part depuis l'onglet Candidatures.
+// La période de candidature, enregistrée à part depuis sa carte, sous le formulaire de l'onglet Informations.
 catalogueAdmin.put('/formations/:id/periode-candidatures', async (c) => {
   const id = lireId(c)
   if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
