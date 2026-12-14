@@ -28,6 +28,9 @@ export function FournisseurNotifications({ children }) {
   const notifier = useMemo(() => ({
     succes: (texte) => ajouter('succes', texte),
     erreur: (texte) => ajouter('erreur', texte),
+    // Retire les erreurs encore affichées : à appeler quand la personne réessaie,
+    // pour qu'une ancienne erreur (« Code incorrect ») ne reste pas à côté du nouveau résultat.
+    effacerErreurs: () => setToasts((liste) => liste.filter((t) => t.type !== 'erreur')),
   }), [ajouter])
 
   return (

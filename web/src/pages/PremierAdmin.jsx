@@ -32,6 +32,7 @@ function PremierAdmin() {
 
   async function soumettre(evenement) {
     evenement.preventDefault()
+    notifier.effacerErreurs()
     // La confirmation se vérifie dans le navigateur : elle sert seulement à éviter une faute de frappe.
     if (champs.motDePasse !== champs.confirmation) {
       notifier.erreur('Les deux mots de passe ne sont pas identiques')

@@ -13,6 +13,7 @@ function Connexion() {
 
   async function soumettre(evenement) {
     evenement.preventDefault() // empêche le navigateur de recharger la page
+    notifier.effacerErreurs()
     setEnvoi(true)
     try {
       const reponse = await fetch('/api/auth/connexion', {

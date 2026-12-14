@@ -31,6 +31,7 @@ function InscriptionCandidat() {
 
   async function soumettre(evenement) {
     evenement.preventDefault()
+    notifier.effacerErreurs()
     // Compte déjà existant : on vérifie seulement son mot de passe habituel.
     const confirmation = candidat.compte_existant
     if (!confirmation && champs.motDePasse !== champs.confirmation) {

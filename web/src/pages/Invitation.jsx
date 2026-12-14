@@ -31,6 +31,7 @@ function Invitation() {
 
   async function soumettre(evenement) {
     evenement.preventDefault()
+    notifier.effacerErreurs()
     if (champs.motDePasse !== champs.confirmation) {
       notifier.erreur('Les deux mots de passe ne sont pas identiques')
       return

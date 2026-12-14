@@ -57,6 +57,7 @@ function VerificationEmail({ slug, surValidation }) {
   }, [attente])
 
   async function appeler(url, corps) {
+    notifier.effacerErreurs()
     setOccupe(true)
     try {
       const reponse = await fetch(url, {
@@ -175,6 +176,7 @@ function FormulaireCandidature({ formation }) {
 
   async function soumettre(evenement) {
     evenement.preventDefault()
+    notifier.effacerErreurs()
     // Nos menus ne sont pas des <select required> : on vérifie nous-mêmes avant d'envoyer.
     if (!champs.genre || !champs.tranche_age || !champs.niveau_ia || !champs.ordinateur) {
       notifier.erreur('Répondez à toutes les questions marquées d\'une étoile.')

@@ -10,6 +10,7 @@ function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
 
   async function valider(evenement) {
     evenement.preventDefault()
+    notifier.effacerErreurs()
     const reponse = await fetch('/api/auth/verification/valider', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -24,6 +25,7 @@ function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
   }
 
   async function renvoyer() {
+    notifier.effacerErreurs()
     const reponse = await fetch('/api/auth/verification/renvoyer', { method: 'POST' })
     const donnees = await reponse.json()
     if (reponse.ok) notifier.succes('Nouveau code envoyé. Pensez à regarder dans les spams.')
