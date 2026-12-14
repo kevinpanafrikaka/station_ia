@@ -2090,67 +2090,221 @@ fieldset.panneau legend {
   justify-content: space-between;
   gap: 12px;
 }
-.generateur {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 10px;
-  background: #f3f6fb;
-}
-.generateur .detail {
-  margin: 0;
-}
 .ligne-creneau {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.resume-seances {
-  margin: 4px 0 0;
-}
-.alerte-duree {
-  color: #b45309;
-}
-.liste-seances {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* Onglet Séances : chiffres clés, rythme et calendrier du mois */
+.chiffres-seances {
   display: flex;
-  flex-direction: column;
+  gap: 28px;
 }
-.liste-seances li {
+.chiffres-seances strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.1;
+}
+.chiffres-seances span {
+  font-size: 13px;
+  color: #6b7280;
+}
+.duree-ok { color: #15803d; }
+.duree-ecart { color: #b45309; }
+.actions-seances {
+  display: flex;
+  gap: 8px;
+}
+.rythme-seances {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid #f0f1f3;
+  gap: 6px;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: #6b7280;
 }
-.numero-seance {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #eef2f9;
+.rythme-seances span {
+  color: var(--bleu-nuit);
+  background: #eef2fb;
+  border-radius: 99px;
+  padding: 3px 10px;
+}
+.calendrier-seances {
+  margin-top: 16px;
+}
+.nav-mois {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.nav-mois strong {
+  font-size: 17px;
+  text-transform: capitalize; /* « janvier 2027 » → « Janvier 2027 » */
+}
+.nav-mois button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+.nav-mois button:disabled {
+  visibility: hidden; /* garde la place, pour que le titre reste centré */
+}
+.grille-mois {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.jour-semaine {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  padding-bottom: 2px;
+}
+.case-jour {
+  min-height: 78px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.case-jour.hors-mois {
+  opacity: 0.35;
+}
+.case-jour.dans-periode {
+  background: #f3f6fb;
+}
+.case-jour.aujourdhui .numero-jour {
   color: var(--bleu);
-  font-size: 13px;
   font-weight: 700;
 }
-.date-seance {
-  display: inline-block; /* nécessaire pour ::first-letter */
-  min-width: 200px;
-  font-weight: 600;
+.numero-jour {
+  font-size: 13px;
+  color: #6b7280;
+  padding: 2px 4px;
 }
-.date-seance::first-letter {
-  text-transform: uppercase; /* « mardi » → « Mardi » */
-}
-.liste-seances .actions {
-  margin-left: auto;
+button.numero-jour {
   display: flex;
-  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  text-align: left;
+  cursor: pointer;
+  flex: 1;
+  align-items: flex-start;
+}
+.numero-jour .plus {
+  visibility: hidden;
+  color: var(--bleu);
+  font-size: 16px;
+  line-height: 1;
+}
+button.numero-jour:hover,
+button.numero-jour:focus-visible {
+  background: #e7edf8;
+}
+button.numero-jour:hover .plus,
+button.numero-jour:focus-visible .plus {
+  visibility: visible;
+}
+.etiquette-seance {
+  display: block;
+  width: 100%;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 6px;
+  background: var(--bleu);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.etiquette-seance:hover {
+  background: var(--bleu-nuit);
+}
+.etiquette-seance.passee {
+  background: #9ca3af;
+}
+.etiquette-seance .heure-courte {
+  display: none;
+}
+/* Fenêtres de formulaire (ajouter, modifier, replanifier) : texte aligné à gauche */
+.modale.modale-formulaire {
+  width: min(520px, 100%);
+  text-align: left;
+}
+.modale-formulaire form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.modale-formulaire .detail {
+  margin: 0;
+}
+.modale-formulaire .bouton-texte {
+  align-self: flex-start;
+}
+.champ-fenetre {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  .entete-seances {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .actions-seances button {
+    flex: 1;
+  }
+  .grille-mois {
+    gap: 3px;
+  }
+  .case-jour {
+    min-height: 54px;
+    padding: 2px;
+    border-radius: 8px;
+  }
+  .numero-jour {
+    font-size: 12px;
+    padding: 1px 3px;
+  }
+  .numero-jour .plus {
+    display: none;
+  }
+  .etiquette-seance {
+    padding: 3px 2px;
+    font-size: 11px;
+    text-align: center;
+  }
+  .etiquette-seance .heure-longue {
+    display: none;
+  }
+  .etiquette-seance .heure-courte {
+    display: inline;
+  }
+  .modale-formulaire .actions-modale {
+    flex-wrap: wrap;
+  }
 }
 
 /* Planning d'une session, page publique : repliable (details / summary, sans JavaScript) */
@@ -2170,45 +2324,6 @@ fieldset.panneau legend {
 .panneau .ligne-creneau input,
 .panneau .ligne-creneau select {
   width: auto;
-}
-.bloc-generateur summary {
-  cursor: pointer;
-  color: var(--bleu);
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-/* Petits boutons dans la liste des séances */
-.liste-seances .actions button {
-  padding: 6px 10px;
-  font-size: 14px;
-}
-/* Téléphone : numéro à gauche, date et horaire l'un sous l'autre, boutons empilés à droite. */
-@media (max-width: 640px) {
-  .liste-seances li {
-    display: grid;
-    grid-template-columns: 26px 1fr auto;
-    column-gap: 10px;
-    row-gap: 2px;
-  }
-  .liste-seances li > form {
-    grid-column: 1 / -1; /* le formulaire de modification prend toute la ligne */
-  }
-  .numero-seance {
-    grid-row: span 2;
-  }
-  .date-seance {
-    min-width: 0;
-    grid-column: 2;
-  }
-  .liste-seances li > .detail {
-    grid-column: 2;
-  }
-  .liste-seances .actions {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-    margin-left: 0;
-    flex-direction: column;
-  }
 }
 /* Jours d'accès libre */
 .acces-libre-accueil {
@@ -3147,4 +3262,16 @@ fieldset.panneau legend {
 }
 .detail-candidat .motivation {
   margin: 0;
+}
+/* Bouton discret, qui ressemble à un lien (« + Ajouter un jour », « Retirer »). */
+.bouton-texte {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  color: var(--bleu);
+  font-weight: 600;
+  cursor: pointer;
+}
+.bouton-texte:hover {
+  text-decoration: underline;
 }
