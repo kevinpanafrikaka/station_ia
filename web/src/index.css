@@ -3051,3 +3051,14 @@ fieldset.panneau legend {
   justify-content: flex-end;
   margin-top: 14px;
 }
+/* Carte « Candidatures reçues » : les filtres collent au titre, la liste finit sans marge en trop. */
+.candidatures-recues .filtres {
+  margin-top: 4px;
+}
+.candidatures-recues > :last-child {
+  margin-bottom: 0;
+}
+.candidatures-recues .liste-candidatures,
+.candidatures-recues > p {
+  margin: 0;
+}

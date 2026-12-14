@@ -424,8 +424,12 @@ function ContenuFiche({ id }) {
               surEnregistrement={() => setVersion((v) => v + 1)}
             />
             <LienPublic formation={formation} />
+            {/* Les filtres et la liste des candidatures, dans leur propre carte. */}
+            <section className="carte lien-public candidatures-recues">
+              <h2>Candidatures reçues</h2>
+              <Candidatures formationId={id} />
+            </section>
           </div>
-          <Candidatures formationId={id} />
         </>
       )}
     </>
