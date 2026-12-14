@@ -3,7 +3,7 @@ import CalendrierSeances from '../../composants/CalendrierSeances.jsx'
 import ChampDate from '../../composants/ChampDate.jsx'
 import ChampHeure from '../../composants/ChampHeure.jsx'
 import Fenetre from '../../composants/Fenetre.jsx'
-import { heureCourte } from '../../composants/heures.js'
+import { heureCourte, rythme } from '../../composants/heures.js'
 import MenuDeroulant from '../../composants/MenuDeroulant.jsx'
 import { useNotifier } from '../../composants/notifier.js'
 
@@ -19,21 +19,6 @@ const JOURS = [
 function heures(debut, fin) {
   const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
   return (minutes(fin) - minutes(debut)) / 60
-}
-
-// Le « rythme » de la formation, déduit des séances : « Mardi 9 h – 13 h », « Jeudi 13 h – 17 h ».
-// On regroupe les séances qui ont le même jour de semaine ET les mêmes horaires.
-// Au-delà de 4 groupes, il n'y a pas vraiment de rythme : on n'affiche rien.
-function rythme(seances) {
-  const groupes = new Map()
-  for (const s of seances) {
-    const jour = new Date(s.date + 'T00:00:00Z').getUTCDay()
-    const cle = `${jour}|${s.heure_debut}|${s.heure_fin}`
-    if (!groupes.has(cle)) groupes.set(cle, { jour, heure_debut: s.heure_debut, heure_fin: s.heure_fin })
-  }
-  if (groupes.size === 0 || groupes.size > 4) return []
-  // Tri dans l'ordre de la semaine française : lundi (1) … dimanche (0 → 7).
-  return [...groupes.values()].sort((x, y) => ((x.jour || 7) - (y.jour || 7)) || x.heure_debut.localeCompare(y.heure_debut))
 }
 
 // Compte, côté navigateur, les séances que donneraient ces créneaux (même calcul que l'API),

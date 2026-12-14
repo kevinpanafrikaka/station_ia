@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import MenuDeroulant from '../composants/MenuDeroulant.jsx'
 import { GENRES, NIVEAUX_IA, ORDINATEUR, SOURCES, TRANCHES_AGE } from '../choixCandidature.js'
 import { Link, useParams } from 'react-router'
+import { Couverture } from '../composants/CouvertureFormation.jsx'
+import { NOMS_JOURS, heureCourte, rythme } from '../composants/heures.js'
 
 // Transforme "2027-01-12" en "12 janvier 2027".
 // Une séance (ou un jour d'accès libre) : « mardi 12 janv. · 9 h – 13 h »
@@ -198,6 +200,8 @@ function FormationPublique() {
   const { slug } = useParams()
   const [formation, setFormation] = useState(undefined) // undefined = chargement, null = introuvable
   const [formulaireOuvert, setFormulaireOuvert] = useState(false)
+  // La date du jour (AAAA-MM-JJ), calculée une seule fois au premier affichage.
+  const [aujourdhui] = useState(() => new Date().toLocaleDateString('sv-SE'))
 
   useEffect(() => {
     fetch(`/api/formations/${slug}`)
@@ -218,74 +222,133 @@ function FormationPublique() {
     )
   }
 
+  const libre = formation.type === 'acces_libre'
+  const groupes = rythme(formation.seances)
+  // L'affiche, si l'équipe en a mis une ; ?v= change à chaque nouvelle image (le navigateur la recharge).
+  const srcImage = formation.couverture_version
+    ? `/api/formations/${formation.slug}/couverture?v=${formation.couverture_version}`
+    : null
+
+  // Le bloc « Candidater » : son texte dépend de l'état des candidatures.
+  // Le serveur dit si c'est ouvert aujourd'hui ; on en déduit « bientôt » ou « fermé ».
+  let etatCandidatures
+  if (formation.candidatures_ouvertes === 1) etatCandidatures = 'ouvertes'
+  else if (formation.date_ouverture_candidature && formation.date_ouverture_candidature > aujourdhui) etatCandidatures = 'bientot'
+  else etatCandidatures = 'fermees'
+
   return (
     <div className="fiche-publique">
       <p className="detail">
         <Link to="/formations">← Toutes les formations</Link>
       </p>
-      <h1>{formation.titre}</h1>
-      {formation.type === 'acces_libre'
-        ? <p className="badge acces-libre">Accès libre</p>
-        : formation.certifiante === 1 && <p className="badge certifiante">Formation certifiante</p>}
-      <p>{formation.description}</p>
-      <div className="fiche-infos">
-        <dl>
-        <dt>Durée</dt>
-        <dd>{formation.duree_heures} heures</dd>
-        {formation.public_vise && (
-          <>
-            <dt>Public visé</dt>
-            <dd>{formation.public_vise}</dd>
-          </>
-        )}
-        {formation.prerequis && (
-          <>
-            <dt>Prérequis</dt>
-            <dd>{formation.prerequis}</dd>
-          </>
-        )}
-        </dl>
+
+      <div className="entete-fiche-publique">
+        <div className="affiche-fiche">
+          <Couverture formation={formation} src={srcImage} />
+        </div>
+
+        <div className="resume-fiche">
+          <p className={`badge ${libre ? 'acces-libre' : 'certifiante'}`}>{libre ? 'Accès libre' : 'Formation certifiante'}</p>
+          <h1>{formation.titre}</h1>
+
+          {/* Les infos utiles d'un coup d'œil : quand, combien de temps, combien de places, où. */}
+          <dl className="infos-cles">
+            <div>
+              <dt>Dates</dt>
+              <dd>
+                {formation.date_debut
+                  ? `Du ${formaterDate(formation.date_debut)} au ${formaterDate(formation.date_fin)}`
+                  : 'Bientôt annoncées'}
+              </dd>
+            </div>
+            {groupes.length > 0 && (
+              <div>
+                <dt>Horaires</dt>
+                <dd>
+                  {groupes.map((g) => (
+                    <span key={`${g.jour}${g.heure_debut}`} className="ligne-horaire">
+                      {NOMS_JOURS[g.jour]} · {heureCourte(g.heure_debut)} – {heureCourte(g.heure_fin)}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>Durée</dt>
+              <dd>
+                {formation.duree_heures} heures
+                {formation.seances.length > 0 && ` · ${formation.seances.length} séance${formation.seances.length > 1 ? 's' : ''}`}
+              </dd>
+            </div>
+            {formation.places_max && (
+              <div>
+                <dt>Places</dt>
+                <dd>{formation.places_max} participants</dd>
+              </div>
+            )}
+            <div>
+              <dt>Lieu</dt>
+              <dd>Station IA, Centre Culturel Franco-Guinéen, Conakry</dd>
+            </div>
+          </dl>
+
+          <div className={`bloc-candidater ${etatCandidatures}`}>
+            {etatCandidatures === 'ouvertes' && (
+              <>
+                <button type="button" onClick={() => setFormulaireOuvert(true)} disabled={formulaireOuvert}>
+                  Candidater
+                </button>
+                <p>
+                  {formation.date_limite_candidature
+                    ? `Candidatures ouvertes jusqu'au ${formaterDate(formation.date_limite_candidature)}`
+                    : 'Candidatures ouvertes'}
+                </p>
+              </>
+            )}
+            {etatCandidatures === 'bientot' && (
+              <p><strong>Candidatures ouvertes à partir du {formaterDate(formation.date_ouverture_candidature)}</strong></p>
+            )}
+            {etatCandidatures === 'fermees' && <p><strong>Les candidatures sont fermées.</strong></p>}
+          </div>
+        </div>
       </div>
 
-      <h2>Dates</h2>
-      {!formation.date_debut && <p>Les dates de cette formation ne sont pas encore fixées. Revenez bientôt !</p>}
-      {formation.date_debut && (
-        <ul className="liste-sessions">
-          <li className="carte">
-            <div>
-              <strong>
-                Du {formaterDate(formation.date_debut)} au {formaterDate(formation.date_fin)}
-              </strong>
-              <p className="detail">
-                {formation.places_max} places
-                {formation.candidatures_ouvertes === 1 && formation.date_limite_candidature
-                  ? ` · Candidatures jusqu'au ${formaterDate(formation.date_limite_candidature)}`
-                  : ''}
-              </p>
-              {/* Le planning : une ligne par séance (ex. « Mar. 12 janv. · 9 h – 13 h »). */}
-              {formation.seances.length > 0 && (
-                <details className="planning">
-                  <summary>{formation.seances.length} séance{formation.seances.length > 1 ? 's' : ''} : voir le planning</summary>
-                  <ul>
-                    {formation.seances.map((se) => (
-                      <li key={se.date + se.heure_debut}>
-                        {formaterSeance(se)}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </div>
-            {formation.candidatures_ouvertes === 1 ? (
-              <button type="button" onClick={() => setFormulaireOuvert(true)} disabled={formulaireOuvert}>
-                Candidater
-              </button>
-            ) : (
-              <span className="badge">Candidatures fermées</span>
+      <div className="corps-fiche-publique">
+        <section>
+          <h2>Présentation</h2>
+          {/* white-space: pre-line (CSS) garde les retours à la ligne écrits par l'équipe. */}
+          <p className="texte-saisi">{formation.description}</p>
+        </section>
+        {(formation.public_vise || formation.prerequis) && (
+          <section className="deux-blocs">
+            {formation.public_vise && (
+              <div>
+                <h2>Pour qui ?</h2>
+                <p className="texte-saisi">{formation.public_vise}</p>
+              </div>
             )}
-          </li>
-        </ul>
-      )}
+            {formation.prerequis && (
+              <div>
+                <h2>Prérequis</h2>
+                <p className="texte-saisi">{formation.prerequis}</p>
+              </div>
+            )}
+          </section>
+        )}
+        {formation.seances.length > 0 && (
+          <section>
+            <h2>Planning</h2>
+            <ol className="planning-public">
+              {formation.seances.map((se, i) => (
+                <li key={se.date + se.heure_debut}>
+                  <span className="numero">{i + 1}</span>
+                  <span>{formaterSeance(se)}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
 
       {formulaireOuvert && <FormulaireCandidature formation={formation} />}
     </div>
