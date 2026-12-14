@@ -10,13 +10,14 @@ import { conseilImageMasque } from '../../composants/preferenceConseilImage.js'
 import { useCouverture } from '../../composants/useCouverture.jsx'
 import { useNotifier } from '../../composants/notifier.js'
 
-// Nouvelle formation : « certifiante » cochée d'office (dès janvier 2027, toutes les formations le sont).
+// Nouvelle formation : certifiante, puisque c'est le type « Formation » (la valeur suit toujours le type).
 const FORMATION_VIDE = { type: 'formation', titre: '', description: '', public_vise: '', prerequis: '', duree_heures: '', publiee: false, certifiante: true }
 
 // Les deux types d'activité : un accès libre fonctionne comme une formation, mais n'est jamais certifiant.
+// « aide » : la phrase grise affichée sous le choix.
 const TYPES = [
-  { valeur: 'formation', libelle: 'Formation' },
-  { valeur: 'acces_libre', libelle: 'Accès libre' },
+  { valeur: 'formation', libelle: 'Formation', aide: 'Encadrée par un formateur, avec certificat.' },
+  { valeur: 'acces_libre', libelle: 'Accès libre', aide: 'Jours de pratique libre, sans certificat.' },
 ]
 // Date du jour au format AAAA-MM-JJ ('sv-SE' donne justement ce format).
 function aujourdhuiIso() {
@@ -248,18 +249,31 @@ function ContenuFiche({ id }) {
           <div className="colonne-champs">
             <fieldset className="panneau">
               <legend><span className="numero">1</span> Présentation</legend>
-              {/* Deux boutons côte à côte : un seul est choisi (aria-pressed le dit aux lecteurs d'écran). */}
-              <div className="champ">
-                <span className="libelle">Type</span>
-                <div className="choix-type" role="group" aria-label="Type">
-                  {TYPES.map((t) => (
-                    <button key={t.valeur} type="button" aria-pressed={formation.type === t.valeur}
-                      className={formation.type === t.valeur ? 'choisi' : ''}
-                      onClick={() => setFormation({ ...formation, type: t.valeur })}>
-                      {t.libelle}
-                    </button>
-                  ))}
+              {/* Type et durée sur une ligne : ce sont deux caractéristiques de la formation. */}
+              <div className="ligne-type">
+                <div className="champ">
+                  <span className="libelle">Type</span>
+                  {/* Deux boutons : un seul est choisi (aria-pressed le dit aux lecteurs d'écran).
+                      Choisir le type règle aussi « certifiante », pour que l'aperçu de la carte suive. */}
+                  <div className="choix-type" role="group" aria-label="Type">
+                    {TYPES.map((t) => (
+                      <button key={t.valeur} type="button" aria-pressed={formation.type === t.valeur}
+                        className={formation.type === t.valeur ? 'choisi' : ''}
+                        onClick={() => setFormation({ ...formation, type: t.valeur, certifiante: t.valeur === 'formation' })}>
+                        {t.libelle}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="aide-type">{TYPES.find((t) => t.valeur === formation.type)?.aide}</span>
                 </div>
+                <label className="champ-duree">
+                  Durée totale
+                  {/* L'unité est écrite dans le champ, à droite : plus besoin de « (heures) » dans le libellé. */}
+                  <span className="champ-unite">
+                    <input name="duree_heures" type="number" min="1" value={formation.duree_heures} onChange={changerFormation} required />
+                    <span>heures</span>
+                  </span>
+                </label>
               </div>
               <label>
                 Titre
@@ -288,31 +302,17 @@ function ContenuFiche({ id }) {
 
             <fieldset className="panneau">
               <legend><span className="numero">2</span> Public et organisation</legend>
+              {/* La durée est montée dans le bloc 1 ; la case « certifiante » a disparu (elle suit le type). */}
               <div className="deux-champs">
                 <label>
                   <span>Public visé <span className="facultatif">(facultatif)</span></span>
                   <input name="public_vise" placeholder="Ex. : étudiants, entrepreneurs" value={formation.public_vise} onChange={changerFormation} />
                 </label>
                 <label>
-                  Durée totale
-                  {/* L'unité est écrite dans le champ, à droite : plus besoin de « (heures) » dans le libellé. */}
-                  <span className="champ-unite">
-                    <input name="duree_heures" type="number" min="1" value={formation.duree_heures} onChange={changerFormation} required />
-                    <span>heures</span>
-                  </span>
+                  <span>Prérequis <span className="facultatif">(facultatif)</span></span>
+                  <input name="prerequis" placeholder="Ex. : savoir utiliser un smartphone" value={formation.prerequis} onChange={changerFormation} />
                 </label>
               </div>
-              <label>
-                <span>Prérequis <span className="facultatif">(facultatif)</span></span>
-                <input name="prerequis" placeholder="Ex. : savoir utiliser un smartphone" value={formation.prerequis} onChange={changerFormation} />
-              </label>
-              {/* Un accès libre n'est jamais certifiant : la case n'apparaît que pour une formation. */}
-              {formation.type === 'formation' && (
-                <label className="case">
-                  <input name="certifiante" type="checkbox" checked={formation.certifiante} onChange={changerFormation} />
-                  <span>Formation certifiante <span className="facultatif">(un certificat sera délivré aux participants)</span></span>
-                </label>
-              )}
             </fieldset>
 
           </div>

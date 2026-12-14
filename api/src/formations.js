@@ -37,9 +37,11 @@ function verifierFormation(corps) {
   if (!titre) return { erreur: 'Le titre est obligatoire' }
   if (!description) return { erreur: 'La description est obligatoire' }
   if (!Number.isInteger(duree) || duree <= 0) return { erreur: 'La durée doit être un nombre d\'heures positif' }
-  // Type : 'formation' (par défaut) ou 'acces_libre'. Un accès libre n'est jamais certifiant.
+  // Type : 'formation' (par défaut) ou 'acces_libre'.
   const type = corps.type === 'acces_libre' ? 'acces_libre' : 'formation'
-  const certifiante = type === 'formation' && corps.certifiante ? 1 : 0
+  // Plus de case « certifiante » (choix de Kevin, 14/12) : depuis janvier 2027, une formation est
+  // toujours certifiante et un accès libre ne l'est jamais. La valeur se déduit donc du type.
+  const certifiante = type === 'formation' ? 1 : 0
   return {
     valeurs: [titre, description, texte(corps.public_vise), texte(corps.prerequis), duree, corps.publiee ? 1 : 0, certifiante, type],
   }
