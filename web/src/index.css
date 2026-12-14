@@ -2234,28 +2234,45 @@ fieldset.panneau legend {
 .titre-rubrique {
   margin-top: 40px;
 }
-/* Choix du type (Formation / Accès libre) : deux boutons collés, un seul en bleu. */
+/* Ligne « Type + Durée » du bloc 1 : la durée a une largeur fixe, le type (et sa phrase d'aide) prend le reste. */
+.ligne-type {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  gap: 12px 20px;
+  align-items: start;
+}
+/* Choix du type (Formation / Accès libre) : deux boutons séparés, de la taille des autres champs.
+   L'option choisie : fond bleu très clair + texte et contour bleus, pour ne pas ressembler au bouton « Enregistrer ». */
 .choix-type {
-  display: inline-flex;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  overflow: hidden;
-  width: fit-content;
+  display: flex;
+  gap: 6px;
 }
 .choix-type button {
   background: #fff;
   color: #374151;
-  border: 0;
-  border-radius: 0;
-  padding: 9px 18px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 7px 14px;
   font-weight: 500;
-}
-.choix-type button + button {
-  border-left: 1px solid #d1d5db;
+  font-size: 0.95rem;
 }
 .choix-type button.choisi {
-  background: var(--bleu, #3359a2);
-  color: #fff;
+  background: #eef2fb;
+  border-color: var(--bleu, #3359a2);
+  color: var(--bleu, #3359a2);
+  font-weight: 600;
+}
+.aide-type {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+/* Sur téléphone, la durée passe sous le type (règle placée APRÈS .ligne-type pour l'emporter). */
+@media (max-width: 640px) {
+  .ligne-type {
+    grid-template-columns: 1fr;
+  }
 }
 .pastille.non-certifiante {
   background: #f3f4f6;
