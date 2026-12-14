@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import Avatar from '../../composants/Avatar.jsx'
+import { COULEURS } from '../../composants/couleursCartes.js'
 
 const LIBELLES = { en_attente: 'En attente', retenue: 'Retenue', refusee: 'Refusée' }
 
@@ -53,14 +53,24 @@ function Candidatures({ formationId, placesMax }) {
       {visibles.length === 0 ? (
         <p>Aucune candidature ici pour le moment.</p>
       ) : (
-        <ul className="grille-candidats">
+        // Même structure que les cartes de Mes formations : une grande image en portrait (4:5), puis le nom.
+        <ul className="grille-formations">
           {visibles.map((ca) => (
             <li key={ca.id}>
-              {/* Toute la carte est un lien vers l'écran de détail du candidat. */}
-              <Link to={`/espace/formations/${formationId}/candidatures/${ca.id}`} className="carte carte-candidat">
-                <Avatar personne={ca} className="avatar-candidat" />
-                <strong>{ca.prenom} {ca.nom}</strong>
-              </Link>
+              <article className="carte-formation">
+                {/* Pas encore de photo pour un candidat : ses initiales sur un fond de couleur. */}
+                <div className="couverture couverture-vide" style={{ background: COULEURS[ca.id % COULEURS.length] }} aria-hidden="true">
+                  {`${ca.prenom.charAt(0)}${ca.nom.charAt(0)}`.toUpperCase()}
+                </div>
+                <div className="corps-carte">
+                  <h3>
+                    {/* Le lien du nom couvre toute la carte (voir .lien-carte::after) : un clic n'importe où ouvre le détail. */}
+                    <Link to={`/espace/formations/${formationId}/candidatures/${ca.id}`} className="lien-carte">
+                      {ca.prenom} {ca.nom}
+                    </Link>
+                  </h3>
+                </div>
+              </article>
             </li>
           ))}
         </ul>
