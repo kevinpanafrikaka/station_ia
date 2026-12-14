@@ -2262,12 +2262,6 @@ fieldset.panneau legend {
   color: var(--bleu, #3359a2);
   font-weight: 600;
 }
-.aide-type {
-  display: block;
-  margin-top: 6px;
-  font-size: 0.8rem;
-  color: #6b7280;
-}
 /* Sur téléphone, la durée passe sous le type (règle placée APRÈS .ligne-type pour l'emporter). */
 @media (max-width: 640px) {
   .ligne-type {
