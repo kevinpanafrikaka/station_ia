@@ -238,9 +238,12 @@ function FormationPublique() {
 
   return (
     <div className="fiche-publique">
-      <p className="detail">
-        <Link to="/formations">← Toutes les formations</Link>
-      </p>
+      {/* Même bouton retour rond que la fiche d'une formation dans l'espace admin. */}
+      <Link to="/formations" className="bouton-retour retour-public" aria-label="Toutes les formations" title="Toutes les formations">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Link>
 
       <div className="entete-fiche-publique">
         <div className="affiche-fiche">

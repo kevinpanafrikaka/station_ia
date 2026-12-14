@@ -3414,3 +3414,6 @@ button.numero-jour:focus-visible .plus {
     width: 100%;
   }
 }
+.retour-public {
+  margin-bottom: 4px;
+}
