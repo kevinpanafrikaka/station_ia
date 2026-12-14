@@ -76,7 +76,7 @@ async function verifierDates(env, corps) {
   }
 }
 
-// La période de candidature (carte sous le formulaire de l'onglet Informations), comparée à la date de début de la formation.
+// La période de candidature (bloc « 4 Candidatures » du formulaire), comparée à la date de début de la formation.
 // Les candidatures s'ouvrent toutes seules le jour de l'ouverture et se ferment après la date limite.
 function verifierPeriode(corps, dateDebut) {
   const ouverture = corps.date_ouverture_candidature
@@ -134,10 +134,9 @@ catalogueAdmin.post('/formations', async (c) => {
   // On vérifie les dates AVANT d'écrire quoi que ce soit.
   const dates = await verifierDates(c.env, corps)
   if (dates.erreur) return c.json({ erreur: dates.erreur }, 400)
-  // À la création, les candidatures ouvrent aujourd'hui par défaut, sans date limite.
-  // L'admin ajuste ensuite la période dans la carte « Période de candidature » (onglet Informations).
-  const periode = verifierPeriode({ date_ouverture_candidature: aujourdhui() }, dates.valeurs[1])
-  if (periode.erreur) return c.json({ erreur: 'La formation doit commencer après aujourd\'hui' }, 400)
+  // La période de candidature arrive avec le reste du formulaire (l'interface propose aujourd'hui par défaut).
+  const periode = verifierPeriode(corps, dates.valeurs[1])
+  if (periode.erreur) return c.json({ erreur: periode.erreur }, 400)
 
   const resultat = await c.env.DB.prepare(
     `INSERT INTO formations (titre, description, public_vise, prerequis, duree_heures, publiee, certifiante, type,
@@ -198,49 +197,20 @@ catalogueAdmin.put('/formations/:id', async (c) => {
     return c.json({ erreur: `${horsDates.n} séance(s) tomberaient en dehors des nouvelles dates : déplacez-les ou supprimez-les d'abord` }, 409)
   }
 
-  // La période de candidature (réglée dans sa propre carte) doit rester avant le nouveau début.
-  const actuelle = await c.env.DB.prepare(
-    'SELECT date_ouverture_candidature, date_limite_candidature FROM formations WHERE id = ?'
-  )
-    .bind(id)
-    .first()
-  if (!actuelle) return c.json({ erreur: 'Formation introuvable' }, 404)
-  if (actuelle.date_ouverture_candidature) {
-    const periode = verifierPeriode(actuelle, nouveauDebut)
-    if (periode.erreur) {
-      return c.json({ erreur: `${periode.erreur}. Modifiez d'abord la période de candidature plus bas.` }, 409)
-    }
-  }
+  // La période de candidature est enregistrée en même temps (un seul bouton « Enregistrer »).
+  const periode = verifierPeriode(corps, nouveauDebut)
+  if (periode.erreur) return c.json({ erreur: periode.erreur }, 400)
 
   const resultat = await c.env.DB.prepare(
     `UPDATE formations
      SET titre = ?, description = ?, public_vise = ?, prerequis = ?, duree_heures = ?, publiee = ?, certifiante = ?, type = ?,
-         formateur_id = ?, date_debut = ?, date_fin = ?, places_max = ?
+         formateur_id = ?, date_debut = ?, date_fin = ?, places_max = ?,
+         date_ouverture_candidature = ?, date_limite_candidature = ?
      WHERE id = ?`
   )
-    .bind(...valeurs, ...dates.valeurs, id)
+    .bind(...valeurs, ...dates.valeurs, ...periode.valeurs, id)
     .run()
   if (resultat.meta.changes === 0) return c.json({ erreur: 'Formation introuvable' }, 404)
-  return c.json({ ok: true })
-})
-
-// PUT /api/admin/formations/:id/periode-candidatures  { date_ouverture_candidature, date_limite_candidature }
-// La période de candidature, enregistrée à part depuis sa carte, sous le formulaire de l'onglet Informations.
-catalogueAdmin.put('/formations/:id/periode-candidatures', async (c) => {
-  const id = lireId(c)
-  if (!id) return c.json({ erreur: 'Identifiant invalide' }, 400)
-  const formation = await c.env.DB.prepare('SELECT date_debut FROM formations WHERE id = ?').bind(id).first()
-  if (!formation) return c.json({ erreur: 'Formation introuvable' }, 404)
-  if (!formation.date_debut) return c.json({ erreur: "Choisissez d'abord les dates de la formation" }, 400)
-
-  const periode = verifierPeriode(await c.req.json(), formation.date_debut)
-  if (periode.erreur) return c.json({ erreur: periode.erreur }, 400)
-
-  await c.env.DB.prepare(
-    'UPDATE formations SET date_ouverture_candidature = ?, date_limite_candidature = ? WHERE id = ?'
-  )
-    .bind(...periode.valeurs, id)
-    .run()
   return c.json({ ok: true })
 })
 
