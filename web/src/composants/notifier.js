@@ -5,6 +5,7 @@ import { createContext, useContext } from 'react'
 export const ContexteNotifications = createContext(null)
 
 // Dans une page : const notifier = useNotifier() ; puis notifier.succes('…') ou notifier.erreur('…').
+// notifier.effacerErreurs() retire les erreurs affichées (au début d'une nouvelle tentative).
 export function useNotifier() {
   return useContext(ContexteNotifications)
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import ChampSecret from '../composants/ChampSecret.jsx'
+import { useNotifier } from '../composants/notifier.js'
 
 const LONGUEUR_MIN = 8 // doit correspondre à LONGUEUR_MIN_MOT_DE_PASSE dans api/src/auth.js
 
@@ -14,7 +15,7 @@ function Invitation() {
   const naviguer = useNavigate()
   const [invitation, setInvitation] = useState(undefined) // undefined = chargement, null = lien invalide
   const [champs, setChamps] = useState({ nom: '', prenom: '', motDePasse: '', confirmation: '' })
-  const [erreur, setErreur] = useState(null)
+  const notifier = useNotifier() // erreurs affichées en toasts
 
   // Au chargement : on demande à l'API si le lien est valable.
   useEffect(() => {
@@ -30,9 +31,9 @@ function Invitation() {
 
   async function soumettre(evenement) {
     evenement.preventDefault()
-    setErreur(null)
+    notifier.effacerErreurs()
     if (champs.motDePasse !== champs.confirmation) {
-      setErreur('Les deux mots de passe ne sont pas identiques')
+      notifier.erreur('Les deux mots de passe ne sont pas identiques')
       return
     }
     const { confirmation: _confirmation, ...donneesAEnvoyer } = champs
@@ -43,7 +44,7 @@ function Invitation() {
     })
     const donnees = await reponse.json()
     if (!reponse.ok) {
-      setErreur(donnees.erreur ?? 'Inscription impossible')
+      notifier.erreur(donnees.erreur ?? 'Inscription impossible')
       return
     }
     // Compte créé : on reste dans la carte pour confirmer l'email AVANT d'entrer dans l'application.
@@ -81,7 +82,6 @@ function Invitation() {
           <ChampSecret name="confirmation" value={champs.confirmation} onChange={modifier}
             placeholder="Retapez le mot de passe" autoComplete="new-password" required />
         </label>
-        {erreur && <p className="erreur">{erreur}</p>}
         <button type="submit">Créer mon compte</button>
       </form>
     </div>

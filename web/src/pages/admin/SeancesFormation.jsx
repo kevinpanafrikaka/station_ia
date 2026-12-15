@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
+import CalendrierSeances from '../../composants/CalendrierSeances.jsx'
 import ChampDate from '../../composants/ChampDate.jsx'
 import ChampHeure from '../../composants/ChampHeure.jsx'
+import Fenetre from '../../composants/Fenetre.jsx'
+import { heureCourte, rythme } from '../../composants/heures.js'
 import MenuDeroulant from '../../composants/MenuDeroulant.jsx'
 import { useNotifier } from '../../composants/notifier.js'
 
@@ -12,23 +15,10 @@ const JOURS = [
   { valeur: 0, nom: 'Dimanche' },
 ]
 
-// "2027-01-12" → "mardi 12 janv. 2027"
-function dateLongue(dateIso) {
-  return new Date(dateIso + 'T00:00:00').toLocaleDateString('fr-FR', {
-    weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
-  })
-}
-
 // Durée en heures entre "09:00" et "13:00" → 4 (peut donner 3.5).
 function heures(debut, fin) {
   const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
   return (minutes(fin) - minutes(debut)) / 60
-}
-
-// "09:00" → "9 h", "13:30" → "13 h 30"
-function heureCourte(t) {
-  const [h, m] = t.split(':')
-  return m === '00' ? `${Number(h)} h` : `${Number(h)} h ${m}`
 }
 
 // Compte, côté navigateur, les séances que donneraient ces créneaux (même calcul que l'API),
@@ -59,18 +49,17 @@ async function envoyer(adresse, methode, corps) {
   return { ok: reponse.ok, json: await reponse.json() }
 }
 
-// Le panneau des séances d'une formation (affichées « Séances » à l'écran) :
-// générer le planning, puis l'ajuster séance par séance.
+// L'onglet « Séances » d'une formation : chiffres clés, rythme, et calendrier du mois.
+// Les actions (ajouter, modifier, supprimer, replanifier) s'ouvrent dans une fenêtre.
 // « surChangement(nombre) » prévient la page quand le nombre de séances change.
 function SeancesFormation({ formation, surChangement }) {
   const dureeFormation = formation.duree_heures
   const [seances, setSeances] = useState(null)
   const notifier = useNotifier()
+  // La fenêtre ouverte : null, ou { type: 'ajout' | 'modif' | 'replanifier', … }.
+  const [fenetre, setFenetre] = useState(null)
   // Par défaut, un créneau : le mardi de 9 h à 13 h.
   const [creneaux, setCreneaux] = useState([{ jour: 2, heure_debut: '09:00', heure_fin: '13:00' }])
-  const [seanceEditee, setSeanceEditee] = useState(null) // { id, date, heure_debut, heure_fin } ou null
-  const [nouvelle, setNouvelle] = useState({ date: '', heure_debut: '09:00', heure_fin: '13:00' })
-
 
   useEffect(() => {
     fetch(`/api/admin/formations/${formation.id}/seances`)
@@ -78,17 +67,22 @@ function SeancesFormation({ formation, surChangement }) {
       .then(setSeances)
   }, [formation.id])
 
-  // Toutes les actions de l'API renvoient la liste à jour : on la remplace simplement.
-  // « succes » : le texte du toast à afficher si l'action a réussi.
+  // Toutes les actions de l'API renvoient la liste à jour : on la remplace simplement,
+  // puis on ferme la fenêtre. « succes » : le texte du toast si l'action a réussi.
   function appliquer({ ok, json }, succes) {
     if (!ok) {
       notifier.erreur(json.erreur ?? 'Action impossible')
-      return false
+      return
     }
     notifier.succes(succes)
     setSeances(json)
     surChangement(json.length)
-    return true
+    setFenetre(null)
+  }
+
+  // Modifie un champ de la séance affichée dans la fenêtre (date, heure de début ou de fin).
+  function changerFenetre(champ, valeur) {
+    setFenetre({ ...fenetre, seance: { ...fenetre.seance, [champ]: valeur } })
   }
 
   function changerCreneau(index, champ, valeur) {
@@ -96,135 +90,144 @@ function SeancesFormation({ formation, surChangement }) {
     setCreneaux(creneaux.map((cr, i) => (i === index ? { ...cr, [champ]: valeur } : cr)))
   }
 
-  async function generer(e) {
+  async function valider(e) {
     e.preventDefault()
-    appliquer(await envoyer(`/api/admin/formations/${formation.id}/seances/generer`, 'POST', { creneaux }), 'Séances générées.')
-  }
-
-  async function enregistrerSeance(e) {
-    e.preventDefault()
-    const { id, ...valeurs } = seanceEditee
-    if (appliquer(await envoyer(`/api/admin/seances/${id}`, 'PUT', valeurs), 'Séance modifiée.')) setSeanceEditee(null)
-  }
-
-  async function ajouterSeance(e) {
-    e.preventDefault()
-    if (!nouvelle.date) return notifier.erreur('Choisissez la date de la séance.')
-    if (appliquer(await envoyer(`/api/admin/formations/${formation.id}/seances`, 'POST', nouvelle), 'Séance ajoutée.')) {
-      setNouvelle({ ...nouvelle, date: '' })
+    const { type, seance } = fenetre
+    if (type === 'replanifier') {
+      return appliquer(await envoyer(`/api/admin/formations/${formation.id}/seances/generer`, 'POST', { creneaux }), 'Séances planifiées.')
     }
+    if (!seance.date) return notifier.erreur('Choisissez la date de la séance.')
+    const { id, date, heure_debut, heure_fin } = seance
+    if (type === 'ajout') {
+      appliquer(await envoyer(`/api/admin/formations/${formation.id}/seances`, 'POST', { date, heure_debut, heure_fin }), 'Séance ajoutée.')
+    } else {
+      appliquer(await envoyer(`/api/admin/seances/${id}`, 'PUT', { date, heure_debut, heure_fin }), 'Séance modifiée.')
+    }
+  }
+
+  async function supprimer() {
+    appliquer(await envoyer(`/api/admin/seances/${fenetre.seance.id}`, 'DELETE'), 'Séance supprimée.')
+  }
+
+  // Ouvre la fenêtre d'ajout, avec la date du jour cliqué si on en a une.
+  function ouvrirAjout(date = '') {
+    setFenetre({ type: 'ajout', seance: { date, heure_debut: '09:00', heure_fin: '13:00' } })
+  }
+
+  // Ouvre « Replanifier » pré-rempli avec le rythme actuel (sinon : mardi 9 h – 13 h).
+  function ouvrirReplanifier() {
+    const actuel = rythme(seances)
+    if (actuel.length > 0) setCreneaux(actuel)
+    setFenetre({ type: 'replanifier' })
   }
 
   if (!seances) return <section className="panneau panneau-seances"><p>Chargement des séances…</p></section>
 
-  const prevision = simuler(formation, creneaux)
   const totalHeures = seances.reduce((t, s) => t + heures(s.heure_debut, s.heure_fin), 0)
+  const dureeOk = !dureeFormation || Number(dureeFormation) === totalHeures
+  const prevision = simuler(formation, creneaux)
+  const groupes = rythme(seances)
 
   return (
     <section className="panneau panneau-seances">
       <div className="entete-seances">
-        <h3>Séances du {dateLongue(formation.date_debut)} au {dateLongue(formation.date_fin)}</h3>
+        <div className="chiffres-seances">
+          <div><strong>{seances.length}</strong><span>séance{seances.length > 1 ? 's' : ''}</span></div>
+          <div>
+            <strong className={dureeOk ? 'duree-ok' : 'duree-ecart'}>{totalHeures} h</strong>
+            <span>{dureeFormation ? `sur ${dureeFormation} h prévues` : 'au total'}</span>
+          </div>
+        </div>
+        <div className="actions-seances">
+          <button type="button" className="bouton-secondaire" onClick={ouvrirReplanifier}>
+            {seances.length === 0 ? 'Planifier' : 'Replanifier'}
+          </button>
+          <button type="button" onClick={() => ouvrirAjout()}>+ Séance</button>
+        </div>
       </div>
 
-
-      {/* 1. Générer : on choisit les jours et horaires, l'app crée toutes les séances.
-          <details> = bloc repliable sans JavaScript ; ouvert d'office s'il n'y a encore aucune séance. */}
-      <details className="bloc-generateur" open={seances.length === 0}>
-      <summary>{seances.length === 0 ? 'Planifier à partir de jours réguliers' : 'Tout replanifier à partir de jours réguliers'}</summary>
-      <form className="generateur" onSubmit={generer}>
-        <p className="detail">Jours et horaires réguliers :</p>
-        {creneaux.map((cr, i) => (
-          <div className="ligne-creneau" key={i}>
-            <MenuDeroulant className="champ-jour" etiquette="Jour" valeur={cr.jour}
-              surChangement={(v) => changerCreneau(i, 'jour', v)}
-              options={JOURS.map((j) => ({ valeur: j.valeur, libelle: j.nom }))} />
-            <ChampHeure etiquette="Heure de début" valeur={cr.heure_debut} surChangement={(v) => changerCreneau(i, 'heure_debut', v)} />
-            <span>à</span>
-            <ChampHeure etiquette="Heure de fin" valeur={cr.heure_fin} surChangement={(v) => changerCreneau(i, 'heure_fin', v)} />
-            {creneaux.length > 1 && (
-              <button type="button" className="bouton-secondaire" onClick={() => setCreneaux(creneaux.filter((_, k) => k !== i))}>
-                Retirer
-              </button>
-            )}
-          </div>
-        ))}
-        <div className="ligne">
-          <button
-            type="button"
-            className="bouton-secondaire"
-            // Le jour suivant le dernier créneau, avec les mêmes horaires.
-            onClick={() => setCreneaux([...creneaux, { ...creneaux[creneaux.length - 1], jour: (creneaux[creneaux.length - 1].jour + 2) % 7 }])}
-          >
-            + Ajouter un jour
-          </button>
-          <button type="submit" disabled={prevision.nombre === 0}>
-            {seances.length > 0 ? 'Regénérer les séances' : 'Générer les séances'}
-          </button>
-        </div>
-        <p className="detail">
-          {prevision.nombre === 0
-            ? 'Aucun de ces jours ne tombe pendant la formation.'
-            : `Cela fera ${prevision.nombre} séance${prevision.nombre > 1 ? 's' : ''} (${prevision.total} h).`}
-          {seances.length > 0 && ` Les ${seances.length} séances actuelles seront remplacées.`}
+      {groupes.length > 0 && (
+        <p className="rythme-seances">
+          Rythme :
+          {groupes.map((g) => (
+            <span key={`${g.jour}${g.heure_debut}`}>
+              {JOURS.find((j) => j.valeur === g.jour).nom} {heureCourte(g.heure_debut)} – {heureCourte(g.heure_fin)}
+            </span>
+          ))}
         </p>
-      </form>
-      </details>
-
-      {/* 2. La liste, à ajuster séance par séance (jour férié, report…). */}
-      {seances.length === 0 ? (
-        <p>Aucune séance pour l'instant.</p>
-      ) : (
-        <>
-          <p className="resume-seances">
-            <strong>{seances.length} séance{seances.length > 1 ? 's' : ''}</strong>, {totalHeures} h au total
-            {dureeFormation && Number(dureeFormation) !== totalHeures && (
-              <span className="alerte-duree"> (la formation indique {dureeFormation} h)</span>
-            )}
-          </p>
-          <ol className="liste-seances">
-            {seances.map((s, i) => (
-              <li key={s.id}>
-                {seanceEditee?.id === s.id ? (
-                  <form className="ligne-creneau" onSubmit={enregistrerSeance}>
-                    <ChampDate etiquette="Date de la séance" valeur={seanceEditee.date} min={formation.date_debut} max={formation.date_fin}
-                      surChangement={(v) => setSeanceEditee({ ...seanceEditee, date: v })} />
-                    <ChampHeure etiquette="Heure de début" valeur={seanceEditee.heure_debut}
-                      surChangement={(v) => setSeanceEditee({ ...seanceEditee, heure_debut: v })} />
-                    <span>à</span>
-                    <ChampHeure etiquette="Heure de fin" valeur={seanceEditee.heure_fin}
-                      surChangement={(v) => setSeanceEditee({ ...seanceEditee, heure_fin: v })} />
-                    <button type="submit">Enregistrer</button>
-                    <button type="button" className="bouton-secondaire" onClick={() => setSeanceEditee(null)}>Annuler</button>
-                  </form>
-                ) : (
-                  <>
-                    <span className="numero-seance">{i + 1}</span>
-                    <span className="date-seance">{dateLongue(s.date)}</span>
-                    <span className="detail">{heureCourte(s.heure_debut)} – {heureCourte(s.heure_fin)}</span>
-                    <span className="actions">
-                      <button type="button" className="bouton-secondaire" onClick={() => setSeanceEditee(s)}>Modifier</button>
-                      <button type="button" className="bouton-secondaire"
-                        onClick={async () => appliquer(await envoyer(`/api/admin/seances/${s.id}`, 'DELETE'), 'Séance supprimée.')}>
-                        Supprimer
-                      </button>
-                    </span>
-                  </>
-                )}
-              </li>
-            ))}
-          </ol>
-        </>
       )}
 
-      {/* 3. Une séance en plus (rattrapage). */}
-      <form className="ligne-creneau" onSubmit={ajouterSeance}>
-        <ChampDate etiquette="Date de la nouvelle séance" valeur={nouvelle.date} min={formation.date_debut} max={formation.date_fin}
-          surChangement={(v) => setNouvelle({ ...nouvelle, date: v })} />
-        <ChampHeure etiquette="Heure de début" valeur={nouvelle.heure_debut} surChangement={(v) => setNouvelle({ ...nouvelle, heure_debut: v })} />
-        <span>à</span>
-        <ChampHeure etiquette="Heure de fin" valeur={nouvelle.heure_fin} surChangement={(v) => setNouvelle({ ...nouvelle, heure_fin: v })} />
-        <button type="submit" className="bouton-secondaire">+ Ajouter une séance</button>
-      </form>
+      <CalendrierSeances
+        formation={formation}
+        seances={seances}
+        surClicSeance={(s) => setFenetre({ type: 'modif', seance: s })}
+        surClicJour={ouvrirAjout}
+      />
+
+      {fenetre && fenetre.type !== 'replanifier' && (
+        <Fenetre titre={fenetre.type === 'ajout' ? 'Ajouter une séance' : 'Modifier la séance'} surFermer={() => setFenetre(null)}>
+          <form onSubmit={valider}>
+            <label className="champ-fenetre">
+              <span>Date</span>
+              <ChampDate etiquette="Date de la séance" valeur={fenetre.seance.date} min={formation.date_debut} max={formation.date_fin}
+                surChangement={(v) => changerFenetre('date', v)} />
+            </label>
+            <div className="ligne-creneau">
+              <ChampHeure etiquette="Heure de début" valeur={fenetre.seance.heure_debut} surChangement={(v) => changerFenetre('heure_debut', v)} />
+              <span>à</span>
+              <ChampHeure etiquette="Heure de fin" valeur={fenetre.seance.heure_fin} surChangement={(v) => changerFenetre('heure_fin', v)} />
+            </div>
+            <div className="actions-modale">
+              {fenetre.type === 'modif' && (
+                <button type="button" className="bouton-danger" onClick={supprimer}>Supprimer</button>
+              )}
+              <button type="button" className="bouton-secondaire" onClick={() => setFenetre(null)}>Annuler</button>
+              <button type="submit">{fenetre.type === 'ajout' ? 'Ajouter' : 'Enregistrer'}</button>
+            </div>
+          </form>
+        </Fenetre>
+      )}
+
+      {fenetre?.type === 'replanifier' && (
+        <Fenetre titre={seances.length === 0 ? 'Planifier les séances' : 'Replanifier les séances'} surFermer={() => setFenetre(null)}>
+          <form onSubmit={valider}>
+            <p className="detail">Choisissez les jours et horaires réguliers. L'app crée une séance à chaque occurrence entre le début et la fin de la formation.</p>
+            {creneaux.map((cr, i) => (
+              <div className="ligne-creneau" key={i}>
+                <MenuDeroulant className="champ-jour" etiquette="Jour" valeur={cr.jour}
+                  surChangement={(v) => changerCreneau(i, 'jour', v)}
+                  options={JOURS.map((j) => ({ valeur: j.valeur, libelle: j.nom }))} />
+                <ChampHeure etiquette="Heure de début" valeur={cr.heure_debut} surChangement={(v) => changerCreneau(i, 'heure_debut', v)} />
+                <span>à</span>
+                <ChampHeure etiquette="Heure de fin" valeur={cr.heure_fin} surChangement={(v) => changerCreneau(i, 'heure_fin', v)} />
+                {creneaux.length > 1 && (
+                  <button type="button" className="bouton-texte" onClick={() => setCreneaux(creneaux.filter((_, k) => k !== i))}>
+                    Retirer
+                  </button>
+                )}
+              </div>
+            ))}
+            <button
+              type="button"
+              className="bouton-texte"
+              // Le jour suivant le dernier créneau + 1, avec les mêmes horaires.
+              onClick={() => setCreneaux([...creneaux, { ...creneaux[creneaux.length - 1], jour: (creneaux[creneaux.length - 1].jour + 2) % 7 }])}
+            >
+              + Ajouter un jour
+            </button>
+            <p className="detail">
+              {prevision.nombre === 0
+                ? 'Aucun de ces jours ne tombe pendant la formation.'
+                : `Cela fera ${prevision.nombre} séance${prevision.nombre > 1 ? 's' : ''} (${prevision.total} h).`}
+              {seances.length > 0 && ` Les ${seances.length} séances actuelles seront remplacées.`}
+            </p>
+            <div className="actions-modale">
+              <button type="button" className="bouton-secondaire" onClick={() => setFenetre(null)}>Annuler</button>
+              <button type="submit" disabled={prevision.nombre === 0}>{seances.length > 0 ? 'Replanifier' : 'Planifier'}</button>
+            </div>
+          </form>
+        </Fenetre>
+      )}
     </section>
   )
 }

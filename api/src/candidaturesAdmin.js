@@ -1,7 +1,7 @@
 // Traitement des candidatures par les admins, et inscription du candidat retenu.
 import { Hono } from 'hono'
 import { exigerRole, ouvrirSession, LONGUEUR_MIN_MOT_DE_PASSE } from './auth.js'
-import { genererJeton, hacherJeton, hacherMotDePasse } from './securite.js'
+import { genererJeton, hacherJeton, hacherMotDePasse, verifierMotDePasse } from './securite.js'
 import { envoyerEmail, echapper, modeleEmail, urlSite } from './email.js'
 
 const DUREE_LIEN_JOURS = 7
@@ -158,7 +158,13 @@ async function trouverParJeton(c) {
 inscriptionPublique.get('/:jeton', async (c) => {
   const ca = await trouverParJeton(c)
   if (!ca) return c.json({ erreur: 'Lien invalide, expiré ou déjà utilisé' }, 404)
-  return c.json({ prenom: ca.prenom, nom: ca.nom, email: ca.email, formation: ca.formation, date_debut: ca.date_debut })
+  // compte_existant : la personne a déjà un compte (retenue à une autre formation avant).
+  // La page lui demande alors de se connecter au lieu de créer un compte.
+  const existant = await c.env.DB.prepare('SELECT 1 FROM utilisateurs WHERE email = ?').bind(ca.email).first()
+  return c.json({
+    prenom: ca.prenom, nom: ca.nom, email: ca.email, formation: ca.formation, date_debut: ca.date_debut,
+    compte_existant: Boolean(existant),
+  })
 })
 
 // POST /api/inscription/:jeton  { motDePasse } : crée le compte apprenant et l'inscription.
@@ -174,7 +180,7 @@ inscriptionPublique.post('/:jeton', async (c) => {
   // Le compte existe peut-être déjà (la même personne a été retenue à une autre formation).
   const existant = await c.env.DB.prepare('SELECT id, role FROM utilisateurs WHERE email = ?').bind(ca.email).first()
   if (existant) {
-    return c.json({ erreur: 'Un compte existe déjà avec cet email. Connectez-vous : votre inscription sera ajoutée bientôt par la Station IA.' }, 409)
+    return c.json({ erreur: 'Un compte existe déjà avec cet email : saisissez votre mot de passe habituel pour confirmer votre inscription.' }, 409)
   }
 
   // email_verifie = 1 : la personne a ouvert un lien reçu sur CETTE adresse, l'email est donc prouvé.
@@ -195,5 +201,34 @@ inscriptionPublique.post('/:jeton', async (c) => {
   }
 
   await ouvrirSession(c, resultats[0].meta.last_row_id)
+  return c.json({ ok: true }, 201)
+})
+
+// POST /api/inscription/:jeton/confirmer  { motDePasse }
+// Pour un candidat retenu qui a DÉJÀ un compte. Il prouve que c'est bien lui avec son mot de passe
+// habituel : un lien transféré par erreur à quelqu'un d'autre ne suffit donc pas pour s'inscrire.
+inscriptionPublique.post('/:jeton/confirmer', async (c) => {
+  const ca = await trouverParJeton(c)
+  if (!ca) return c.json({ erreur: 'Lien invalide, expiré ou déjà utilisé' }, 404)
+
+  const { motDePasse } = await c.req.json().catch(() => ({}))
+  const compte = await c.env.DB.prepare('SELECT id, mot_de_passe_hash FROM utilisateurs WHERE email = ?')
+    .bind(ca.email)
+    .first()
+  const valide = compte && typeof motDePasse === 'string' && (await verifierMotDePasse(motDePasse, compte.mot_de_passe_hash))
+  if (!valide) return c.json({ erreur: 'Mot de passe incorrect' }, 401)
+
+  // Même transaction qu'à la création : l'inscription est ajoutée et le lien est effacé ensemble.
+  try {
+    await c.env.DB.batch([
+      c.env.DB.prepare(`INSERT INTO inscriptions (formation_id, apprenant_id, candidature_id) VALUES (?, ?, ?)`)
+        .bind(ca.formation_id, compte.id, ca.id),
+      c.env.DB.prepare(`UPDATE candidatures SET jeton_invitation = NULL, jeton_expire_le = NULL WHERE id = ?`).bind(ca.id),
+    ])
+  } catch {
+    return c.json({ erreur: 'Inscription impossible (déjà inscrit à cette formation ?)' }, 409)
+  }
+
+  await ouvrirSession(c, compte.id)
   return c.json({ ok: true }, 201)
 })

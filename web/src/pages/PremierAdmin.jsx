@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import ChampSecret from '../composants/ChampSecret.jsx'
+import { useNotifier } from '../composants/notifier.js'
 
 const LONGUEUR_MIN = 8 // doit correspondre à LONGUEUR_MIN_MOT_DE_PASSE dans api/src/auth.js
 
@@ -9,7 +10,7 @@ const LONGUEUR_MIN = 8 // doit correspondre à LONGUEUR_MIN_MOT_DE_PASSE dans ap
 function PremierAdmin() {
   // Un seul objet d'état pour tous les champs du formulaire.
   const [champs, setChamps] = useState({ code: '', nom: '', prenom: '', email: '', motDePasse: '', confirmation: '' })
-  const [erreur, setErreur] = useState(null)
+  const notifier = useNotifier() // erreurs affichées en toasts
   const [aConfirmer, setAConfirmer] = useState(false) // compte déjà créé mais email pas confirmé
   const naviguer = useNavigate()
 
@@ -31,10 +32,10 @@ function PremierAdmin() {
 
   async function soumettre(evenement) {
     evenement.preventDefault()
-    setErreur(null)
+    notifier.effacerErreurs()
     // La confirmation se vérifie dans le navigateur : elle sert seulement à éviter une faute de frappe.
     if (champs.motDePasse !== champs.confirmation) {
-      setErreur('Les deux mots de passe ne sont pas identiques')
+      notifier.erreur('Les deux mots de passe ne sont pas identiques')
       return
     }
     // On retire la confirmation des données envoyées : l'API n'en a pas besoin.
@@ -47,7 +48,7 @@ function PremierAdmin() {
     })
     const donnees = await reponse.json()
     if (!reponse.ok) {
-      setErreur(donnees.erreur ?? 'Création impossible')
+      notifier.erreur(donnees.erreur ?? 'Création impossible')
       setAConfirmer(donnees.aConfirmer === true)
       return
     }
@@ -85,7 +86,6 @@ function PremierAdmin() {
           <ChampSecret name="confirmation" value={champs.confirmation} onChange={modifier}
             placeholder="Retapez le mot de passe" autoComplete="new-password" required />
         </label>
-        {erreur && <p className="erreur">{erreur}</p>}
         {aConfirmer && <Link to="/connexion">Aller à la connexion →</Link>}
         <button type="submit">Créer le compte admin</button>
       </form>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Avatar from '../../composants/Avatar.jsx'
 import { useNotifier } from '../../composants/notifier.js'
+import './DetailCandidature.css'
 import { GENRES, NIVEAUX_IA, ORDINATEUR, SOURCES, TRANCHES_AGE, libelle } from '../../choixCandidature.js'
 
 const LIBELLES = { en_attente: 'En attente', retenue: 'Retenue', refusee: 'Refusée' }
@@ -19,6 +20,8 @@ function DetailCandidature() {
   // Le lien d'inscription d'un candidat retenu reste affiché (il faut pouvoir le copier) : { lien, copie } ou null.
   const [lienAffiche, setLienAffiche] = useState(null)
   const [version, setVersion] = useState(0) // +1 = recharger
+  // true = l'admin a cliqué sur Retenir alors que toutes les places sont prises : on lui demande de confirmer.
+  const [confirmerComplet, setConfirmerComplet] = useState(false)
   const notifier = useNotifier()
 
   // On recharge les candidatures de la formation : elles donnent aussi le nombre de places prises.
@@ -48,6 +51,7 @@ function DetailCandidature() {
 
   async function changerStatut(statut) {
     setLienAffiche(null)
+    setConfirmerComplet(false)
     const reponse = await fetch(`/api/admin/candidatures/${ca.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -142,14 +146,25 @@ function DetailCandidature() {
         <section className="carte lien-public">
           <h2>Décision</h2>
           <p className="detail">{ca.retenues} retenue(s) sur {ca.places_max} places{complet ? ' · complet' : ''}</p>
+          {confirmerComplet && (
+            <div className="alerte-complet" role="alert">
+              <p>
+                Les {ca.places_max} places sont déjà prises. Retenir {nom} fera {ca.retenues + 1} retenus pour{' '}
+                {ca.places_max} places.
+              </p>
+              <div className="actions-candidature">
+                <button type="button" onClick={() => changerStatut('retenue')}>Retenir quand même</button>
+                <button type="button" className="bouton-secondaire" onClick={() => setConfirmerComplet(false)}>Annuler</button>
+              </div>
+            </div>
+          )}
           {ca.inscrit ? (
             <p className="detail">Cette personne a créé son compte : elle est inscrite à la formation.</p>
           ) : (
             <div className="actions-candidature">
               {ca.statut !== 'retenue' && (
-                <button type="button" onClick={() => changerStatut('retenue')}
-                  title={complet ? 'Attention : toutes les places sont déjà prises' : undefined}>
-                  Retenir{complet ? ' (complet)' : ''}
+                <button type="button" onClick={() => (complet ? setConfirmerComplet(true) : changerStatut('retenue'))}>
+                  Retenir
                 </button>
               )}
               {ca.statut !== 'refusee' && (
