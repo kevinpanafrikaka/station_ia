@@ -2187,6 +2187,31 @@ fieldset.panneau legend {
   color: var(--bleu);
   font-weight: 700;
 }
+/* Jour avec une séance : toute la case en bleu, texte blanc (gris si la séance est passée). */
+.case-jour.avec-seance {
+  background: var(--bleu);
+  border-color: var(--bleu);
+}
+.case-jour.avec-seance.passee {
+  background: #9ca3af;
+  border-color: #9ca3af;
+}
+.case-jour.avec-seance .numero-jour {
+  color: white;
+  font-weight: 600;
+}
+/* L'étiquette reste cliquable : un fond blanc transparent la détache de la case bleue. */
+/* Sur une case bleue, l'horaire est un simple texte centré, sans bandeau.
+   Au survol, il se souligne pour montrer qu'on peut cliquer dessus. */
+.case-jour.avec-seance .etiquette-seance {
+  background: transparent;
+  text-align: center;
+  font-size: 13px;
+}
+.case-jour.avec-seance .etiquette-seance:hover {
+  background: transparent;
+  text-decoration: underline;
+}
 .numero-jour {
   font-size: 13px;
   color: #6b7280;
