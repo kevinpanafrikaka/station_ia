@@ -2201,11 +2201,16 @@ fieldset.panneau legend {
   font-weight: 600;
 }
 /* L'étiquette reste cliquable : un fond blanc transparent la détache de la case bleue. */
+/* Sur une case bleue, l'horaire est un simple texte centré, sans bandeau.
+   Au survol, il se souligne pour montrer qu'on peut cliquer dessus. */
 .case-jour.avec-seance .etiquette-seance {
-  background: rgba(255, 255, 255, 0.18);
+  background: transparent;
+  text-align: center;
+  font-size: 13px;
 }
 .case-jour.avec-seance .etiquette-seance:hover {
-  background: rgba(255, 255, 255, 0.32);
+  background: transparent;
+  text-decoration: underline;
 }
 .numero-jour {
   font-size: 13px;
