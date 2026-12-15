@@ -60,7 +60,9 @@ export default function CalendrierSeances({ formation, seances, surClicSeance, s
           const horsMois = d.getUTCMonth() !== mois.mois
           const dansPeriode = date >= formation.date_debut && date <= formation.date_fin
           const duJour = parDate[date] ?? []
-          const classes = ['case-jour', horsMois && 'hors-mois', dansPeriode && 'dans-periode', date === aujourdhui && 'aujourdhui']
+          // Un jour avec une séance a sa case entière en bleu (grise si la date est passée).
+          const avecSeance = duJour.length > 0 && (date < aujourdhui ? 'avec-seance passee' : 'avec-seance')
+          const classes = ['case-jour', horsMois && 'hors-mois', dansPeriode && 'dans-periode', avecSeance, date === aujourdhui && 'aujourdhui']
           return (
             <div key={date} data-date={date} className={classes.filter(Boolean).join(' ')}>
               {/* Un jour libre de la période est cliquable : il ouvre l'ajout d'une séance ce jour-là. */}
