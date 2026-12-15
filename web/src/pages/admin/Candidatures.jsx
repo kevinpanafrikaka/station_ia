@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { COULEURS } from '../../composants/couleursCartes.js'
+import './Candidatures.css'
 
 const LIBELLES = { en_attente: 'En attente', retenue: 'Retenue', refusee: 'Refusée' }
 
@@ -55,9 +56,16 @@ function Candidatures({ formationId, placesMax }) {
       ) : (
         // Même structure que les cartes de Mes formations : une grande image en portrait (4:5), puis le nom.
         <ul className="grille-formations">
-          {visibles.map((ca) => (
+          {visibles.map((ca) => {
+            // Choix de Kevin : un candidat RETENU a une carte verte s'il a créé son compte (il est inscrit),
+            // rouge sinon. Les candidatures en attente ou refusées gardent la carte normale.
+            const etatCompte = ca.statut !== 'retenue' ? null : ca.inscrit ? 'compte-cree' : 'compte-manquant'
+            return (
             <li key={ca.id}>
-              <article className="carte-formation">
+              <article className={`carte-formation${etatCompte ? ` carte-candidat ${etatCompte}` : ''}`}
+                // Seule la couleur distingue les cartes (choix de Kevin) : on donne quand même l'information
+                // aux lecteurs d'écran, sans rien afficher.
+                aria-label={etatCompte ? `${ca.prenom} ${ca.nom}, ${etatCompte === 'compte-cree' ? 'compte créé' : 'compte pas encore créé'}` : undefined}>
                 {/* Pas encore de photo pour un candidat : ses initiales sur un fond de couleur. */}
                 <div className="couverture couverture-vide" style={{ background: COULEURS[ca.id % COULEURS.length] }} aria-hidden="true">
                   {`${ca.prenom.charAt(0)}${ca.nom.charAt(0)}`.toUpperCase()}
@@ -72,7 +80,8 @@ function Candidatures({ formationId, placesMax }) {
                 </div>
               </article>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </>

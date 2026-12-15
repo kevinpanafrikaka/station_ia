@@ -1561,7 +1561,9 @@ button.lien {
   transform: translateX(-2px); /* petite poussée vers la gauche, comme la flèche */
 }
 .titre-fiche {
-  flex: 1;
+  /* Le titre garde au moins 260 px : avec 4 onglets, s'il n'y a plus la place,
+     ce sont les onglets qui passent à la ligne, au lieu de couper le titre mot par mot. */
+  flex: 1 1 260px;
   min-width: 0;
 }
 .ligne-titre {
@@ -1857,7 +1859,7 @@ fieldset.panneau legend {
 }
 /* Trait qui relie les deux étapes */
 .etapes-creation .trait {
-  width: 32px;
+  width: 20px;
   height: 2px;
   border-radius: 2px;
   background: #e5e7eb;

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
 import SeancesFormation from './SeancesFormation.jsx'
+import SuiviFormation from './SuiviFormation.jsx'
 import CarteFormation from '../../composants/CarteFormation.jsx'
 import ChampDate from '../../composants/ChampDate.jsx'
 import MenuDeroulant from '../../composants/MenuDeroulant.jsx'
@@ -54,6 +55,8 @@ const ONGLETS = [
   { valeur: 'informations', libelle: 'Informations' },
   { valeur: 'seances', libelle: 'Séances' },
   { valeur: 'candidatures', libelle: 'Candidatures' },
+  // Le déroulement de la formation : inscrits, appel de chaque séance, présences (demande de Kevin, 15/12).
+  { valeur: 'suivi', libelle: 'Suivi' },
 ]
 
 // Page admin d'une formation : /espace/formations/:id
@@ -217,7 +220,7 @@ function ContenuFiche({ id }) {
             <li><span>2</span> Séances</li>
           </ol>
         )}
-        {/* En modification : les trois onglets, avec le même style que les étapes de création. */}
+        {/* En modification : les quatre onglets, avec le même style que les étapes de création. */}
         {!creation && (
           <nav className="etapes-creation onglets-fiche" aria-label="Sections de la formation">
             {ONGLETS.map((o, i) => (
@@ -442,6 +445,8 @@ function ContenuFiche({ id }) {
           )}
         </div>
       )}
+
+      {onglet === 'suivi' && <SuiviFormation formationId={id} />}
 
       {/* Onglet Candidatures : le lien à partager, puis les candidatures reçues. */}
       {onglet === 'candidatures' && (

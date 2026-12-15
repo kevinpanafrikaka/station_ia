@@ -1,0 +1,8 @@
+/* Cartes des candidats retenus (choix de Kevin) : seul le bas de la carte se colore,
+   vert = compte créé, rouge = pas encore de compte. Pas de contour coloré, pas de mention écrite. */
+.carte-candidat.compte-cree .corps-carte {
+  background: #dcfce7;
+}
+.carte-candidat.compte-manquant .corps-carte {
+  background: #fee2e2;
+}

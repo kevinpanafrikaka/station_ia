@@ -6,6 +6,7 @@ import { auth, chargerUtilisateur, exigerRole } from './auth.js'
 import { equipe, invitationsPubliques } from './invitations.js'
 import { catalogueAdmin } from './formations.js'
 import { seancesAdmin } from './seances.js'
+import { suiviAdmin } from './suivi.js'
 import { candidaturesPubliques } from './candidatures.js'
 import { candidaturesAdmin, inscriptionPublique } from './candidaturesAdmin.js'
 import { membres } from './membres.js'
@@ -40,6 +41,7 @@ app.route('/api/photos', photos)
 app.route('/api/admin', catalogueAdmin)
 // Les séances de chaque formation (dates et horaires de chaque cours) : seances.js, réservé aux admins.
 app.route('/api/admin', seancesAdmin)
+app.route('/api/admin', suiviAdmin)
 
 // Les candidatures envoyées depuis la partie publique (voir candidatures.js).
 app.route('/api/candidatures', candidaturesPubliques)
