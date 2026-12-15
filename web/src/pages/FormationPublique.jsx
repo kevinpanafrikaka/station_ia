@@ -23,6 +23,18 @@ function formaterDate(dateIso) {
   })
 }
 
+// « Du 12 au 28 janvier 2027 » : on ne répète que ce qui change entre les deux dates.
+function formaterPeriode(debut, fin) {
+  const d = new Date(debut + 'T00:00:00')
+  const f = new Date(fin + 'T00:00:00')
+  const memeAnnee = d.getFullYear() === f.getFullYear()
+  const memeMois = memeAnnee && d.getMonth() === f.getMonth()
+  if (debut === fin) return `Le ${formaterDate(debut)}`
+  if (memeMois) return `Du ${d.getDate()} au ${formaterDate(fin)}`
+  if (memeAnnee) return `Du ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} au ${formaterDate(fin)}`
+  return `Du ${formaterDate(debut)} au ${formaterDate(fin)}`
+}
+
 const CHAMPS_VIDES = {
   nom: '',
   prenom: '',
@@ -349,6 +361,8 @@ function FormationPublique() {
 
   return (
     <div className="fiche-publique">
+      {/* Sur ordinateur : le bouton retour et l'en-tête (affiche + infos) sur la même ligne. */}
+      <div className="haut-fiche-publique">
       {/* Même bouton retour rond que la fiche d'une formation dans l'espace admin. */}
       <Link to="/formations" className="bouton-retour retour-public" aria-label="Toutes les formations" title="Toutes les formations">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -371,7 +385,7 @@ function FormationPublique() {
               <dt>Dates</dt>
               <dd>
                 {formation.date_debut
-                  ? `Du ${formaterDate(formation.date_debut)} au ${formaterDate(formation.date_fin)}`
+                  ? formaterPeriode(formation.date_debut, formation.date_fin)
                   : 'Bientôt annoncées'}
               </dd>
             </div>
@@ -430,6 +444,8 @@ function FormationPublique() {
         </div>
       </div>
 
+      </div>
+
       {/* Sous l'en-tête : deux colonnes sur ordinateur (programme à gauche, candidature à droite),
           empilées sur téléphone. */}
       <div className="colonnes-fiche-publique">
@@ -477,7 +493,13 @@ function FormationPublique() {
               <li>Vous recevez la réponse par email.</li>
               <li>Si vous êtes retenu, vous créez votre compte et vous êtes inscrit à la formation.</li>
             </ol>
-            <p className="detail">Envoyer une candidature ne garantit pas une place.</p>
+            <p className="note-selection">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+                <path d="M12 11v5M12 8h.01" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+              Envoyer une candidature ne garantit pas une place.
+            </p>
           </section>
         )}
       </div>

@@ -84,3 +84,35 @@
     display: none;
   }
 }
+
+/* Note sous les étapes de la sélection : encadré clair avec une icône « i ». */
+.note-selection {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #eef3fb;
+  color: #3359a2;
+  font-weight: 500;
+}
+.note-selection svg {
+  flex: none;
+}
+
+/* Bouton retour à gauche de l'affiche, sur la même ligne (ordinateur et tablette). */
+@media (min-width: 760px) {
+  .haut-fiche-publique {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .haut-fiche-publique .retour-public {
+    margin-bottom: 0;
+  }
+  .haut-fiche-publique .entete-fiche-publique {
+    margin-top: 0;
+  }
+}
