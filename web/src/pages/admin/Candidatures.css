@@ -1,24 +1,8 @@
-/* Cartes des candidats retenus (choix de Kevin) : vert = compte créé, rouge = pas encore de compte. */
-.carte-candidat.compte-cree {
-  border: 2px solid #16a34a;
-}
+/* Cartes des candidats retenus (choix de Kevin) : seul le bas de la carte se colore,
+   vert = compte créé, rouge = pas encore de compte. Pas de contour coloré, pas de mention écrite. */
 .carte-candidat.compte-cree .corps-carte {
   background: #dcfce7;
 }
-.carte-candidat.compte-manquant {
-  border: 2px solid #dc2626;
-}
 .carte-candidat.compte-manquant .corps-carte {
   background: #fee2e2;
-}
-.carte-candidat .etat-compte {
-  margin: 2px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-}
-.carte-candidat.compte-cree .etat-compte {
-  color: #166534;
-}
-.carte-candidat.compte-manquant .etat-compte {
-  color: #991b1b;
 }

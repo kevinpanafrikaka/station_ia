@@ -62,7 +62,10 @@ function Candidatures({ formationId, placesMax }) {
             const etatCompte = ca.statut !== 'retenue' ? null : ca.inscrit ? 'compte-cree' : 'compte-manquant'
             return (
             <li key={ca.id}>
-              <article className={`carte-formation${etatCompte ? ` carte-candidat ${etatCompte}` : ''}`}>
+              <article className={`carte-formation${etatCompte ? ` carte-candidat ${etatCompte}` : ''}`}
+                // Seule la couleur distingue les cartes (choix de Kevin) : on donne quand même l'information
+                // aux lecteurs d'écran, sans rien afficher.
+                aria-label={etatCompte ? `${ca.prenom} ${ca.nom}, ${etatCompte === 'compte-cree' ? 'compte créé' : 'compte pas encore créé'}` : undefined}>
                 {/* Pas encore de photo pour un candidat : ses initiales sur un fond de couleur. */}
                 <div className="couverture couverture-vide" style={{ background: COULEURS[ca.id % COULEURS.length] }} aria-hidden="true">
                   {`${ca.prenom.charAt(0)}${ca.nom.charAt(0)}`.toUpperCase()}
@@ -74,10 +77,6 @@ function Candidatures({ formationId, placesMax }) {
                       {ca.prenom} {ca.nom}
                     </Link>
                   </h3>
-                  {/* La couleur seule ne suffit pas (daltonisme, écran en plein soleil) : on l'écrit aussi. */}
-                  {etatCompte && (
-                    <p className="etat-compte">{etatCompte === 'compte-cree' ? 'Compte créé' : 'Compte pas encore créé'}</p>
-                  )}
                 </div>
               </article>
             </li>
