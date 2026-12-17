@@ -1,0 +1,37 @@
+/* Les 6 cases du code de vérification */
+.cases-code {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 4px 0 16px;
+}
+.cases-code input {
+  width: 46px;
+  height: 54px;
+  padding: 0;
+  border: 1.5px solid #d1d5db;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 600;
+  color: #0f1e3d;
+  background: white;
+}
+.cases-code input:focus {
+  outline: none;
+  border-color: var(--bleu, #3359a2);
+  box-shadow: 0 0 0 3px rgba(51, 89, 162, 0.15);
+}
+.cases-code input.remplie {
+  border-color: #9fb3dc;
+}
+@media (max-width: 400px) {
+  .cases-code {
+    gap: 6px;
+  }
+  .cases-code input {
+    width: 40px;
+    height: 48px;
+    font-size: 20px;
+  }
+}

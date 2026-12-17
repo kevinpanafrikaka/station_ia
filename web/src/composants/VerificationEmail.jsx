@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNotifier } from './notifier.js'
+import CasesCode from './CasesCode.jsx'
 
 // Formulaire « Vérifiez votre email » : la personne saisit le code à 6 chiffres reçu par email.
 // « surValidation » est une fonction fournie par la page parente, appelée quand le code est bon.
@@ -11,6 +12,10 @@ function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
   async function valider(evenement) {
     evenement.preventDefault()
     notifier.effacerErreurs()
+    if (code.length !== 6) {
+      notifier.erreur('Saisissez les 6 chiffres du code reçu.')
+      return
+    }
     const reponse = await fetch('/api/auth/verification/valider', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -39,23 +44,9 @@ function VerificationEmail({ email, surValidation, className = 'formulaire' }) {
         Un code à 6 chiffres a été envoyé à <strong>{email}</strong>. Il est valable 15 minutes.
         Pensez à regarder dans les spams.
       </p>
-      <label>
-        Code reçu
-        {/* inputMode numeric : sur téléphone, le clavier affiche directement les chiffres */}
-        <input
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="\d{6}"
-          value={code}
-          // On garde seulement les chiffres, puis les 6 premiers : un code collé
-          // avec des espaces (« 048 162 ») devient « 048162 ».
-          // (Pas de maxLength : il couperait le texte collé AVANT qu'on retire les espaces.)
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          required
-        />
-      </label>
-      <button type="submit">Valider</button>
+      {/* Les 6 cases du code, comme sur le formulaire de candidature. */}
+      <CasesCode valeur={code} surChangement={setCode} autoFocus />
+      <button type="submit">Valider le code</button>
       <button type="button" className="bouton-secondaire" onClick={renvoyer}>Renvoyer un code</button>
     </form>
   )

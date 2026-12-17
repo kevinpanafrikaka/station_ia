@@ -1,22 +1,59 @@
 /* Styles propres au formulaire de candidature (fichier séparé : évite les conflits
    quand plusieurs PR ajoutent du CSS à la fin de index.css en même temps). */
 /* Formulaire de candidature : validation de l'email par code avant le reste du formulaire. */
-.verification-candidature .ligne-code {
+/* Étape 1 : vérification de l'email (refaite le 17/12 à la demande de Kevin). */
+.verification-candidature {
   display: flex;
-  gap: 8px;
-  margin-top: 4px;
+  flex-direction: column;
+  gap: 12px;
 }
-.verification-candidature .ligne-code input {
-  flex: 1;
-  min-width: 0;
+.verification-candidature .detail {
+  margin: 0;
 }
-.verification-candidature .ligne-code button {
+.etape-candidature {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--bleu, #3359a2);
+}
+.titre-code {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #0f1e3d;
+}
+.email-envoye {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.email-envoye .bouton-lien-code {
   flex: none;
+  text-decoration: none;
+  font-weight: 600;
 }
-.champ-code {
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 20px;
-  letter-spacing: 6px;
+.bouton-pleine-largeur {
+  width: 100%;
+  padding: 12px;
+  font-weight: 600;
+}
+.aide-code {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: #4b5563;
+}
+.aide-code.discret {
+  margin-top: -6px;
+  font-size: 12px;
+  color: #6b7280;
 }
 .liens-code {
   display: flex;
