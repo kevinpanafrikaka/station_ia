@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import MenuDeroulant from '../composants/MenuDeroulant.jsx'
+import CasesCode from '../composants/CasesCode.jsx'
 import { useNotifier } from '../composants/notifier.js'
 import './FormationPublique.css'
 import { GENRES, NIVEAUX_IA, ORDINATEUR, SOURCES, TRANCHES_AGE } from '../choixCandidature.js'
@@ -107,6 +108,11 @@ function VerificationEmail({ slug, surValidation }) {
   }
 
   async function valider() {
+    // Le bouton reste bleu (un bouton grisé semblait cassé) : on explique plutôt ce qui manque.
+    if (code.length !== 6) {
+      notifier.erreur('Saisissez les 6 chiffres du code reçu.')
+      return
+    }
     if (await appeler('/api/candidatures/code/verifier', { email, code })) {
       notifier.succes('Email vérifié')
       surValidation(email, code)
@@ -121,42 +127,48 @@ function VerificationEmail({ slug, surValidation }) {
     }
   }
 
+  // Avant l'envoi du code : l'email et un grand bouton.
+  if (!codeEnvoye) {
+    return (
+      <div className="verification-candidature">
+        <p className="etape-candidature">Étape 1 sur 2 · Vérification de l'email</p>
+        <p className="detail">Nous vous envoyons un code à 6 chiffres pour confirmer votre adresse.</p>
+        <label>
+          Email *
+          <input type="email" value={email} autoComplete="email" placeholder="vous@exemple.com"
+            onChange={(e) => setEmail(e.target.value)} onKeyDown={surEntree(envoyerCode)} />
+        </label>
+        <button type="button" className="bouton-pleine-largeur" onClick={envoyerCode} disabled={occupe}>
+          {occupe ? 'Envoi…' : 'Recevoir un code'}
+        </button>
+      </div>
+    )
+  }
+
+  // Après l'envoi : l'email en une ligne (modifiable), les 6 cases du code, puis « Valider ».
   return (
     <div className="verification-candidature">
-      <p className="detail">Pour commencer, confirmez votre adresse email : nous vous envoyons un code à 6 chiffres.</p>
-      <label>
-        Email *
-        <span className="ligne-code">
-          <input type="email" value={email} disabled={codeEnvoye} autoComplete="email"
-            onChange={(e) => setEmail(e.target.value)} onKeyDown={surEntree(envoyerCode)} />
-          {!codeEnvoye && (
-            <button type="button" onClick={envoyerCode} disabled={occupe}>{occupe ? 'Envoi…' : 'Recevoir un code'}</button>
-          )}
-        </span>
-      </label>
-      {codeEnvoye && (
-        <>
-          <p className="detail">
-            Code envoyé à <strong>{email}</strong>. Il est valable 15 minutes. Pensez à regarder dans vos spams.
-          </p>
-          <label>
-            Code reçu *
-            <span className="ligne-code">
-              <input className="champ-code" value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                placeholder="000000" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={surEntree(valider)} />
-              <button type="button" onClick={valider} disabled={occupe || code.length !== 6}>Valider</button>
-            </span>
-          </label>
-          <p className="liens-code">
-            <button type="button" className="bouton-lien-code" onClick={envoyerCode} disabled={occupe || attente > 0}>
-              {attente > 0 ? `Renvoyer le code (${attente} s)` : 'Renvoyer le code'}
-            </button>
-            <button type="button" className="bouton-lien-code" onClick={() => setCodeEnvoye(false)}>
-              Changer d'email
-            </button>
-          </p>
-        </>
-      )}
+      <p className="etape-candidature">Étape 1 sur 2 · Vérification de l'email</p>
+      <p className="titre-code">Saisissez le code reçu</p>
+      <div className="email-envoye">
+        <span>Envoyé à <strong>{email}</strong></span>
+        <button type="button" className="bouton-lien-code" onClick={() => { setCodeEnvoye(false); setCode('') }}>
+          Modifier
+        </button>
+      </div>
+      <CasesCode valeur={code} surChangement={setCode} autoFocus />
+      <button type="button" className="bouton-pleine-largeur" onClick={valider} disabled={occupe}>
+        {occupe ? 'Vérification…' : 'Valider le code'}
+      </button>
+      <p className="aide-code">
+        Pas reçu ?{' '}
+        {attente > 0 ? (
+          <span>Renvoyer dans {attente} s</span>
+        ) : (
+          <button type="button" className="bouton-lien-code" onClick={envoyerCode} disabled={occupe}>Renvoyer le code</button>
+        )}
+      </p>
+      <p className="aide-code discret">Valable 15 minutes. Regardez aussi dans vos spams.</p>
     </div>
   )
 }
@@ -235,6 +247,7 @@ function FormulaireCandidature({ formation }) {
         }} />
       ) : (
       <>
+      <p className="etape-candidature">Étape 2 sur 2 · Vos informations</p>
       <p className="email-verifie">Email vérifié : <strong>{champs.email}</strong></p>
       <div className="ligne">
         <label>
