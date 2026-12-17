@@ -11,3 +11,105 @@
 .alerte-complet p {
   margin: 0 0 10px;
 }
+
+/* Deux colonnes sur ordinateur : le candidat (large) et ce qui aide à décider (étroit). */
+.grille-candidat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+.colonne-candidat,
+.colonne-decision {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.grille-candidat .carte {
+  margin: 0;
+}
+.grille-candidat h3 {
+  margin: 0 0 10px;
+}
+.contacts-candidat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.bouton-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  color: var(--bleu, #3359a2);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 0;
+}
+.bouton-contact:hover {
+  background: #eef2fb;
+}
+.valeur-contact {
+  color: #4b5563;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+/* Motivation : texte simple, sans barre de couleur (demande de Kevin). */
+.motivation-candidat {
+  margin: 0;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.grille-candidat .infos-candidat {
+  margin: 0;
+}
+.barre-places {
+  height: 8px;
+  border-radius: 4px;
+  background: #e5e7eb;
+  margin: 8px 0 14px;
+  overflow: hidden;
+}
+.barre-places span {
+  display: block;
+  height: 100%;
+  background: #16a34a;
+}
+.barre-places span.plein {
+  background: #d97706;
+}
+.actions-decision {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.navigation-candidats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+.navigation-candidats a {
+  text-decoration: none;
+  font-weight: 600;
+}
+.navigation-candidats .inactif {
+  color: #9ca3af;
+}
+/* Tablette et téléphone : une seule colonne, la décision en dernier. */
+@media (max-width: 900px) {
+  .grille-candidat {
+    grid-template-columns: 1fr;
+  }
+}
+.navigation-candidats a {
+  color: var(--bleu, #3359a2);
+}

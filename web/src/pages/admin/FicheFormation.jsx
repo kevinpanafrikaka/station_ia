@@ -1,6 +1,8 @@
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import Candidatures from './Candidatures.jsx'
+import OngletsFormation from './OngletsFormation.jsx'
+import { ONGLETS } from './ongletsListe.js'
 import SeancesFormation from './SeancesFormation.jsx'
 import SuiviFormation from './SuiviFormation.jsx'
 import CarteFormation from '../../composants/CarteFormation.jsx'
@@ -48,16 +50,6 @@ async function envoyer(url, methode, donnees) {
   })
   return { ok: reponse.ok, json: await reponse.json() }
 }
-
-// Plus d'onglet « Sessions » (choix de Kevin, 13/12) : une formation = une seule période,
-// dont les dates se remplissent directement dans l'onglet Informations.
-const ONGLETS = [
-  { valeur: 'informations', libelle: 'Informations' },
-  { valeur: 'seances', libelle: 'Séances' },
-  { valeur: 'candidatures', libelle: 'Candidatures' },
-  // Le déroulement de la formation : inscrits, appel de chaque séance, présences (demande de Kevin, 15/12).
-  { valeur: 'suivi', libelle: 'Suivi' },
-]
 
 // Page admin d'une formation : /espace/formations/:id
 // Avec id = "nouvelle", la page sert à CRÉER une formation (formulaire seul, sans onglets).
@@ -222,26 +214,9 @@ function ContenuFiche({ id }) {
         )}
         {/* En modification : les quatre onglets, avec le même style que les étapes de création. */}
         {!creation && (
-          <nav className="etapes-creation onglets-fiche" aria-label="Sections de la formation">
-            {ONGLETS.map((o, i) => (
-              <Fragment key={o.valeur}>
-                {i > 0 && <span className="trait" aria-hidden="true" />}
-                <button
-                  type="button"
-                  className={onglet === o.valeur ? 'active' : ''}
-                  aria-current={onglet === o.valeur ? 'page' : undefined}
-                  title={o.libelle}
-                  // On change seulement la fin de l'adresse (#candidatures), sans recharger la page.
-                  onClick={() => { naviguer({ hash: o.valeur === 'informations' ? '' : o.valeur }, { replace: true }) }}
-                >
-                  <span className="numero">{i + 1}</span>
-                  <span className="libelle">{o.libelle}</span>
-                  {o.valeur === 'seances' && <span className="compte">{formation.nb_seances ?? 0}</span>}
-                  {o.valeur === 'candidatures' && <span className="compte">{formation.nb_candidatures ?? 0}</span>}
-                </button>
-              </Fragment>
-            ))}
-          </nav>
+          // On change seulement la fin de l'adresse (#candidatures), sans recharger la page.
+          <OngletsFormation formation={formation} actif={onglet}
+            surChoix={(v) => naviguer({ hash: v === 'informations' ? '' : v }, { replace: true })} />
         )}
       </header>
 

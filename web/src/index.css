@@ -1925,6 +1925,17 @@ fieldset.panneau legend {
   background: #e0e8f5;
   color: var(--bleu);
 }
+/* Téléphone : la barre d'onglets ne doit jamais dépasser de l'écran. */
+@media (max-width: 640px) {
+  .onglets-fiche {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .onglets-fiche .trait {
+    width: 8px;
+    flex-shrink: 1;
+  }
+}
 /* Bloc « Aperçu de la carte » */
 .scene-apercu {
   padding: 12px 20px;

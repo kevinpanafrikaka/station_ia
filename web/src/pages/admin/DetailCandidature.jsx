@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
+import OngletsFormation from './OngletsFormation.jsx'
 import Avatar from '../../composants/Avatar.jsx'
 import { useNotifier } from '../../composants/notifier.js'
 import './DetailCandidature.css'
@@ -9,6 +10,16 @@ const LIBELLES = { en_attente: 'En attente', retenue: 'Retenue', refusee: 'Refus
 
 function formaterDate(iso) {
   return new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+// Lien WhatsApp à partir du numéro saisi par le candidat.
+// wa.me veut les chiffres seuls, avec l'indicatif du pays : « +224 629 53 62 27 » devient « 224629536227 ».
+// Si le candidat a écrit son numéro sans indicatif (9 chiffres, comme 629536227), on ajoute celui de la Guinée.
+function lienWhatsApp(telephone) {
+  let chiffres = telephone.replace(/\D/g, '') // \D = tout ce qui n'est pas un chiffre
+  if (chiffres.startsWith('00')) chiffres = chiffres.slice(2)
+  if (chiffres.length === 9) chiffres = '224' + chiffres
+  return `https://wa.me/${chiffres}`
 }
 
 // Écran de détail d'un candidat : /espace/formations/:id/candidatures/:candidatureId
@@ -23,6 +34,16 @@ function DetailCandidature() {
   // true = l'admin a cliqué sur Retenir alors que toutes les places sont prises : on lui demande de confirmer.
   const [confirmerComplet, setConfirmerComplet] = useState(false)
   const notifier = useNotifier()
+  const naviguer = useNavigate()
+  // La formation, pour l'en-tête (titre, Publiée/Masquée, onglets avec leurs compteurs).
+  const [formation, setFormation] = useState(null)
+
+  useEffect(() => {
+    fetch(`/api/admin/formations/${id}`)
+      .then((reponse) => (reponse.ok ? reponse.json() : null))
+      .then(setFormation)
+      .catch(() => setFormation(null))
+  }, [id])
 
   // On recharge les candidatures de la formation : elles donnent aussi le nombre de places prises.
   useEffect(() => {
@@ -48,6 +69,13 @@ function DetailCandidature() {
   }
   const complet = ca.retenues >= ca.places_max
   const nom = `${ca.prenom} ${ca.nom}`
+  // Précédent / Suivant : dans l'ordre de la liste des candidatures de la formation.
+  const position = liste.indexOf(ca)
+  const precedente = liste[position - 1]
+  const suivante = liste[position + 1]
+  const lienCandidat = (autre) => `/espace/formations/${id}/candidatures/${autre.id}`
+  // Pourcentage des places prises, pour la barre (plafonné à 100 si on dépasse).
+  const remplissage = ca.places_max ? Math.min(100, Math.round((ca.retenues / ca.places_max) * 100)) : 0
 
   async function changerStatut(statut) {
     setLienAffiche(null)
@@ -102,83 +130,139 @@ function DetailCandidature() {
         <div className="titre-fiche">
           <div className="ligne-titre">
             <h1>{ca.formation}</h1>
+            {formation && (formation.publiee
+              ? <span className="badge ouvert">Publiée</span>
+              : <span className="badge">Masquée</span>)}
           </div>
         </div>
+        {/* Les mêmes onglets que la fiche, « Candidatures » actif : un clic ramène à la fiche, sur cet onglet. */}
+        {formation && (
+          <OngletsFormation formation={formation} actif="candidatures"
+            surChoix={(v) => naviguer(`/espace/formations/${id}${v === 'informations' ? '' : '#' + v}`)} />
+        )}
       </header>
 
-      <div className="suite-fiche">
-        <section className="carte lien-public detail-candidat">
-          <div className="identite-candidat">
-            <Avatar personne={ca} className="avatar-candidat" />
-            <div>
-              <h2>{nom}</h2>
-              <span className={`badge ${ca.statut}`}>{ca.inscrit ? 'Inscrit(e)' : LIBELLES[ca.statut]}</span>
-            </div>
-          </div>
-
-          <dl className="infos-candidat">
-            <dt>Email</dt><dd><a href={`mailto:${ca.email}`}>{ca.email}</a></dd>
-            <dt>Téléphone</dt><dd><a href={`tel:${ca.telephone.replace(/\s/g, '')}`}>{ca.telephone}</a></dd>
-            <dt>Genre</dt><dd>{libelle(GENRES, ca.genre)}</dd>
-            <dt>Tranche d'âge</dt><dd>{libelle(TRANCHES_AGE, ca.tranche_age)}</dd>
-            <dt>Profession</dt><dd>{ca.profession || '—'}</dd>
-            <dt>Structure ou école</dt><dd>{ca.structure || '—'}</dd>
-            <dt>Niveau avec l'IA</dt><dd>{libelle(NIVEAUX_IA, ca.niveau_ia)}</dd>
-            <dt>Ordinateur portable</dt><dd>{libelle(ORDINATEUR, ca.ordinateur)}</dd>
-            <dt>A connu la formation par</dt><dd>{libelle(SOURCES, ca.source)}</dd>
-            <dt>Candidature reçue le</dt><dd>{formaterDate(ca.cree_le)}</dd>
-          </dl>
-
-          <h3>Motivation</h3>
-          <p className="motivation">{ca.motivation}</p>
-        </section>
-
-        {lienAffiche && (
-          <div className="carte message-action info">
-            <p>Lien d'inscription de {nom} (valable 7 jours) :</p>
-            <p className="ligne-lien">
-              <input value={lienAffiche.lien} readOnly onFocus={(e) => e.target.select()} />
-              <button type="button" onClick={copier}>{lienAffiche.copie ? 'Lien copié' : 'Copier le lien'}</button>
-            </p>
-          </div>
-        )}
-
-        <section className="carte lien-public">
-          <h2>Décision</h2>
-          <p className="detail">{ca.retenues} retenue(s) sur {ca.places_max} places{complet ? ' · complet' : ''}</p>
-          {confirmerComplet && (
-            <div className="alerte-complet" role="alert">
-              <p>
-                Les {ca.places_max} places sont déjà prises. Retenir {nom} fera {ca.retenues + 1} retenus pour{' '}
-                {ca.places_max} places.
-              </p>
-              <div className="actions-candidature">
-                <button type="button" onClick={() => changerStatut('retenue')}>Retenir quand même</button>
-                <button type="button" className="bouton-secondaire" onClick={() => setConfirmerComplet(false)}>Annuler</button>
+      {/* Deux colonnes sur ordinateur : le candidat à gauche ; à droite ce qui aide à décider, puis la décision. */}
+      <div className="grille-candidat">
+        <div className="colonne-candidat">
+          <section className="carte">
+            <div className="identite-candidat">
+              <Avatar personne={ca} className="avatar-candidat" />
+              <div>
+                <h2>{nom}</h2>
+                <span className={`badge ${ca.statut}`}>{ca.inscrit ? 'Inscrit(e)' : LIBELLES[ca.statut]}</span>
               </div>
             </div>
-          )}
-          {ca.inscrit ? (
-            <p className="detail">Cette personne a créé son compte : elle est inscrite à la formation.</p>
-          ) : (
-            <div className="actions-candidature">
-              {ca.statut !== 'retenue' && (
-                <button type="button" onClick={() => (complet ? setConfirmerComplet(true) : changerStatut('retenue'))}>
-                  Retenir
-                </button>
-              )}
-              {ca.statut !== 'refusee' && (
-                <button type="button" className="bouton-danger" onClick={() => changerStatut('refusee')}>Refuser</button>
-              )}
-              {ca.statut !== 'en_attente' && (
-                <button type="button" className="bouton-secondaire" onClick={() => changerStatut('en_attente')}>Remettre en attente</button>
-              )}
-              {ca.statut === 'retenue' && (
-                <button type="button" className="bouton-secondaire" onClick={nouveauLien}>Nouveau lien d'inscription</button>
-              )}
+            {/* Raccourcis : mailto ouvre la messagerie, tel compose le numéro (sur téléphone). */}
+            <div className="contacts-candidat">
+              <a className="bouton-contact" href={`mailto:${ca.email}`}>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+                  <path d="M3 7l9 6 9-6" fill="none" stroke="currentColor" strokeWidth="2" />
+                </svg>
+                <span>Écrire</span>
+                <span className="valeur-contact">{ca.email}</span>
+              </a>
+              {/* WhatsApp (choix de Kevin) : wa.me ouvre la discussion, dans l'application ou WhatsApp Web. */}
+              <a className="bouton-contact" href={lienWhatsApp(ca.telephone)} target="_blank" rel="noreferrer">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                  <path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1.2-1.2 1.8.8-.4 1.6c-3.5.3-7.6-3.8-7.3-7.3l1.6-.4.8 1.8z" fill="currentColor" />
+                </svg>
+                <span>WhatsApp</span>
+                <span className="valeur-contact">{ca.telephone}</span>
+              </a>
+            </div>
+          </section>
+
+          <section className="carte">
+            <h3>Motivation</h3>
+            <p className="motivation-candidat">{ca.motivation}</p>
+          </section>
+
+          <section className="carte">
+            <h3>Profil</h3>
+            <dl className="infos-candidat">
+              <dt>Genre</dt><dd>{libelle(GENRES, ca.genre)}</dd>
+              <dt>Tranche d'âge</dt><dd>{libelle(TRANCHES_AGE, ca.tranche_age)}</dd>
+              <dt>Profession</dt><dd>{ca.profession || '—'}</dd>
+              <dt>Structure ou école</dt><dd>{ca.structure || '—'}</dd>
+            </dl>
+          </section>
+        </div>
+
+        <div className="colonne-decision">
+          <section className="carte">
+            <h3>Pour la formation</h3>
+            <dl className="infos-candidat">
+              <dt>Niveau avec l'IA</dt><dd>{libelle(NIVEAUX_IA, ca.niveau_ia)}</dd>
+              <dt>Ordinateur portable</dt><dd>{libelle(ORDINATEUR, ca.ordinateur)}</dd>
+              <dt>Connu par</dt><dd>{libelle(SOURCES, ca.source)}</dd>
+              <dt>Reçue le</dt><dd>{formaterDate(ca.cree_le)}</dd>
+            </dl>
+          </section>
+
+          {lienAffiche && (
+            <div className="carte message-action info">
+              <p>Lien d'inscription de {nom} (valable 7 jours) :</p>
+              <p className="ligne-lien">
+                <input value={lienAffiche.lien} readOnly onFocus={(e) => e.target.select()} />
+                <button type="button" onClick={copier}>{lienAffiche.copie ? 'Lien copié' : 'Copier le lien'}</button>
+              </p>
             </div>
           )}
-        </section>
+
+          <section className="carte carte-decision">
+            <h3>Décision</h3>
+            <p className="detail">{ca.retenues} retenu(s) sur {ca.places_max} places{complet ? ' · complet' : ''}</p>
+            <div className="barre-places" aria-hidden="true">
+              <span className={complet ? 'plein' : ''} style={{ width: `${remplissage}%` }} />
+            </div>
+            {confirmerComplet && (
+              <div className="alerte-complet" role="alert">
+                <p>
+                  Les {ca.places_max} places sont déjà prises. Retenir {nom} fera {ca.retenues + 1} retenus pour{' '}
+                  {ca.places_max} places.
+                </p>
+                <div className="actions-candidature">
+                  <button type="button" onClick={() => changerStatut('retenue')}>Retenir quand même</button>
+                  <button type="button" className="bouton-secondaire" onClick={() => setConfirmerComplet(false)}>Annuler</button>
+                </div>
+              </div>
+            )}
+            {ca.inscrit ? (
+              <p className="detail">Cette personne a créé son compte : elle est inscrite à la formation.</p>
+            ) : (
+              <div className="actions-decision">
+                {ca.statut !== 'retenue' && (
+                  <button type="button" onClick={() => (complet ? setConfirmerComplet(true) : changerStatut('retenue'))}>
+                    Retenir
+                  </button>
+                )}
+                {ca.statut !== 'refusee' && (
+                  <button type="button" className="bouton-danger" onClick={() => changerStatut('refusee')}>Refuser</button>
+                )}
+                {ca.statut !== 'en_attente' && (
+                  <button type="button" className="bouton-secondaire" onClick={() => changerStatut('en_attente')}>Remettre en attente</button>
+                )}
+                {ca.statut === 'retenue' && (
+                  <button type="button" className="bouton-secondaire" onClick={nouveauLien}>Nouveau lien d'inscription</button>
+                )}
+              </div>
+            )}
+
+            {/* Passer d'un candidat à l'autre sans revenir à la liste. */}
+            <nav className="navigation-candidats" aria-label="Autres candidatures">
+              {precedente
+                ? <Link to={lienCandidat(precedente)}>&lsaquo; Précédent</Link>
+                : <span className="inactif">&lsaquo; Précédent</span>}
+              <span className="detail">{position + 1} sur {liste.length}</span>
+              {suivante
+                ? <Link to={lienCandidat(suivante)}>Suivant &rsaquo;</Link>
+                : <span className="inactif">Suivant &rsaquo;</span>}
+            </nav>
+          </section>
+        </div>
       </div>
     </>
   )
