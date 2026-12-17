@@ -87,7 +87,7 @@ async function empreinteCode(email, code) {
 // La formation accepte-t-elle des candidatures aujourd'hui ? (mêmes règles partout)
 async function formationOuverte(c, slug) {
   return c.env.DB.prepare(
-    `SELECT id, date_debut, titre
+    `SELECT id, date_debut, titre, date_limite_candidature
      FROM formations
      WHERE slug = ?
        AND publiee = 1
@@ -236,20 +236,40 @@ candidaturesPubliques.post('/', async (c) => {
   await c.env.DB.prepare('DELETE FROM codes_candidature WHERE email = ?').bind(valeurs.email).run()
 
   // Email de confirmation. S'il ne part pas, la candidature est quand même enregistrée.
-  const dateDebut = new Date(formation.date_debut + 'T00:00:00').toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  // Il reprend les étapes de la carte affichée sur le site, pour que le candidat sache ce qui l'attend.
+  const enFrancais = (iso) =>
+    new Date(iso + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  const dateDebut = enFrancais(formation.date_debut)
+  const etape1 = formation.date_limite_candidature
+    ? `L'équipe de la Station IA étudie les candidatures après la date limite du ${enFrancais(formation.date_limite_candidature)}.`
+    : "L'équipe de la Station IA étudie les candidatures."
+  const etapes = [
+    etape1,
+    'Vous recevez un email, que vous soyez retenu ou non.',
+    'Si vous êtes retenu, cet email contient un lien pour créer votre compte et confirmer votre place.',
+  ]
+  // L'adresse expéditrice, pour le conseil anti-spam (elle n'est pas secrète : elle apparaît dans chaque email).
+  const expediteur = c.env.EMAIL_EXPEDITEUR || 'notre adresse'
+  const conseilSpam = `Ajoutez ${expediteur} à vos contacts pour que notre réponse n'arrive pas dans vos spams.`
+  const p = 'margin:0 0 14px;font-size:15px;line-height:1.6'
   const emailEnvoye = await envoyerEmail(c.env, {
     a: valeurs.email,
     sujet: `Candidature reçue : ${formation.titre}`,
-    texte: `Bonjour ${valeurs.prenom}, nous avons bien reçu votre candidature à la formation « ${formation.titre} » (début le ${dateDebut}). L'équipe de la Station IA l'étudie et vous répondra par email.`,
+    texte: `Bonjour ${valeurs.prenom}, nous avons bien reçu votre candidature à la formation « ${formation.titre} » (début le ${dateDebut}).
+
+Et maintenant ?
+${etapes.map((e, i) => `${i + 1}. ${e}`).join('\n')}
+
+${conseilSpam}`,
     html: modeleEmail(c.env, {
       titre: 'Candidature reçue',
-      contenu: `<p style="margin:0 0 14px;font-size:15px;line-height:1.6">Bonjour ${echapper(valeurs.prenom)},</p>
-<p style="margin:0 0 14px;font-size:15px;line-height:1.6">Nous avons bien reçu votre candidature à la formation <strong>${echapper(formation.titre)}</strong> (début le ${dateDebut}).</p>
-<p style="margin:0;font-size:15px;line-height:1.6">L'équipe de la Station IA l'étudie et vous répondra par email.</p>`,
+      contenu: `<p style="${p}">Bonjour ${echapper(valeurs.prenom)},</p>
+<p style="${p}">Nous avons bien reçu votre candidature à la formation <strong>${echapper(formation.titre)}</strong> (début le ${dateDebut}).</p>
+<p style="margin:0 0 8px;font-size:15px;line-height:1.6;font-weight:bold">Et maintenant ?</p>
+<ol style="margin:0 0 14px;padding-left:22px;font-size:15px;line-height:1.6">
+${etapes.map((e) => `<li style="margin:0 0 6px">${echapper(e)}</li>`).join('\n')}
+</ol>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#4b5563">Ajoutez <strong>${echapper(expediteur)}</strong> à vos contacts pour que notre réponse n'arrive pas dans vos spams.</p>`,
     }),
   })
 

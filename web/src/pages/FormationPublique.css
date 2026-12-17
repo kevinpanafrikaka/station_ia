@@ -62,8 +62,20 @@
   margin: 0;
 }
 .email-verifie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 4px;
-  color: #1f7a3f;
+  padding: 10px 12px;
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  color: #166534;
+  font-size: 14px;
+  overflow-wrap: anywhere; /* une longue adresse passe à la ligne au lieu de déborder */
+}
+.email-verifie svg {
+  flex-shrink: 0;
 }
 .bouton-lien-code {
   background: none;
@@ -152,4 +164,100 @@
   .haut-fiche-publique .entete-fiche-publique {
     margin-top: 0;
   }
+}
+
+/* Les trois blocs de l'étape 2 : Vous, Votre parcours, Votre motivation. */
+.bloc-candidature {
+  border: none;
+  border-top: 1px solid #e5e7eb;
+  margin: 0;
+  padding: 14px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.bloc-candidature legend {
+  padding: 0 8px 0 0;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--bleu-nuit, #0f1e3d);
+}
+/* Les champs d'une même ligne s'alignent par le haut : libellés et champs restent alignés. */
+.bloc-candidature .ligne {
+  align-items: flex-start;
+}
+.obligatoire {
+  color: #dc2626;
+  font-weight: 700;
+}
+/* Boutons de choix (Genre, Ordinateur) : même hauteur qu'un champ, partagés à parts égales. */
+.choix-plein button {
+  flex: 1;
+  padding: 10px 14px;
+}
+
+/* Carte affichée une fois la candidature envoyée. */
+.confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.confirmation h3,
+.confirmation h4,
+.confirmation p {
+  margin: 0;
+}
+.tete-confirmation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rond-succes {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #166534;
+}
+.recap-confirmation {
+  margin: 0;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recap-confirmation dt {
+  font-size: 13px;
+  color: #6b7280;
+}
+.recap-confirmation dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.confirmation h4 {
+  font-size: 15px;
+  color: var(--bleu-nuit, #0f1e3d);
+}
+.suite-confirmation {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lien-autres-formations {
+  align-self: flex-start;
+}
+.lien-autres-formations {
+  display: inline-block;
+  padding: 9px 16px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
 }
