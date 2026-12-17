@@ -17,7 +17,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: 16px;
-  align-items: start;
+  /* stretch : les deux colonnes prennent la même hauteur (haut et bas alignés, demande de Kevin). */
+  align-items: stretch;
 }
 .colonne-candidat,
 .colonne-decision {
@@ -112,4 +113,23 @@
 }
 .navigation-candidats a {
   color: var(--bleu, #3359a2);
+}
+
+/* La dernière carte de chaque colonne s'étire pour remplir la hauteur restante :
+   le bas des deux colonnes tombe ainsi au même niveau. */
+.colonne-candidat > :last-child,
+.colonne-decision > :last-child {
+  flex: 1;
+}
+/* Dans la carte Décision étirée, Précédent / Suivant restent collés en bas. */
+.carte-decision {
+  display: flex;
+  flex-direction: column;
+}
+.carte-decision .navigation-candidats {
+  margin-top: auto;
+}
+.carte-decision .barre-places + .alerte-complet,
+.carte-decision .actions-decision {
+  margin-bottom: 16px;
 }
