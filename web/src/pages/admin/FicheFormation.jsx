@@ -383,6 +383,15 @@ function ContenuFiche({ id }) {
             </div>
           </fieldset>
 
+          {/* Le lien de candidature, juste après le bloc Candidatures et avant la barre d'actions (demande de Kevin).
+              Absent à la création : la formation n'a pas encore de lien. Son bouton Copier a type="button",
+              sinon un clic dessus enverrait le formulaire. */}
+          {!creation && (
+            <div className="lien-dans-fiche">
+              <LienPublic formation={formation} />
+            </div>
+          )}
+
           {/* Barre d'actions collée en bas de l'écran : les boutons restent toujours à portée. */}
           <div className="pied-fiche">
             {/* Publication : une case à cocher habillée en interrupteur (role="switch" le dit aux lecteurs d'écran). */}
@@ -400,14 +409,6 @@ function ContenuFiche({ id }) {
             <button type="submit">{creation ? 'Créer la formation' : 'Enregistrer'}</button>
           </div>
         </form>
-      )}
-
-      {/* Le lien de candidature, sous le formulaire de l'onglet Informations (demande de Kevin).
-          Absent à la création : la formation n'a pas encore de lien. */}
-      {onglet === 'informations' && !creation && (
-        <div className="suite-fiche">
-          <LienPublic formation={formation} />
-        </div>
       )}
 
       {/* Onglet Séances : les jours et horaires de cours de la formation. */}
