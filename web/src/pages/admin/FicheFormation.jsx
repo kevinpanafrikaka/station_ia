@@ -383,6 +383,15 @@ function ContenuFiche({ id }) {
             </div>
           </fieldset>
 
+          {/* Le lien de candidature, juste après le bloc Candidatures et avant la barre d'actions (demande de Kevin).
+              Absent à la création : la formation n'a pas encore de lien. Son bouton Copier a type="button",
+              sinon un clic dessus enverrait le formulaire. */}
+          {!creation && (
+            <div className="lien-dans-fiche">
+              <LienPublic formation={formation} />
+            </div>
+          )}
+
           {/* Barre d'actions collée en bas de l'écran : les boutons restent toujours à portée. */}
           <div className="pied-fiche">
             {/* Publication : une case à cocher habillée en interrupteur (role="switch" le dit aux lecteurs d'écran). */}
@@ -423,11 +432,10 @@ function ContenuFiche({ id }) {
 
       {onglet === 'suivi' && <SuiviFormation formationId={id} />}
 
-      {/* Onglet Candidatures : le lien à partager, puis les candidatures reçues. */}
+      {/* Onglet Candidatures : les candidatures reçues (le lien est dans l'onglet Informations). */}
       {onglet === 'candidatures' && (
         <>
           <div className="suite-fiche">
-            <LienPublic formation={formation} />
             {/* Les filtres et la liste des candidatures, dans leur propre carte. */}
             <section className="carte lien-public candidatures-recues">
               <h2>Candidatures reçues</h2>

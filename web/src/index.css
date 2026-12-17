@@ -3467,3 +3467,12 @@ button.numero-jour:focus-visible .plus {
 .retour-public {
   margin-bottom: 4px;
 }
+
+/* Carte du lien dans le formulaire Informations : sur toute la largeur, sans marge du bas en plus. */
+.lien-dans-fiche {
+  grid-column: 1 / -1;
+  min-width: 0; /* sinon le long lien élargit la grille et déborde sur téléphone */
+}
+.lien-dans-fiche .lien-public {
+  margin: 0;
+}
