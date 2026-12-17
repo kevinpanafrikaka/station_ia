@@ -62,8 +62,20 @@
   margin: 0;
 }
 .email-verifie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 4px;
-  color: #1f7a3f;
+  padding: 10px 12px;
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  color: #166534;
+  font-size: 14px;
+  overflow-wrap: anywhere; /* une longue adresse passe à la ligne au lieu de déborder */
+}
+.email-verifie svg {
+  flex-shrink: 0;
 }
 .bouton-lien-code {
   background: none;
@@ -152,4 +164,35 @@
   .haut-fiche-publique .entete-fiche-publique {
     margin-top: 0;
   }
+}
+
+/* Les trois blocs de l'étape 2 : Vous, Votre parcours, Votre motivation. */
+.bloc-candidature {
+  border: none;
+  border-top: 1px solid #e5e7eb;
+  margin: 0;
+  padding: 14px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.bloc-candidature legend {
+  padding: 0 8px 0 0;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--bleu-nuit, #0f1e3d);
+}
+/* Les champs d'une même ligne s'alignent par le haut : libellés et champs restent alignés. */
+.bloc-candidature .ligne {
+  align-items: flex-start;
+}
+.obligatoire {
+  color: #dc2626;
+  font-weight: 700;
+}
+/* Boutons de choix (Genre, Ordinateur) : même hauteur qu'un champ, partagés à parts égales. */
+.choix-plein button {
+  flex: 1;
+  padding: 10px 14px;
 }

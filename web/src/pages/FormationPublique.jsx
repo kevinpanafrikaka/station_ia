@@ -175,6 +175,27 @@ function VerificationEmail({ slug, surValidation }) {
 
 // Le formulaire de candidature à la formation.
 // "formation" est une prop transmise par la page.
+// L'étoile rouge des champs obligatoires. aria-hidden : le lecteur d'écran ne lit pas « étoile » ;
+// il sait déjà que le champ est obligatoire grâce à l'attribut required.
+function Obligatoire() {
+  return <span className="obligatoire" aria-hidden="true">*</span>
+}
+
+// Deux (ou quelques) choix courts côte à côte : un seul clic, et la réponse reste visible.
+// Même principe que le choix du Type dans la fiche formation ; aria-pressed dit au lecteur d'écran lequel est choisi.
+function ChoixBoutons({ etiquette, options, valeur, surChangement }) {
+  return (
+    <div className="choix-type choix-plein" role="group" aria-label={etiquette}>
+      {options.map((o) => (
+        <button key={o.valeur} type="button" aria-pressed={valeur === o.valeur}
+          className={valeur === o.valeur ? 'choisi' : ''} onClick={() => surChangement(o.valeur)}>
+          {o.libelle}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function FormulaireCandidature({ formation }) {
   const [champs, setChamps] = useState(CHAMPS_VIDES)
   const notifier = useNotifier()
@@ -248,64 +269,78 @@ function FormulaireCandidature({ formation }) {
       ) : (
       <>
       <p className="etape-candidature">Étape 2 sur 2 · Vos informations</p>
-      <p className="email-verifie">Email vérifié : <strong>{champs.email}</strong></p>
-      <div className="ligne">
+      <p className="email-verifie">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span>Email vérifié : <strong>{champs.email}</strong></span>
+      </p>
+
+      {/* Trois petits blocs titrés : on sait toujours où l'on en est dans le formulaire. */}
+      <fieldset className="bloc-candidature">
+        <legend>Vous</legend>
+        <div className="ligne">
+          <label>
+            <span>Prénom <Obligatoire /></span>
+            <input name="prenom" value={champs.prenom} onChange={modifier} required maxLength={100} autoComplete="given-name" />
+          </label>
+          <label>
+            <span>Nom <Obligatoire /></span>
+            <input name="nom" value={champs.nom} onChange={modifier} required maxLength={100} autoComplete="family-name" />
+          </label>
+        </div>
+        <div className="ligne">
+          <div className="champ-choix">
+            <span>Genre <Obligatoire /></span>
+            <ChoixBoutons etiquette="Genre" options={GENRES} valeur={champs.genre} surChangement={choisir('genre')} />
+          </div>
+          <div className="champ-choix">
+            <span>Tranche d'âge <Obligatoire /></span>
+            <MenuDeroulant etiquette="Tranche d'âge" valeur={champs.tranche_age} surChangement={choisir('tranche_age')} options={TRANCHES_AGE} />
+          </div>
+        </div>
         <label>
-          Prénom *
-          <input name="prenom" value={champs.prenom} onChange={modifier} required maxLength={100} autoComplete="given-name" />
-        </label>
-        <label>
-          Nom *
-          <input name="nom" value={champs.nom} onChange={modifier} required maxLength={100} autoComplete="family-name" />
-        </label>
-      </div>
-      <div className="ligne">
-        <label>
-          Téléphone *
+          <span>Téléphone <Obligatoire /></span>
           <input type="tel" name="telephone" value={champs.telephone} onChange={modifier} required maxLength={30} placeholder="+224 6XX XX XX XX" autoComplete="tel" />
         </label>
-        <div className="champ-choix">
-          <span>Genre *</span>
-          <MenuDeroulant etiquette="Genre" valeur={champs.genre} surChangement={choisir('genre')} options={GENRES} />
+      </fieldset>
+
+      <fieldset className="bloc-candidature">
+        <legend>Votre parcours</legend>
+        <div className="ligne">
+          <label>
+            Profession ou niveau d'études
+            <input name="profession" value={champs.profession} onChange={modifier} maxLength={150} placeholder="Ex. étudiant en L3 informatique, entrepreneur…" />
+          </label>
+          <label>
+            Structure ou école
+            <input name="structure" value={champs.structure} onChange={modifier} maxLength={150} placeholder="Ex. Université Gamal Abdel Nasser, une entreprise…" />
+          </label>
         </div>
-      </div>
-      <div className="ligne">
+        {/* Sur toute la largeur : les choix sont longs, ils ne doivent pas être coupés. */}
         <div className="champ-choix">
-          <span>Tranche d'âge *</span>
-          <MenuDeroulant etiquette="Tranche d'âge" valeur={champs.tranche_age} surChangement={choisir('tranche_age')} options={TRANCHES_AGE} />
-        </div>
-        <div />
-      </div>
-      <div className="ligne">
-        <label>
-          Profession ou niveau d'études
-          <input name="profession" value={champs.profession} onChange={modifier} maxLength={150} placeholder="Ex. étudiant en L3 informatique, entrepreneur…" />
-        </label>
-        <label>
-          Structure ou école
-          <input name="structure" value={champs.structure} onChange={modifier} maxLength={150} placeholder="Ex. Université Gamal Abdel Nasser, une entreprise…" />
-        </label>
-      </div>
-      <div className="ligne">
-        <div className="champ-choix">
-          <span>Votre niveau avec l'IA *</span>
+          <span>Votre niveau avec l'IA <Obligatoire /></span>
           <MenuDeroulant etiquette="Votre niveau avec l'IA" valeur={champs.niveau_ia} surChangement={choisir('niveau_ia')} options={NIVEAUX_IA} />
         </div>
         <div className="champ-choix">
-          <span>Avez-vous un ordinateur portable ? *</span>
-          <MenuDeroulant etiquette="Avez-vous un ordinateur portable ?" valeur={champs.ordinateur} surChangement={choisir('ordinateur')} options={ORDINATEUR} />
+          <span>Ordinateur portable ? <Obligatoire /></span>
+          <ChoixBoutons etiquette="Ordinateur portable" options={ORDINATEUR} valeur={champs.ordinateur} surChangement={choisir('ordinateur')} />
         </div>
-      </div>
-      <label>
-        Pourquoi voulez-vous suivre cette formation ? *
-        <textarea name="motivation" value={champs.motivation} onChange={modifier} required minLength={30} maxLength={2000} rows={5} />
-        <span className="detail">{champs.motivation.trim().length} / 2000 caractères (30 minimum)</span>
-      </label>
-      <div className="champ-choix">
-        <span>Comment avez-vous connu la formation ?</span>
-        <MenuDeroulant etiquette="Comment avez-vous connu la formation ?" valeur={champs.source} surChangement={choisir('source')}
-          options={SOURCES} texteVide="Choisir (facultatif)" />
-      </div>
+      </fieldset>
+
+      <fieldset className="bloc-candidature">
+        <legend>Votre motivation</legend>
+        <label>
+          <span>Pourquoi voulez-vous suivre cette formation ? <Obligatoire /></span>
+          <textarea name="motivation" value={champs.motivation} onChange={modifier} required minLength={30} maxLength={2000} rows={5} />
+          <span className="detail">{champs.motivation.trim().length} / 2000 caractères (30 minimum)</span>
+        </label>
+        <div className="champ-choix">
+          <span>Comment avez-vous connu la formation ?</span>
+          <MenuDeroulant etiquette="Comment avez-vous connu la formation ?" valeur={champs.source} surChangement={choisir('source')}
+            options={SOURCES} texteVide="Choisir (facultatif)" />
+        </div>
+      </fieldset>
 
       {/* Piège à robots : caché à l'écran et ignoré par les lecteurs d'écran (aria-hidden),
           et retiré de la navigation au clavier (tabIndex -1). Un humain le laisse vide. */}
@@ -318,14 +353,14 @@ function FormulaireCandidature({ formation }) {
         <input type="checkbox" name="consentement" checked={champs.consentement} onChange={modifier} required />
         <span>
           J'accepte que la Station IA de l'Institut Français de Guinée utilise ces informations pour étudier ma
-          candidature et me contacter. *
+          candidature et me contacter. <Obligatoire />
         </span>
       </label>
 
       <button type="submit" disabled={envoi}>
         {envoi ? 'Envoi…' : 'Envoyer ma candidature'}
       </button>
-      <p className="detail">* champ obligatoire</p>
+      <p className="detail"><Obligatoire /> champ obligatoire</p>
       </>
       )}
     </form>
