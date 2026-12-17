@@ -246,14 +246,47 @@ function FormulaireCandidature({ formation }) {
   }
 
   if (envoyee) {
+    // La date limite (si l'équipe en a mis une) sert à dire quand les candidatures seront étudiées.
+    const limite = formation.date_limite_candidature
     return (
       <div className="carte confirmation">
-        <h3>Merci, votre candidature est envoyée</h3>
-        <p>
-          Vous avez candidaté à « {formation.titre} », qui commence le {formaterDate(formation.date_debut)}. L'équipe de la Station IA
-          l'étudie et vous répondra par email.
+        <div className="tete-confirmation">
+          <span className="rond-succes" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22">
+              <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <h3>Candidature envoyée</h3>
+        </div>
+
+        <dl className="recap-confirmation">
+          <div>
+            <dt>Formation</dt>
+            <dd>{formation.titre}, à partir du {formaterDate(formation.date_debut)}</dd>
+          </div>
+          <div>
+            <dt>Réponse envoyée à</dt>
+            <dd><strong>{champs.email}</strong></dd>
+          </div>
+        </dl>
+
+        <h4>Et maintenant ?</h4>
+        <ol className="suite-confirmation">
+          <li>
+            {limite
+              ? `L'équipe de la Station IA étudie les candidatures après la date limite du ${formaterDate(limite)}.`
+              : 'L\'équipe de la Station IA étudie les candidatures.'}
+          </li>
+          <li>Vous recevez un email, que vous soyez retenu ou non.</li>
+          <li>Si vous êtes retenu, cet email contient un lien pour créer votre compte et confirmer votre place.</li>
+        </ol>
+
+        <p className="detail">
+          {envoyee.emailEnvoye && 'Un email de confirmation vient de vous être envoyé. '}
+          Pensez à regarder dans vos spams.
         </p>
-        {envoyee.emailEnvoye && <p className="detail">Un email de confirmation vous a été envoyé.</p>}
+
+        <Link to="/formations" className="bouton-secondaire lien-autres-formations">Voir les autres formations</Link>
       </div>
     )
   }
