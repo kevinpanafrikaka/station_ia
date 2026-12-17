@@ -148,7 +148,8 @@ function DetailCandidature() {
           <section className="carte">
             <div className="identite-candidat">
               <Avatar personne={ca} className="avatar-candidat" />
-              <div>
+              {/* Nom et statut sur la même ligne (demande de Kevin), comme le titre de la formation. */}
+              <div className="ligne-titre">
                 <h2>{nom}</h2>
                 <span className={`badge ${ca.statut}`}>{ca.inscrit ? 'Inscrit(e)' : LIBELLES[ca.statut]}</span>
               </div>

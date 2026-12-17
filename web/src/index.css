@@ -1561,16 +1561,24 @@ button.lien {
   transform: translateX(-2px); /* petite poussée vers la gauche, comme la flèche */
 }
 .titre-fiche {
-  /* Le titre garde au moins 260 px : avec 4 onglets, s'il n'y a plus la place,
-     ce sont les onglets qui passent à la ligne, au lieu de couper le titre mot par mot. */
-  flex: 1 1 260px;
-  min-width: 0;
+  /* Le bloc titre prend la largeur de son contenu (titre + pastille) et garde au moins 260 px :
+     s'il n'y a plus la place, ce sont les onglets qui passent à la ligne, pas la pastille. */
+  flex: 0 1 auto;
+  min-width: min(260px, 100%);
 }
+/* Titre et pastille sur la même ligne : la pastille reste à droite du nom (demande de Kevin). */
 .ligne-titre {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
+}
+.ligne-titre h1,
+.ligne-titre h2 {
+  min-width: 0;
+}
+.ligne-titre .badge {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .entete-fiche h1 {
   margin: 0;
@@ -1875,6 +1883,10 @@ fieldset.panneau legend {
 }
 /* Onglets de la fiche (en modification) : même pastille que les étapes de création,
    mais chaque étape est un bouton cliquable. */
+/* Onglets un peu plus serrés : avec la pastille à côté du titre, ils tiennent encore sur la même ligne. */
+.etapes-creation.onglets-fiche {
+  gap: 6px;
+}
 .onglets-fiche button {
   display: flex;
   align-items: center;
@@ -3262,7 +3274,7 @@ button.numero-jour:focus-visible .plus {
   gap: 16px;
 }
 .identite-candidat h2 {
-  margin: 0 0 6px;
+  margin: 0;
 }
 .infos-candidat {
   display: grid;
