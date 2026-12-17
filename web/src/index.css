@@ -1883,9 +1883,11 @@ fieldset.panneau legend {
 }
 /* Onglets de la fiche (en modification) : même pastille que les étapes de création,
    mais chaque étape est un bouton cliquable. */
-/* Onglets un peu plus serrés : avec la pastille à côté du titre, ils tiennent encore sur la même ligne. */
+/* Onglets un peu plus serrés : avec la pastille à côté du titre, ils tiennent encore sur la même ligne.
+   margin-left: auto les pousse contre le bord droit (le bloc titre ne s'étire plus). */
 .etapes-creation.onglets-fiche {
   gap: 6px;
+  margin-left: auto;
 }
 .onglets-fiche button {
   display: flex;
