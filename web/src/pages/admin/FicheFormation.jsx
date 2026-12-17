@@ -402,6 +402,14 @@ function ContenuFiche({ id }) {
         </form>
       )}
 
+      {/* Le lien de candidature, sous le formulaire de l'onglet Informations (demande de Kevin).
+          Absent à la création : la formation n'a pas encore de lien. */}
+      {onglet === 'informations' && !creation && (
+        <div className="suite-fiche">
+          <LienPublic formation={formation} />
+        </div>
+      )}
+
       {/* Onglet Séances : les jours et horaires de cours de la formation. */}
       {onglet === 'seances' && (
         <div className="suite-fiche">
@@ -423,11 +431,10 @@ function ContenuFiche({ id }) {
 
       {onglet === 'suivi' && <SuiviFormation formationId={id} />}
 
-      {/* Onglet Candidatures : le lien à partager, puis les candidatures reçues. */}
+      {/* Onglet Candidatures : les candidatures reçues (le lien est dans l'onglet Informations). */}
       {onglet === 'candidatures' && (
         <>
           <div className="suite-fiche">
-            <LienPublic formation={formation} />
             {/* Les filtres et la liste des candidatures, dans leur propre carte. */}
             <section className="carte lien-public candidatures-recues">
               <h2>Candidatures reçues</h2>
